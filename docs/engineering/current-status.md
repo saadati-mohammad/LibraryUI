@@ -4,7 +4,7 @@ This is a scoped engineering update against frontend base `ba0ff0d621287f515e1ef
 
 ## Verified in this change
 
-- Frontend lint, typecheck, 205 unit tests, and production build passed; `npm audit --omit=peer --audit-level=high` reported zero vulnerabilities after the lockfile update. The build still reports CommonJS optimization warnings for `qrcode` and `dijkstrajs`.
+- Frontend lint, typecheck, 207 unit tests, and production build passed; `npm audit --omit=peer --audit-level=high` reported zero vulnerabilities after the lockfile update. The build still reports CommonJS optimization warnings for `qrcode` and `dijkstrajs`.
 - Table cell strings are text, not trusted HTML; badge classes are specified separately. Blob image URLs are not converted into base64 data URLs. Regression tests exercise hostile text and a cached blob URL (not actual image decoding).
 - Member import confirmation is tied to the exact previewed `File`, stale preview callbacks are ignored, and the picker is disabled in flight. A reversed-file regression test covers the race.
 - Public detail, public catalog, and staff book-list loads cancel superseded subscriptions; a detail navigation test sends responses in reverse order. Loan/reservation autocompletes recover after errors; the loan case has a regression test.
@@ -14,13 +14,13 @@ This is a scoped engineering update against frontend base `ba0ff0d621287f515e1ef
 
 ## Not verified and release blockers
 
-- This environment has no Java runtime. Backend build, tests, migrations and production MySQL were not run. No backend changes, Render deployment or production data operations were performed.
-- Chromium could not be downloaded from the Playwright CDN. A browser binary obtained from npm could not start because system NSS libraries were absent. No human-style browser review, screenshots, Playwright suite, axe audit or visual regression was completed. Unit tests and build are not substitutes.
+- This environment has no Java runtime. The proposed backend patch passed `mvn verify` on H2 in GitHub Actions, not locally. Production MySQL, migrations and real SMTP were not tested. No changes have been committed to the backend repository, and Render and production data were not modified.
+- Chromium could not be started locally because the required downloads or system NSS libraries were unavailable. GitHub Actions ran Playwright and axe; the full suite failed on contrast (see below). No complete human-style browser review, screenshots or visual regression was completed. Unit tests and build are not substitutes.
 - The public-discovery test no longer strips `sort=relevance`. A real-backend contract suite was added for catalog relevance, staff authorization, device provisioning and phone scanner error paths; its focused CI run passed on the pinned H2 backend. The remainder of the integration matrix is still outstanding. Pinning a SHA alone does not prove compatibility.
 - Preview/import is still a two-request protocol: backend data can change between preview and commit, and response loss after commit leaves uncertainty. Durable preview tokens / idempotency and reconciliation require backend work. Apply the same identity/race review to other imports.
 - Product spec phases remain substantially incomplete: item-level circulation and migration, hold queues, fine ledger, tenant isolation/licensing, settings and permissions, i18n, notification infrastructure, full design system and WCAG 2.2 verification are not delivered by this change. Do not assert these exist or mark the requested audit complete.
 - Verify registration identity proof/anti-abuse and actual production configuration before opening public registration. Rehearse migrations, backups/restores and rollback on the real database. Check authentication, authorization, WebSocket, session storage and deployment secrets with a dedicated security review.
-- Vercel rewrites point to Render but neither service was inspected or deployed in this work. A deployment must be checked independently, including target routing and end-to-end API behavior.
+- Vercel project metadata and deployment state were inspected, but Render configuration and end-to-end API behavior remain unverified. No production deployment was performed.
 
 ## Follow-up cross-repository review (2026-12-08)
 
@@ -35,3 +35,5 @@ This is a scoped engineering update against frontend base `ba0ff0d621287f515e1ef
 - The public detail page now distinguishes a missing title from a server/network failure, offers a retry and has a unit test for recovery. It is not yet covered by a complete visual/dark-mode audit.
 
 - Run [48086505942](https://github.com/saadati-mohammad/LibraryUI/actions/runs/48086505942) subsequently **failed** the full browser suite: the check annotations identify the accessibility tests for book, people, reservations, dashboard and loan modal in both desktop and mobile. The rule IDs and root cause were not available from those annotations. An additional diagnostic change reports axe rule IDs without dumping test data; these failures remain open and block release.
+
+- Run [48088369445](https://github.com/saadati-mohammad/LibraryUI/actions/runs/48088369445) identifies **color-contrast** as the axe rule failing in all five staff-page/modal tests on both desktop and mobile. Element-level root cause and an actual correction remain open. Run [48089665701](https://github.com/saadati-mohammad/LibraryUI/actions/runs/48089665701) adds class-only diagnostics; as of 15:26 UTC it remains stuck installing Chromium, so its results are not yet available.
