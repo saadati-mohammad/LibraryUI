@@ -1,4 +1,5 @@
 :host { display: block; }
+.date-input-error { margin-block: .25rem 0; font-size: .875rem; }
 .date-input { position: relative; display: flex; align-items: stretch; gap: .25rem; width: 100%; }
 .date-input-native { flex: 1 1 auto; min-width: 0; padding: .5rem .75rem; font: inherit; color: var(--app-light-text-primary); background: var(--app-light-bg-secondary); border: 1px solid var(--app-light-border-color-stronger); border-radius: var(--app-border-radius-small); }
 .date-input-native:focus-visible { outline: 2px solid var(--app-light-accent-primary); outline-offset: 1px; }

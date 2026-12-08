@@ -177,6 +177,20 @@ describe('authInterceptor', () => {
             expect(router.navigate).not.toHaveBeenCalled();
         });
 
+        it('does not log out a new session when an old request returns 401', () => {
+            setup({ token: VALID_TOKEN });
+            const oldRequest = get(`${environment.apiUrl}/book`);
+            const auth = TestBed.inject(AuthService);
+            const newToken = fakeJwt(Math.floor(Date.now() / 1000) + 7200);
+            auth.login('admin', 'new-password').subscribe();
+            httpMock.expectOne(`${environment.apiUrl}/auth/login`).flush({
+                token: newToken, username: 'admin', role: 'ADMIN', expiresInSeconds: 7200,
+            });
+            oldRequest.flush(null, { status: 401, statusText: 'Unauthorized' });
+            expect(auth.getToken()).toBe(newToken);
+            expect(router.navigate).not.toHaveBeenCalled();
+        });
+
         it('leaves the session intact for non-401 errors', () => {
             setup({ token: VALID_TOKEN, url: '/book' });
             const auth = TestBed.inject(AuthService);

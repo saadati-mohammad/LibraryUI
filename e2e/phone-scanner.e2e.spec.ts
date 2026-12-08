@@ -132,3 +132,42 @@ test('registered phone retains its enrollment and authenticates continuous sessi
   await expect(page.locator('.status')).toContainText('ثبت این گوشی از این مرورگر پاک شد');
   await expect.poll(() => page.evaluate(() => localStorage.getItem('library.phone-scanner.device'))).toBeNull();
 });
+
+
+test('registered phone persists the in-flight scan and repeated Enter cannot send it twice', async ({ page }) => {
+  const id = 123;
+  const token = 'registered-phone-token-012345678901234567890123456789012345';
+  await page.addInitScript(({ id, token }) => {
+    localStorage.setItem('library.phone-scanner.device', JSON.stringify({ id, token }));
+  }, { id, token });
+  let requests = 0;
+  let release: (() => void) | undefined;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/api/phone-scanner/sessions/**', async route => {
+    requests++;
+    if (requests === 1) {
+      await gate;
+      // Reload may already have cancelled the old request.
+      await route.abort().catch(() => undefined);
+      return;
+    }
+    await route.fulfill({ json: { sequence: 1, barcode: '9780306406157', receivedAt: new Date().toISOString() } });
+  });
+  await page.goto(`/phone-scan#pair=${sessionId}.${pairingToken}`);
+  const input = page.locator('#phoneBarcode');
+  await input.fill('9780306406157');
+  await input.press('Enter');
+  await expect.poll(() => requests).toBe(1);
+  await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), `library.phone-scanner.queue.${id}`)).toContain('9780306406157');
+  await input.press('Enter');
+  await input.press('Enter');
+  expect(requests).toBe(1);
+  await page.reload();
+  await page.goto(`/phone-scan#pair=${sessionId}.${pairingToken}`);
+  release?.();
+  await expect(page.getByRole('button', { name: /ارسال دوبارهٔ صف/ })).toBeVisible();
+  await page.getByRole('button', { name: /ارسال دوبارهٔ صف/ }).click();
+  await expect.poll(() => requests).toBe(2);
+  await expect(page.getByRole('status').last()).toContainText('به رایانه ارسال شد');
+  await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), `library.phone-scanner.queue.${id}`)).toBe('[]');
+});

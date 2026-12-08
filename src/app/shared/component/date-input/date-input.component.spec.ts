@@ -23,7 +23,9 @@ describe('Jalali date input', () => {
   it('distinguishes invalid typed text from an intentional clear', () => {
     type('not-a-date');
     expect(fixture.componentInstance.date.hasError('jalaliDate')).toBe(true);
-    expect(fixture.nativeElement.querySelector('[role=alert]')).not.toBeNull();
+    const error = fixture.nativeElement.querySelector('[role=alert]') as HTMLElement;
+    expect(error).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('input').getAttribute('aria-describedby')).toContain(error.id);
     type('');
     expect(fixture.componentInstance.date.valid).toBe(true);
     expect(fixture.componentInstance.date.value).toBeNull();

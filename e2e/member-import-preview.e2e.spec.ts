@@ -25,8 +25,10 @@ test('member workbook requires review before import and resets preview when the 
       invalidRows: [{ row: 4, reason: 'قالب ایمیل نامعتبر است' }] }),
   }));
   const commits: string[] = [];
+  const importedBodies: string[] = [];
   await page.route('**/api/excel-import/persons', route => {
     commits.push(route.request().method());
+    importedBodies.push(route.request().postDataBuffer()?.toString('utf8') ?? '');
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
       success: true, imported: 1, skippedDuplicates: 1, skippedInvalid: 1, message: 'ok',
     }) });
@@ -54,4 +56,7 @@ test('member workbook requires review before import and resets preview when the 
   await expect(preview).toBeVisible();
   await page.getByRole('button', { name: 'تأیید و واردسازی' }).click();
   await expect.poll(() => commits).toEqual(['POST']);
+  expect(importedBodies[0]).toContain('members-b.xlsx');
+  expect(importedBodies[0]).toContain('second workbook');
+  expect(importedBodies[0]).not.toContain('test workbook');
 });

@@ -103,10 +103,26 @@ jobs:
       - name: Install Chromium for Playwright
         run: npx playwright install --with-deps chromium
 
+      - name: Run focused cross-repository regressions
+        # Isolated H2 is required: the API contract test creates and revokes test records.
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/focused-results.json
+        run: npm run e2e -- --workers=1 --reporter=list,json e2e/api-contract.e2e.spec.ts e2e/public-discovery.e2e.spec.ts e2e/localized-controls.e2e.spec.ts e2e/member-import-preview.e2e.spec.ts e2e/phone-scanner.e2e.spec.ts
+
+      - name: Report focused failures in check annotations
+        if: failure()
+        run: node scripts/report-playwright-failures.mjs test-results/focused-results.json
+
       - name: Run desktop and mobile browser workflows
         # These browser specs share the integration H2 database and seeded admin account.
         # Serialize them to avoid cross-worker mutations and make results deterministic.
-        run: npm run e2e -- --workers=1
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/full-results.json
+        run: npm run e2e -- --workers=1 --reporter=list,json
+
+      - name: Report full-suite failures in check annotations
+        if: failure()
+        run: node scripts/report-playwright-failures.mjs test-results/full-results.json
 
       - name: Upload Playwright diagnostics
         if: always()

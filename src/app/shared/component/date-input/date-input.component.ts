@@ -50,6 +50,10 @@ export class DateInputComponent implements ControlValueAccessor, Validator {
     return null;
   }
   protected invalid(): boolean { return this.validate() !== null; }
+  protected descriptionIds(): string | null {
+    return [this.describedBy(), this.touched() && this.invalid() ? `${this.inputId()}-error` : null]
+      .filter(Boolean).join(' ') || null;
+  }
 
   writeValue(value: string | null): void {
     const next = value ?? null;
