@@ -16,7 +16,22 @@ function walk(suite, parent = '') {
         const output = (test.results ?? []).flatMap(result => result.stdout ?? []).map(entry => entry.text ?? '').join('\n');
         const axeIds = output.includes('axe violations')
           ? [...new Set([...output.matchAll(/"id":\s*"([a-z0-9-]+)"/g)].map(match => match[1]))] : [];
-        const details = axeIds.length ? `; axe rules: ${axeIds.join(', ')}` : '';
+        // Only emit CSS class tokens (not HTML, text, IDs, attributes, or selectors)
+        // to avoid leaking test data or credentials into public check annotations.
+        const classes = new Set();
+        if (axeIds.length) {
+          const start = output.indexOf('[', output.indexOf('axe violations'));
+          try {
+            const violations = JSON.parse(output.slice(start));
+            for (const violation of violations) for (const node of violation.nodes ?? []) {
+              for (const target of node.target ?? []) {
+                if (typeof target !== 'string') continue;
+                for (const match of target.matchAll(/\.([A-Za-z][A-Za-z0-9_-]{0,60})/g)) classes.add(match[1]);
+              }
+            }
+          } catch { /* A missing or incomplete result must not mask the failure. */ }
+        }
+        const details = axeIds.length ? `; axe rules: ${axeIds.join(', ')}; CSS classes: ${[...classes].slice(0, 30).join(', ') || '(none)'}` : '';
         console.log(`::error title=Playwright failure::${escape(`${spec.file ?? suite.file ?? ''}: ${prefix} › ${spec.title} [${test.projectName ?? ''}]${details}`)}`);
       }
     }
