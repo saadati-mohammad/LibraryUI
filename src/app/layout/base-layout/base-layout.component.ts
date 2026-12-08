@@ -3,10 +3,11 @@ import { NavigationEnd, Router, RouterModule } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
 import { HeaderComponent } from '../../shared/component/header/header.component';
+import { FooterComponent } from '../../shared/component/footer/footer.component';
 
 @Component({
   selector: 'app-base-layout',
-  imports: [RouterModule, HeaderComponent],
+  imports: [RouterModule, HeaderComponent, FooterComponent],
   templateUrl: './base-layout.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './base-layout.component.css'

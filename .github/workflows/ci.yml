@@ -30,6 +30,9 @@ jobs:
       - name: Type check application and browser tests
         run: npm run typecheck
 
+      - name: Deployment metadata tests
+        run: node --test scripts/release-info.test.cjs
+
       - name: Unit tests (headless)
         run: npm run test:ci
 

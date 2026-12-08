@@ -11,3 +11,5 @@ git apply --check /path/to/LibraryUI/integration/backend-patches/001-password-re
 git apply /path/to/LibraryUI/integration/backend-patches/001-password-reset-enumeration.patch
 ./mvnw -B verify
 ```
+
+`002-readme-operations.patch` proposes a backend README update: it removes a duplicate setting and documents the current password-reset, scanner, CI and production-testing limitations. It does not claim that the security patch has been applied. Apply it separately in the backend repository after review.

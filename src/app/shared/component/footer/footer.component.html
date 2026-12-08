@@ -1,1 +1,5 @@
-<p>footer works!</p>
+<footer class="release-info" aria-label="اطلاعات نسخه">
+  <span>نسخه: <bdi dir="ltr">{{ version() || 'نامشخص' }}</bdi></span>
+  <span aria-hidden="true"> · </span>
+  <span>آماده‌سازی استقرار: {{ readyAt() || 'نامشخص' }}</span>
+</footer>
