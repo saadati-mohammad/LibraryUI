@@ -92,6 +92,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
   /** Set only when the operator cleared the picker of a record that had a cover. */
   private coverRemovalArmed = false;
   private coverRemovalSubscription?: Subscription;
+  private bookListSubscription?: Subscription;
 
   /** Upper bounds for the two date controls (publication ≤ today). */
   readonly today = todayIso();
@@ -219,11 +220,12 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
       { columnDef: 'subject', header: 'موضوع', cell: (element: BookModel) => `${element.subject || '---'}` },
       { columnDef: 'isbn10', header: 'شابک ۱۰', cell: (element: BookModel) => `${element.isbn10 || '---'}` },
       { columnDef: 'deweyDecimal', header: 'رده دیویی', cell: (element: BookModel) => `${element.deweyDecimal || '---'}` },
-      { columnDef: 'active', header: 'وضعیت', cell: (element: BookModel) => element.active ? `<span class="status-badge status-active">فعال</span>` : `<span class="status-badge status-inactive">غیرفعال</span>` }
+      { columnDef: 'active', header: 'وضعیت', cell: (element: BookModel) => element.active ? 'فعال' : 'غیرفعال', badgeClass: (element: BookModel) => element.active ? 'status-badge status-active' : 'status-badge status-inactive' }
     ];
   }
 
   loadBooks(): void {
+    this.bookListSubscription?.unsubscribe();
     this.isLoadingTable = true;
     const filters: BookFilterModel = this.bookFiltersForm.value;
     const cleanFilters: Partial<BookFilterModel> = {};
@@ -233,7 +235,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
       }
     });
 
-    this.bookService.getBookList(cleanFilters, this.currentPage, this.pageSize, 'id,desc')
+    this.bookListSubscription = this.bookService.getBookList(cleanFilters, this.currentPage, this.pageSize, 'id,desc')
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
       next: (response: PaginatedResponse<BookModel>) => {

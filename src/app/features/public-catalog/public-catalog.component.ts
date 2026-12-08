@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal, DestroyRef } from '@angular/core';
+import { Subscription } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
 import { PublicBook, PublicCategory } from '../../core/model/public-catalog.model';
@@ -11,6 +13,8 @@ import { PublicNavComponent } from '../../shared/component/public-nav/public-nav
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PublicCatalogComponent implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
+  private loadSubscription?: Subscription;
   private readonly service = inject(PublicCatalogService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -31,7 +35,7 @@ export class PublicCatalogComponent implements OnInit {
     this.title.setTitle('فهرست کتاب‌ها | کتابخانه');
     this.meta.updateTag({ name: 'description', content: 'جست‌وجو و مرور کتاب‌های ثبت‌شده در فهرست کتابخانه.' });
     this.service.categories().subscribe({ next: items => this.categories.set(items), error: () => undefined });
-    this.route.queryParamMap.subscribe(params => {
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       this.query.set(params.get('q') ?? '');
       this.subject.set(params.get('subject') ?? '');
       this.page.set(Number(params.get('page') ?? 0) || 0);
@@ -51,9 +55,10 @@ export class PublicCatalogComponent implements OnInit {
     this.router.navigate([], { relativeTo: this.route, queryParams, queryParamsHandling: 'merge' });
   }
   private load(): void {
+    this.loadSubscription?.unsubscribe();
     this.loading.set(true); this.error.set(false);
-    this.service.list({ q: this.query(), subject: this.subject(), page: this.page(), sort: this.sort() })
-      .subscribe({ next: result => { this.books.set(result.content); this.totalPages.set(result.totalPages); this.totalElements.set(result.totalElements); this.loading.set(false); },
+    this.loadSubscription = this.service.list({ q: this.query(), subject: this.subject(), page: this.page(), sort: this.sort() })
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: result => { this.books.set(result.content); this.totalPages.set(result.totalPages); this.totalElements.set(result.totalElements); this.loading.set(false); },
         error: () => { this.error.set(true); this.loading.set(false); } });
   }
 }

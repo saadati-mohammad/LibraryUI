@@ -1,11 +1,11 @@
 import type { Mock } from "vitest";
-import { HttpClient, provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
+import { HttpClient, HttpContext, provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { Router } from '@angular/router';
 
-import { authInterceptor, isApiRequest, resetSessionExpiredLatch } from './auth.interceptor';
+import { authInterceptor, isApiRequest, resetSessionExpiredLatch, SKIP_SESSION_AUTH } from './auth.interceptor';
 import { AuthService } from '../service/auth.service';
 import { environment } from '../../../environments/environment';
 
@@ -162,6 +162,32 @@ describe('authInterceptor', () => {
 
             get(`${environment.apiUrl}/book`).flush(null, { status: 401, statusText: 'Unauthorized' });
 
+            expect(router.navigate).not.toHaveBeenCalled();
+        });
+
+        it('ignores non-API and explicitly anonymous device 401s', () => {
+            setup({ token: VALID_TOKEN });
+            get('/assets/private').flush(null, { status: 401, statusText: 'Unauthorized' });
+            const url = `${environment.apiUrl}/scanner`;
+            TestBed.inject(HttpClient).get(url, { context: new HttpContext().set(SKIP_SESSION_AUTH, true) }).subscribe({ error: () => undefined });
+            const req = httpMock.expectOne(url);
+            expect(req.request.headers.has('Authorization')).toBe(false);
+            req.flush(null, { status: 401, statusText: 'Unauthorized' });
+            expect(TestBed.inject(AuthService).getToken()).toBe(VALID_TOKEN);
+            expect(router.navigate).not.toHaveBeenCalled();
+        });
+
+        it('does not log out a new session when an old request returns 401', () => {
+            setup({ token: VALID_TOKEN });
+            const oldRequest = get(`${environment.apiUrl}/book`);
+            const auth = TestBed.inject(AuthService);
+            const newToken = fakeJwt(Math.floor(Date.now() / 1000) + 7200);
+            auth.login('admin', 'new-password').subscribe();
+            httpMock.expectOne(`${environment.apiUrl}/auth/login`).flush({
+                token: newToken, username: 'admin', role: 'ADMIN', expiresInSeconds: 7200,
+            });
+            oldRequest.flush(null, { status: 401, statusText: 'Unauthorized' });
+            expect(auth.getToken()).toBe(newToken);
             expect(router.navigate).not.toHaveBeenCalled();
         });
 

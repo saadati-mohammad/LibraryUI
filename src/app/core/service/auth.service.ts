@@ -1,4 +1,4 @@
-import { Injectable, inject, signal, computed } from '@angular/core';
+import { Injectable, inject, signal, computed, DestroyRef } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -84,6 +84,27 @@ export class AuthService {
   });
 
   private readonly http = inject(HttpClient);
+  private expiryTimer?: ReturnType<typeof setTimeout>;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => { if (this.expiryTimer) clearTimeout(this.expiryTimer); });
+    this.scheduleExpiry(this.tokenSignal());
+  }
+
+  private scheduleExpiry(token: string | null): void {
+    if (this.expiryTimer) clearTimeout(this.expiryTimer);
+    if (!token) return;
+    const exp = decodeJwtPayload(token)?.['exp'];
+    if (typeof exp !== 'number' || !Number.isFinite(exp)) { this.clearSession(); return; }
+    const remaining = exp * 1000 - Date.now();
+    if (remaining <= 0) { this.clearSession(); return; }
+    // Browsers clamp longer timeouts to 32-bit signed integers.
+    this.expiryTimer = setTimeout(() => {
+      if (this.tokenSignal() !== token) return;
+      if (this.isExpired(token)) this.clearSession();
+      else this.scheduleExpiry(token);
+    }, Math.min(remaining, 2_147_483_647));
+  }
 
   /** Exchange credentials for a JWT and persist the session. */
   login(username: string, password: string): Observable<LoginResponse> {
@@ -135,9 +156,12 @@ export class AuthService {
       this.writeStored(ROLE_KEY, role);
     }
     this.roleSignal.set(role);
+    this.scheduleExpiry(res.token);
   }
 
   private clearSession(): void {
+    if (this.expiryTimer) clearTimeout(this.expiryTimer);
+    this.expiryTimer = undefined;
     this.removeStored(TOKEN_KEY);
     this.removeStored(USER_KEY);
     this.removeStored(ROLE_KEY);

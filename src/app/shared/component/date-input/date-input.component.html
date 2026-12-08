@@ -1,6 +1,6 @@
 <div class="date-input" dir="rtl" cdkOverlayOrigin #pickerOrigin="cdkOverlayOrigin">
   <input #dateInput type="text" class="date-input-native" [id]="inputId()" [value]="text()"
-    [attr.aria-describedby]="describedBy()" [attr.aria-invalid]="required() && !value() ? 'true' : null"
+    [attr.aria-describedby]="descriptionIds()" [attr.aria-invalid]="(invalid() || (required() && !value())) ? 'true' : null"
     [required]="required()" [disabled]="!interactive()" [placeholder]="placeholder()"
     autocomplete="off" inputmode="numeric" (input)="onInput($event)" (blur)="onBlur()"
     (keydown.escape)="open.set(false)" />
@@ -34,3 +34,6 @@
     </section>
   </ng-template>
 </div>
+@if (touched() && invalid()) {
+  <p class="date-input-error" role="alert" [id]="inputId() + '-error'">تاریخ معتبر و در محدودهٔ مجاز وارد کنید.</p>
+}

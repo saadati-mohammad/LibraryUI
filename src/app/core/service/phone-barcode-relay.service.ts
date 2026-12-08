@@ -1,3 +1,5 @@
+import { HttpContext } from '@angular/common/http';
+import { SKIP_SESSION_AUTH } from '../interceptor/auth.interceptor';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { environment } from '../../../environments/environment';
@@ -44,7 +46,7 @@ export class PhoneBarcodeRelayService {
       pairingToken,
       barcode,
       ...(deviceId !== undefined && deviceToken ? { deviceId, deviceToken } : {}),
-    });
+    }, { context: new HttpContext().set(SKIP_SESSION_AUTH, true) });
   }
 
   closeSession(sessionId: string): Observable<void> {

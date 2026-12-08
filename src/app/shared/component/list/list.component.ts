@@ -1,11 +1,10 @@
-import { AfterViewInit, Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, TemplateRef, ViewChild, inject, ChangeDetectionStrategy } from '@angular/core';
+import { AfterViewInit, Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, TemplateRef, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { MatPaginator, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { DomSanitizer, SafeHtml, SafeUrl } from '@angular/platform-browser';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatPaginatorIntl } from '@angular/material/paginator';
 import { PersianPaginatorIntl } from '../../service/persian-paginator-intl';
@@ -27,6 +26,7 @@ export interface TableColumn<T = TableRow> {
   columnDef: string; // نام پراپرتی در آبجکت داده
   header: string;    // متنی که در هدر نمایش داده می‌شود
   cell(element: T): string; // تابعی برای نمایش محتوای سلول
+  badgeClass?(element: T): string; // CSS classes only; cell content is always text
   cellClass?(element: T): string; // برای کلاس‌دهی خاص به سلول‌ها (مثلا برای badge)
   isSticky?: boolean; // برای ستون‌های چسبان (sticky)
   isStickyEnd?: boolean; // برای ستون‌های چسبان در انتها (مانند عملیات)
@@ -94,7 +94,6 @@ export class ListComponent implements AfterViewInit, OnChanges {
 
   @ViewChild(MatPaginator) paginator!: MatPaginator;
 
-  private readonly sanitizer = inject(DomSanitizer);
 
   /**
    * Placeholder rows used by the loading skeleton. A real (typed) array rather than a
@@ -143,11 +142,6 @@ export class ListComponent implements AfterViewInit, OnChanges {
     }
   }
 
-  getCellHtml(column: TableColumn, element: TableRow): SafeHtml {
-    const rawHtml = column.cell(element);
-    return this.sanitizer.bypassSecurityTrustHtml(rawHtml);
-  }
-
   onActionClick(actionId: string, element: TableRow, event: MouseEvent): void {
     event.stopPropagation(); // جلوگیری از تریگر شدن رویداد کلیک روی سطر
     this.actionClicked.emit({ actionId, element });
@@ -188,32 +182,11 @@ export class ListComponent implements AfterViewInit, OnChanges {
     this.pageChanged.emit(event);
   }
 
-  getImageUrl(element: TableRow, column: TableColumn): SafeUrl {
-    const rawSrc = column.imageSrc ? column.imageSrc(element) : null;
-
-    // اگر منبع تصویر وجود ندارد یا خالی است، از تصویر پیش‌فرض استفاده کن
-    if (!rawSrc) {
-      return column.defaultImage || 'assets/images/placeholder.png'; // مسیر تصویر پیش‌فرض خود را اینجا قرار دهید
-    }
-
-    // اگر منبع یک URL کامل است (با http شروع می‌شود)
-    if (rawSrc.startsWith('http')) {
-      return this.sanitizer.bypassSecurityTrustUrl(rawSrc);
-    }
-
-    // اگر منبع داده Base64 است
-    if (rawSrc.startsWith('data:image')) {
-      return this.sanitizer.bypassSecurityTrustUrl(rawSrc);
-    }
-
-    // اگر داده باینری (رشته‌ای) است، آن را به Base64 تبدیل کن
-    // این حالت برای داده‌ای است که از API به صورت رشته باینری می‌آید
-    try {
-      const base64Image = `data:image/jpeg;base64,${rawSrc}`;
-      return this.sanitizer.bypassSecurityTrustUrl(base64Image);
-    } catch (e) {
-      console.error("Error converting binary string to Base64", e);
-      return column.defaultImage || 'assets/images/placeholder.png';
-    }
+  getImageUrl(element: TableRow, column: TableColumn): string {
+    const rawSrc = column.imageSrc?.(element);
+    if (!rawSrc) return column.defaultImage || 'assets/images/placeholder.png';
+    // Angular's URL sanitizer remains in control; never mark API values as trusted.
+    if (/^(https?:|blob:|data:image\/|\/|\.\/|\.\.\/)/i.test(rawSrc)) return rawSrc;
+    return `data:image/jpeg;base64,${rawSrc}`;
   }
 }

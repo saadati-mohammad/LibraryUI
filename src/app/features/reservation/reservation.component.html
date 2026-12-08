@@ -165,10 +165,13 @@
             {{ person.firstName }} {{ person.lastName }} — {{ person.nationalId }}
           </mat-option>
         }
-        @if (personOptions().length === 0) {
+        @if (!personSearchError() && !isSearchingPersons() && personOptions().length === 0) {
           <mat-option disabled>عضوی یافت نشد.</mat-option>
         }
       </mat-autocomplete>
+          @if (personSearchError()) {
+            <p class="field-error" role="alert">جست‌وجوی عضو ناموفق بود. <button type="button" mat-button (click)="retryPersonSearch()">تلاش دوباره</button></p>
+          }
       @if (reservationForm.get('personId')?.invalid && reservationForm.get('personId')?.touched) {
         <p
           id="reservationPersonError"
@@ -211,10 +214,13 @@
           }
         </mat-option>
       }
-      @if (bookOptions().length === 0) {
+      @if (!bookSearchError() && !isSearchingBooks() && bookOptions().length === 0) {
         <mat-option disabled>کتابی یافت نشد.</mat-option>
       }
     </mat-autocomplete>
+          @if (bookSearchError()) {
+            <p class="field-error" role="alert">جست‌وجوی کتاب ناموفق بود. <button type="button" mat-button (click)="retryBookSearch()">تلاش دوباره</button></p>
+          }
     @if (reservationForm.get('bookId')?.invalid && reservationForm.get('bookId')?.touched) {
       <p
         id="reservationBookError"

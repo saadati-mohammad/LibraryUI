@@ -118,7 +118,10 @@
   }
 
   .theme-toggle,
-  .mobile-menu-button {
+  .mobile-menu-button,
+  .user-menu-button {
+    /* Override Material’s default dark icon colour on this dark toolbar. */
+    --mat-icon-button-icon-color: #ccd6f6;
     color: #ccd6f6;
 
     &:hover {

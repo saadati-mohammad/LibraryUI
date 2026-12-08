@@ -46,13 +46,14 @@ export class InputDevicesComponent implements OnInit {
   readonly policyScope = signal('');
   readonly lastTestScan = signal('');
   readonly testScanStatus = signal('');
-  readonly selectedType = computed(() => this.types().find(type => type.key === this.draft.typeKey) ?? null);
+  private readonly selectedTypeKey = signal('');
+  readonly selectedType = computed(() => this.types().find(type => type.key === this.selectedTypeKey()) ?? null);
   readonly configFields = computed<ConfigField[]>(() => Object.entries(this.selectedType()?.configSchema.properties ?? {})
     .map(([key, definition]) => ({ key, definition })));
   draft: DeviceDraft = this.blankDraft();
 
   ngOnInit(): void {
-    this.service.types().subscribe({ next: types => { this.types.set(types); if (types.length) this.draft.typeKey = types[0].key; }, error: () => this.error.set('انواع ورودی دریافت نشد.') });
+    this.service.types().subscribe({ next: types => { this.types.set(types); if (types.length) { this.draft.typeKey = types[0].key; this.selectedTypeKey.set(types[0].key); } }, error: () => this.error.set('انواع ورودی دریافت نشد.') });
     this.load();
     this.loadPolicy();
   }
@@ -107,7 +108,7 @@ export class InputDevicesComponent implements OnInit {
     this.service.list().subscribe({ next: devices => { this.devices.set(devices); this.loading.set(false); }, error: () => { this.error.set('دریافت فهرست دستگاه‌ها انجام نشد.'); this.loading.set(false); } });
   }
 
-  onTypeChange(typeKey: string): void { this.draft = { ...this.draft, typeKey, config: {} }; }
+  onTypeChange(typeKey: string): void { this.selectedTypeKey.set(typeKey); this.draft = { ...this.draft, typeKey, config: {} }; }
 
   save(): void {
     if (this.saving() || !this.draft.name.trim() || !this.draft.typeKey) return;
@@ -133,13 +134,14 @@ export class InputDevicesComponent implements OnInit {
   }
 
   edit(device: InputDevice): void {
-    this.editing.set(device); this.draft = { name: device.name, typeKey: device.typeKey, ownerUsername: device.ownerUsername ?? '', station: device.station ?? '', config: { ...device.config } };
+    this.editing.set(device); this.selectedTypeKey.set(device.typeKey); this.draft = { name: device.name, typeKey: device.typeKey, ownerUsername: device.ownerUsername ?? '', station: device.station ?? '', config: { ...device.config } };
     this.notice.set(null); this.error.set(null);
   }
 
   cancelEdit(): void {
     this.editing.set(null);
     const firstType = this.types()[0]?.key ?? '';
+    this.selectedTypeKey.set(firstType);
     this.draft = { ...this.blankDraft(), typeKey: firstType };
   }
 

@@ -26,7 +26,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { debounceTime, distinctUntilChanged, Observable, Subject, switchMap } from 'rxjs';
+import { catchError, finalize, of, debounceTime, Observable, Subject, switchMap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BookModel } from '../../core/model/bookModel';
 import { PersonModel } from '../../core/model/personModel';
@@ -162,6 +162,10 @@ export class ReservationComponent implements OnInit {
   readonly bookOptions = signal<BookModel[]>([]);
   readonly isSearchingPersons = signal(false);
   readonly isSearchingBooks = signal(false);
+  readonly personSearchError = signal(false);
+  readonly bookSearchError = signal(false);
+  private lastPersonSearch = '';
+  private lastBookSearch = '';
 
   /** Bounds for the expiry field: today … one year out. */
   readonly today = todayIso();
@@ -194,11 +198,11 @@ export class ReservationComponent implements OnInit {
     this.setupTableColumns();
     this.setupCalendar();
     this.loadReservations();
-    this.wireSearch(this.personSearch$, this.personOptions, this.isSearchingPersons, (term) =>
+    this.wireSearch(this.personSearch$, this.personOptions, this.isSearchingPersons, this.personSearchError, (term) =>
       this.personService.getPersonList({ active: true, ...(term ? { firstName: term } : {}) }, 0, SEARCH_PAGE_SIZE),
     );
     // Books are matched on title; the persons lookup above is the same bounded shape.
-    this.wireSearch(this.bookSearch$, this.bookOptions, this.isSearchingBooks, (term) =>
+    this.wireSearch(this.bookSearch$, this.bookOptions, this.isSearchingBooks, this.bookSearchError, (term) =>
       this.bookService.getBookList({ active: true, ...(term ? { title: term } : {}) }, 0, SEARCH_PAGE_SIZE),
     );
   }
@@ -209,8 +213,8 @@ export class ReservationComponent implements OnInit {
     this.reservationForm.markAsPristine();
     this.isReservationModalVisible = true;
     // Seed both pickers so the first click already shows sensible choices.
-    this.personSearch$.next('');
-    this.bookSearch$.next('');
+    this.onPersonSearch('');
+    this.onBookSearch('');
   }
 
   onReservationModalClose(): void {
@@ -218,12 +222,18 @@ export class ReservationComponent implements OnInit {
   }
 
   onPersonSearch(term: string): void {
-    this.personSearch$.next(term ?? '');
+    this.lastPersonSearch = term ?? '';
+    this.personSearch$.next(this.lastPersonSearch);
   }
 
   onBookSearch(term: string): void {
-    this.bookSearch$.next(term ?? '');
+    this.lastBookSearch = term ?? '';
+    this.bookSearch$.next(this.lastBookSearch);
   }
+
+  retryPersonSearch(): void { this.personSearch$.next(this.lastPersonSearch); }
+
+  retryBookSearch(): void { this.bookSearch$.next(this.lastBookSearch); }
 
   /** `displayWith` for the member picker: resolves an id to a label, free text to `''`. */
   formatPerson = (value: number | string | null): string => {
@@ -405,8 +415,8 @@ export class ReservationComponent implements OnInit {
       {
         columnDef: 'status',
         header: 'وضعیت',
-        cell: (element: ReservationModel) =>
-          `<span class="status-badge ${this.statusClass(element.status)}">${this.statusLabel(element.status)}</span>`,
+        cell: (element: ReservationModel) => this.statusLabel(element.status),
+        badgeClass: (element: ReservationModel) => `status-badge ${this.statusClass(element.status)}`,
       },
     ];
   }
@@ -482,15 +492,22 @@ export class ReservationComponent implements OnInit {
     trigger: Subject<string>,
     target: WritableSignal<T[]>,
     loading: WritableSignal<boolean>,
+    searchError: { set(value: boolean): void },
     fetch: (term: string) => Observable<{ content: T[] }>,
   ): void {
     trigger
       .pipe(
         debounceTime(SEARCH_DEBOUNCE_MS),
-        distinctUntilChanged(),
         switchMap((term) => {
           loading.set(true);
-          return fetch(term.trim());
+          searchError.set(false);
+          return fetch(term.trim()).pipe(
+            catchError(() => {
+              searchError.set(true);
+              return of({ content: [] as T[] });
+            }),
+            finalize(() => loading.set(false)),
+          );
         }),
         takeUntilDestroyed(this.destroyRef),
       )

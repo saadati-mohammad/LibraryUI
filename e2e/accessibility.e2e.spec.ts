@@ -17,6 +17,20 @@ async function login(page: Page): Promise<void> {
 async function scan(page: Page, label: string) {
   const results = await new AxeBuilder({ page }).analyze();
   if (results.violations.length) {
+    // Machine-readable diagnostics contain only a tag and computed contrast values,
+    // never element text, attributes, HTML, credentials or test data.
+    for (const violation of results.violations) {
+      if (violation.id !== 'color-contrast') continue;
+      for (const node of violation.nodes) {
+        const tag = /^<([a-z][a-z0-9-]*)/i.exec(node.html)?.[1]?.toLowerCase() ?? 'unknown';
+        for (const check of [...node.any, ...node.all, ...node.none]) {
+          const data = check.data as { fgColor?: unknown; bgColor?: unknown; contrastRatio?: unknown } | null;
+          const color = (value: unknown) => typeof value === 'string' && /^#[0-9a-f]{3,8}$/i.test(value) ? value : 'unknown';
+          const ratio = typeof data?.contrastRatio === 'number' && Number.isFinite(data.contrastRatio) ? data.contrastRatio : 0;
+          if (check.id === 'color-contrast') console.log(`AXE_CONTRAST:${tag},${color(data?.fgColor)},${color(data?.bgColor)},${ratio}`);
+        }
+      }
+    }
     console.log(
       `==== axe violations on ${label} ====\n` +
         JSON.stringify(

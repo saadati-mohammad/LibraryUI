@@ -179,6 +179,19 @@ describe('ReservationComponent', () => {
         flush();
     }));
 
+    it('reports a failed book lookup and retries the same term', fakeAsync(() => {
+        books.getBookList.mockReturnValueOnce(throwError(() => new Error('offline')))
+            .mockReturnValue(of(page([{ id: 8, title: 'کیمیاگر', author: 'پائولو' } as never])));
+        component.onBookSearch('کیمیاگر'); tick(400);
+        expect(component.bookSearchError()).toBe(true);
+        component.retryBookSearch(); tick(400);
+        expect(books.getBookList).toHaveBeenCalledTimes(2);
+        expect(books.getBookList).toHaveBeenLastCalledWith({ active: true, title: 'کیمیاگر' }, 0, 25);
+        expect(component.bookSearchError()).toBe(false);
+        expect(component.bookOptions().length).toBe(1);
+        flush();
+    }));
+
     it('does not fulfil a reservation when the confirmation is declined', async () => {
         confirmation.confirm.mockResolvedValue(false);
 

@@ -1,5 +1,10 @@
 # Security and privacy review
 
+> Historical assessment, not a current feature inventory. Some claims below predate
+> camera scanning, staff account management, password recovery, and throttling. See
+> [current verification and release gates](current-status.md); do not infer deployment
+> or security certification from this snapshot.
+
 ## Controls present
 
 - Spring Security enforces server-side role checks for staff CRUD and member self-service APIs. Angular guards provide navigation UX only and do not replace those checks.

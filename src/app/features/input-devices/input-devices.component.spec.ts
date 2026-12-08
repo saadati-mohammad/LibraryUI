@@ -48,6 +48,15 @@ describe('InputDevicesComponent', () => {
     expect(text).toContain('میز امانت');
   });
 
+  it('updates the provider schema when the selected type changes', () => {
+    component.types.set([...TYPES, { key: 'MANUAL', displayName: 'دستی', capabilities: [], configSchema: { type: 'object', properties: { prefix: { type: 'string' } } } }]);
+    expect(component.configFields().map(field => field.key)).toContain('terminator');
+    component.onTypeChange('MANUAL');
+    expect(component.configFields().map(field => field.key)).toEqual(['prefix']);
+    component.edit(DEVICE);
+    expect(component.configFields().map(field => field.key)).toContain('terminator');
+  });
+
   it('creates a device and exposes its bearer credential once for safe provisioning', () => {
     component.draft.name = 'اسکنر میز ۲';
     component.draft.typeKey = 'KEYBOARD_WEDGE';

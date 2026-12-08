@@ -55,7 +55,7 @@
       <mat-icon aria-hidden="true">{{ isDark() ? 'light_mode' : 'dark_mode' }}</mat-icon>
     </button>
 
-    <button mat-icon-button [matMenuTriggerFor]="userMenu" aria-label="منوی کاربر">
+    <button mat-icon-button class="user-menu-button" [matMenuTriggerFor]="userMenu" aria-label="منوی کاربر">
       <mat-icon aria-hidden="true">account_circle</mat-icon>
     </button>
     <mat-menu #userMenu="matMenu">

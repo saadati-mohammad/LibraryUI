@@ -83,6 +83,21 @@ describe('ListComponent', () => {
     expect(text).toContain('غیرفعال');
   });
 
+  it('renders hostile cell content as text rather than executable markup', () => {
+    const hostile = '<img src=x onerror="window.pwned=1"><script>alert(1)</script>';
+    fixture.componentRef.setInput('columns', COLUMNS);
+    fixture.componentRef.setInput('data', [{ title: hostile, active: true }]);
+    fixture.detectChanges();
+    const cell = (fixture.nativeElement as HTMLElement).querySelector('td')!;
+    expect(cell.textContent).toContain(hostile);
+    expect(cell.querySelector('img, script')).toBeNull();
+  });
+
+  it('preserves blob URLs from the image cache', () => {
+    const col: TableColumn<Row> = { columnDef: 'image', header: 'image', cell: () => '', imageSrc: () => 'blob:https://example.test/abc' };
+    expect(component.getImageUrl(ROWS[0], col)).toBe('blob:https://example.test/abc');
+  });
+
   it('rebuilds the table when the data input changes', () => {
     fixture.componentRef.setInput('columns', COLUMNS);
     fixture.componentRef.setInput('data', ROWS);

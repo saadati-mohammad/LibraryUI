@@ -30,6 +30,9 @@ jobs:
       - name: Type check application and browser tests
         run: npm run typecheck
 
+      - name: Deployment metadata tests
+        run: node --test scripts/release-info.test.cjs
+
       - name: Unit tests (headless)
         run: npm run test:ci
 
@@ -47,6 +50,8 @@ jobs:
       APP_ADMIN_USERNAME: admin
       APP_ADMIN_PASSWORD: admin
       JWT_SECRET: ci-only-signing-key-that-is-at-least-32-bytes-long
+      # Real-contract tests create and revoke records in the disposable H2 database.
+      ALLOW_MUTATING_API_CONTRACT_TESTS: '1'
       # Browser workflows reuse the same seeded account from one client address.
       # Keep production throttling intact; use an isolated high ceiling in this test job.
       APP_SECURITY_RATE_LIMIT_LOGIN_LIMIT: 1000
@@ -67,9 +72,12 @@ jobs:
         run: npm ci --omit=peer
 
       - name: Checkout backend
-        # Test the coordinated API branch for this overhaul instead of silently using
-        # the backend's default branch, which can lack the frontend's new contract.
-        run: git clone --depth 1 --branch feature/system-overhaul https://github.com/saadati-mohammad/libraryBk.git libraryBk
+        # Update this SHA deliberately when the frontend/backend contract changes.
+        run: |
+          git init libraryBk
+          git -C libraryBk remote add origin https://github.com/saadati-mohammad/libraryBk.git
+          git -C libraryBk fetch --depth 1 origin 985c52e69ec6c90827fe230e6defa5ced5d22c91
+          git -C libraryBk checkout --detach FETCH_HEAD
 
       - name: Set up JDK 21
         uses: actions/setup-java@v6
@@ -98,10 +106,26 @@ jobs:
       - name: Install Chromium for Playwright
         run: npx playwright install --with-deps chromium
 
+      - name: Run focused cross-repository regressions
+        # Isolated H2 is required: the API contract test creates and revokes test records.
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/focused-results.json
+        run: npm run e2e -- --workers=1 --reporter=list,json e2e/accessibility.e2e.spec.ts e2e/api-contract.e2e.spec.ts e2e/public-discovery.e2e.spec.ts e2e/localized-controls.e2e.spec.ts e2e/member-import-preview.e2e.spec.ts e2e/phone-scanner.e2e.spec.ts
+
+      - name: Report focused failures in check annotations
+        if: failure()
+        run: node scripts/report-playwright-failures.mjs test-results/focused-results.json
+
       - name: Run desktop and mobile browser workflows
         # These browser specs share the integration H2 database and seeded admin account.
         # Serialize them to avoid cross-worker mutations and make results deterministic.
-        run: npm run e2e -- --workers=1
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/full-results.json
+        run: npm run e2e -- --workers=1 --reporter=list,json
+
+      - name: Report full-suite failures in check annotations
+        if: failure()
+        run: node scripts/report-playwright-failures.mjs test-results/full-results.json
 
       - name: Upload Playwright diagnostics
         if: always()
@@ -113,3 +137,25 @@ jobs:
             test-results/
           if-no-files-found: ignore
           retention-days: 7
+
+  backend-patch:
+    name: Proposed backend security patch (H2)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Checkout pinned backend and apply proposed patch
+        run: |
+          git init libraryBk
+          git -C libraryBk remote add origin https://github.com/saadati-mohammad/libraryBk.git
+          git -C libraryBk fetch --depth 1 origin 985c52e69ec6c90827fe230e6defa5ced5d22c91
+          git -C libraryBk checkout --detach FETCH_HEAD
+          git -C libraryBk apply ../integration/backend-patches/001-password-reset-enumeration.patch
+      - uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+          cache-dependency-path: libraryBk/pom.xml
+      - name: Verify patched backend
+        working-directory: libraryBk
+        run: chmod +x mvnw && ./mvnw -B verify
