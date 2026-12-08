@@ -43,6 +43,15 @@ test('member workbook requires review before import and resets preview when the 
   await expect(preview).toContainText('ردیف 4');
   expect(commits).toHaveLength(0);
 
+  // Selecting another workbook must remove the old preview and require a fresh one.
+  await page.locator('input[data-testid="person-excel-input"]').setInputFiles({
+    name: 'members-b.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from('second workbook'),
+  });
+  await expect(preview).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'تأیید و واردسازی' })).toHaveCount(0);
+  expect(commits).toHaveLength(0);
+  await page.getByRole('button', { name: 'پیش‌نمایش فایل' }).click();
+  await expect(preview).toBeVisible();
   await page.getByRole('button', { name: 'تأیید و واردسازی' }).click();
   await expect.poll(() => commits).toEqual(['POST']);
 });

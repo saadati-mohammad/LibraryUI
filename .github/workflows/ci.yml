@@ -47,6 +47,8 @@ jobs:
       APP_ADMIN_USERNAME: admin
       APP_ADMIN_PASSWORD: admin
       JWT_SECRET: ci-only-signing-key-that-is-at-least-32-bytes-long
+      # Real-contract tests create and revoke records in the disposable H2 database.
+      ALLOW_MUTATING_API_CONTRACT_TESTS: '1'
       # Browser workflows reuse the same seeded account from one client address.
       # Keep production throttling intact; use an isolated high ceiling in this test job.
       APP_SECURITY_RATE_LIMIT_LOGIN_LIMIT: 1000
@@ -116,3 +118,25 @@ jobs:
             test-results/
           if-no-files-found: ignore
           retention-days: 7
+
+  backend-patch:
+    name: Proposed backend security patch (H2)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Checkout pinned backend and apply proposed patch
+        run: |
+          git init libraryBk
+          git -C libraryBk remote add origin https://github.com/saadati-mohammad/libraryBk.git
+          git -C libraryBk fetch --depth 1 origin 985c52e69ec6c90827fe230e6defa5ced5d22c91
+          git -C libraryBk checkout --detach FETCH_HEAD
+          git -C libraryBk apply ../integration/backend-patches/001-password-reset-enumeration.patch
+      - uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+          cache-dependency-path: libraryBk/pom.xml
+      - name: Verify patched backend
+        working-directory: libraryBk
+        run: chmod +x mvnw && ./mvnw -B verify
