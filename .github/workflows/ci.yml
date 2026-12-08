@@ -107,7 +107,7 @@ jobs:
         # Isolated H2 is required: the API contract test creates and revokes test records.
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/focused-results.json
-        run: npm run e2e -- --workers=1 --reporter=list,json e2e/api-contract.e2e.spec.ts e2e/public-discovery.e2e.spec.ts e2e/localized-controls.e2e.spec.ts e2e/member-import-preview.e2e.spec.ts e2e/phone-scanner.e2e.spec.ts
+        run: npm run e2e -- --workers=1 --reporter=list,json e2e/accessibility.e2e.spec.ts e2e/api-contract.e2e.spec.ts e2e/public-discovery.e2e.spec.ts e2e/localized-controls.e2e.spec.ts e2e/member-import-preview.e2e.spec.ts e2e/phone-scanner.e2e.spec.ts
 
       - name: Report focused failures in check annotations
         if: failure()

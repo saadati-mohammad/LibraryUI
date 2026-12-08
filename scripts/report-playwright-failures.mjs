@@ -12,7 +12,13 @@ function walk(suite, parent = '') {
   for (const spec of suite.specs ?? []) {
     for (const test of spec.tests ?? []) {
       const failed = (test.results ?? []).some(result => ['failed', 'timedOut', 'interrupted'].includes(result.status));
-      if (failed) console.log(`::error title=Playwright failure::${escape(`${spec.file ?? suite.file ?? ''}: ${prefix} › ${spec.title} [${test.projectName ?? ''}]`)}`);
+      if (failed) {
+        const output = (test.results ?? []).flatMap(result => result.stdout ?? []).map(entry => entry.text ?? '').join('\n');
+        const axeIds = output.includes('axe violations')
+          ? [...new Set([...output.matchAll(/"id":\s*"([a-z0-9-]+)"/g)].map(match => match[1]))] : [];
+        const details = axeIds.length ? `; axe rules: ${axeIds.join(', ')}` : '';
+        console.log(`::error title=Playwright failure::${escape(`${spec.file ?? suite.file ?? ''}: ${prefix} › ${spec.title} [${test.projectName ?? ''}]${details}`)}`);
+      }
     }
   }
   for (const child of suite.suites ?? []) walk(child, prefix);
