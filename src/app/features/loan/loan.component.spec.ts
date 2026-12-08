@@ -189,8 +189,11 @@ describe('LoanComponent', () => {
         persons.getPersonList.mockReturnValueOnce(throwError(() => new Error('offline'))).mockReturnValue(of(page([PERSON], 25)));
         component.onPersonSearch('اول'); tick(400);
         expect(component.personOptions()).toEqual([]);
-        component.onPersonSearch('دوم'); tick(400);
+        expect(component.personSearchError()).toBe(true);
+        component.retryPersonSearch(); tick(400);
         expect(persons.getPersonList).toHaveBeenCalledTimes(2);
+        expect(persons.getPersonList).toHaveBeenLastCalledWith({ active: true, firstName: 'اول' }, 0, 25);
+        expect(component.personSearchError()).toBe(false);
         expect(component.personOptions()).toEqual([PERSON]);
     }));
 

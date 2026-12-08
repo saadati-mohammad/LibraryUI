@@ -16,7 +16,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { catchError, finalize, of, debounceTime, distinctUntilChanged, forkJoin, Observable, Subject, switchMap } from 'rxjs';
+import { catchError, finalize, of, debounceTime, forkJoin, Observable, Subject, switchMap } from 'rxjs';
 import { BookLoanFilterModel, BookLoanModel, CreateLoanRequest, LoanStatus } from '../../core/model/bookLoanModel';
 import { BookModel } from '../../core/model/bookModel';
 import { PersonModel } from '../../core/model/personModel';
@@ -88,6 +88,10 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
   readonly bookOptions = signal<BookModel[]>([]);
   readonly isSearchingPersons = signal(false);
   readonly isSearchingBooks = signal(false);
+  readonly personSearchError = signal(false);
+  readonly bookSearchError = signal(false);
+  private lastPersonSearch = '';
+  private lastBookSearch = '';
 
   /** Status filter options — typed so the control value cannot mix `null` and strings. */
   readonly statusOptions: { value: LoanStatus | null; label: string }[] = [
@@ -138,14 +142,14 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
       error: () => { this.returnScannerAllowed = true; },
     });
 
-    this.wireSearch(this.personSearch$, this.personOptions, this.isSearchingPersons, (term) =>
+    this.wireSearch(this.personSearch$, this.personOptions, this.isSearchingPersons, this.personSearchError, (term) =>
       this.personService.getPersonList(
         { active: true, ...(term ? { firstName: term } : {}) },
         0,
         SEARCH_PAGE_SIZE,
       ),
     );
-    this.wireSearch(this.bookSearch$, this.bookOptions, this.isSearchingBooks, (term) =>
+    this.wireSearch(this.bookSearch$, this.bookOptions, this.isSearchingBooks, this.bookSearchError, (term) =>
       this.bookService.getBookList(
         { active: true, ...(term ? { title: term } : {}) },
         0,
@@ -218,8 +222,8 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
       error: () => { this.scannerInputAllowed = true; },
     });
     // Seed both pickers with a bounded first page; the user types to narrow further.
-    this.personSearch$.next('');
-    this.bookSearch$.next('');
+    this.onPersonSearch('');
+    this.onBookSearch('');
   }
 
   onLoanModalClose(): void {
@@ -227,12 +231,18 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
   }
 
   onPersonSearch(term: string): void {
-    this.personSearch$.next(term ?? '');
+    this.lastPersonSearch = term ?? '';
+    this.personSearch$.next(this.lastPersonSearch);
   }
 
   onBookSearch(term: string): void {
-    this.bookSearch$.next(term ?? '');
+    this.lastBookSearch = term ?? '';
+    this.bookSearch$.next(this.lastBookSearch);
   }
+
+  retryPersonSearch(): void { this.personSearch$.next(this.lastPersonSearch); }
+
+  retryBookSearch(): void { this.bookSearch$.next(this.lastBookSearch); }
 
   processLoanScan(value = this.scanValue): void {
     const scanned = value.trim();
@@ -415,16 +425,20 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
     trigger: Subject<string>,
     target: { set(value: T[]): void },
     loading: { set(value: boolean): void },
+    searchError: { set(value: boolean): void },
     fetch: (term: string) => Observable<{ content: T[] }>,
   ): void {
     trigger
       .pipe(
         debounceTime(SEARCH_DEBOUNCE_MS),
-        distinctUntilChanged(),
         switchMap((term) => {
           loading.set(true);
+          searchError.set(false);
           return fetch(term.trim()).pipe(
-            catchError(() => of({ content: [] as T[] })),
+            catchError(() => {
+              searchError.set(true);
+              return of({ content: [] as T[] });
+            }),
             finalize(() => loading.set(false)),
           );
         }),
