@@ -67,9 +67,12 @@ jobs:
         run: npm ci --omit=peer
 
       - name: Checkout backend
-        # Test the coordinated API branch for this overhaul instead of silently using
-        # the backend's default branch, which can lack the frontend's new contract.
-        run: git clone --depth 1 --branch feature/system-overhaul https://github.com/saadati-mohammad/libraryBk.git libraryBk
+        # Update this SHA deliberately when the frontend/backend contract changes.
+        run: |
+          git init libraryBk
+          git -C libraryBk remote add origin https://github.com/saadati-mohammad/libraryBk.git
+          git -C libraryBk fetch --depth 1 origin 985c52e69ec6c90827fe230e6defa5ced5d22c91
+          git -C libraryBk checkout --detach FETCH_HEAD
 
       - name: Set up JDK 21
         uses: actions/setup-java@v6

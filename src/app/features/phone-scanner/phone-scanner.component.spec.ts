@@ -1,0 +1,35 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Subject } from 'rxjs';
+import { PhoneBarcodeRelayService, ScannedBarcode } from '../../core/service/phone-barcode-relay.service';
+import { PhoneScannerComponent } from './phone-scanner.component';
+
+describe('phone scanner queue', () => {
+  let fixture: ComponentFixture<PhoneScannerComponent>;
+  let component: PhoneScannerComponent;
+  let responses: Subject<ScannedBarcode>[];
+  let submit: ReturnType<typeof vi.fn>;
+  beforeEach(() => {
+    localStorage.clear(); responses = [];
+    submit = vi.fn(() => { const response = new Subject<ScannedBarcode>(); responses.push(response); return response; });
+    TestBed.configureTestingModule({ imports: [PhoneScannerComponent], providers: [{ provide: PhoneBarcodeRelayService, useValue: { submitRegisteredFromPhone: submit, submitFromPhone: submit } }] });
+    fixture = TestBed.createComponent(PhoneScannerComponent); fixture.detectChanges();
+    component = fixture.componentInstance; component.registeredDeviceId = 7; component.registeredDeviceToken = 'token';
+    component.sessionId = 'session'; component.pairingToken = 'pair';
+  });
+  afterEach(() => { fixture.destroy(); localStorage.clear(); });
+  it('persists the in-flight scan and prevents concurrent retries', () => {
+    component.submitBarcode('9780306406157', false);
+    expect(JSON.parse(localStorage.getItem('library.phone-scanner.queue.7')!)).toEqual(['9780306406157']);
+    component.submitBarcode('', false); component.submitBarcode('', false);
+    expect(submit).toHaveBeenCalledTimes(1);
+    responses[0].next({ barcode: '9780306406157' } as ScannedBarcode);
+    expect(JSON.parse(localStorage.getItem('library.phone-scanner.queue.7')!)).toEqual([]);
+  });
+  it('keeps failed scans for a serialized retry', () => {
+    component.submitBarcode('9780306406157', false);
+    responses[0].error({ status: 500 });
+    expect(component.pendingBarcodes).toEqual(['9780306406157']);
+    component.submitBarcode('', false); component.submitBarcode('', false);
+    expect(submit).toHaveBeenCalledTimes(2);
+  });
+});

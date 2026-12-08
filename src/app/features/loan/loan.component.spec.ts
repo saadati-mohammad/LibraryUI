@@ -185,6 +185,15 @@ describe('LoanComponent', () => {
         expect(component.personOptions()).toEqual([PERSON]);
     }));
 
+    it('continues searching after a failed autocomplete request', fakeAsync(() => {
+        persons.getPersonList.mockReturnValueOnce(throwError(() => new Error('offline'))).mockReturnValue(of(page([PERSON], 25)));
+        component.onPersonSearch('اول'); tick(400);
+        expect(component.personOptions()).toEqual([]);
+        component.onPersonSearch('دوم'); tick(400);
+        expect(persons.getPersonList).toHaveBeenCalledTimes(2);
+        expect(component.personOptions()).toEqual([PERSON]);
+    }));
+
     it('rejects a free-typed member name as an invalid selection', () => {
         component.loanForm.patchValue({ personId: 'حسن', bookId: 2 });
 

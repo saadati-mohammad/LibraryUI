@@ -139,7 +139,7 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
       { columnDef: 'email', header: 'ایمیل', cell: (el: PersonModel) => el.email || '---' },
       { columnDef: 'phone', header: 'تلفن', cell: (el: PersonModel) => el.phone || '---' },
       { columnDef: 'membershipType', header: 'نوع عضویت', cell: (el: PersonModel) => el.membershipType || '---' },
-      { columnDef: 'active', header: 'وضعیت', cell: (el: PersonModel) => el.active ? `<span class="status-badge status-active">فعال</span>` : `<span class="status-badge status-inactive">غیرفعال</span>` }
+      { columnDef: 'active', header: 'وضعیت', cell: (el: PersonModel) => el.active ? 'فعال' : 'غیرفعال', badgeClass: (el: PersonModel) => el.active ? 'status-badge status-active' : 'status-badge status-inactive' }
     ];
   }
 
@@ -391,6 +391,9 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
     });
   }
 
+  private previewedFile: File | null = null;
+  private importRequestVersion = 0;
+
   // --- Excel Import Methods ---
   openExcelImportModal(): void {
     this.isExcelImportModalVisible = true;
@@ -398,11 +401,15 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
     this.importError = null;
     this.isImporting = false;
     this.importPreview = null;
+    this.previewedFile = null;
+    this.importRequestVersion++;
   }
 
   onExcelImportModalClose(): void {
     this.isExcelImportModalVisible = false;
     this.importPreview = null;
+    this.previewedFile = null;
+    this.importRequestVersion++;
   }
 
   /** Excel picker validation message (wrong extension or too large). */
@@ -416,14 +423,21 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
       this.importError = 'لطفاً ابتدا یک فایل را انتخاب کنید.';
       return;
     }
+    if (this.isImporting) return;
+    const confirming = this.importPreview !== null && this.previewedFile === excelFile;
+    if (!confirming) { this.importPreview = null; this.previewedFile = null; }
+    const requestVersion = ++this.importRequestVersion;
     this.isImporting = true;
-    const request = this.importPreview
+    const request = confirming
       ? this.personService.importPersonsFromExcel(excelFile)
       : this.personService.previewPersonsFromExcel(excelFile);
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (result) => {
+        if (requestVersion !== this.importRequestVersion) return;
         this.isImporting = false;
-        if (!this.importPreview) {
+        if (!confirming) {
+          if (this.excelImportForm.get('excelFile')?.value !== excelFile) return;
+          this.previewedFile = excelFile;
           this.importPreview = result;
           return;
         }
@@ -437,6 +451,7 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
         this.loadPersons();
       },
       error: (err) => {
+        if (requestVersion !== this.importRequestVersion) return;
         this.isImporting = false;
         const message = err.error?.message || 'پیش‌نمایش یا بارگذاری فایل ناموفق بود.';
         this.snackBar.open(message, 'بستن', { duration: 5000, direction: 'rtl' });
@@ -447,6 +462,9 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
   }
 
   onExcelFileChanged(): void {
+    this.importRequestVersion++;
+    this.isImporting = false;
+    this.previewedFile = null;
     this.importPreview = null;
     this.importError = null;
   }

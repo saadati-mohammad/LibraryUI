@@ -1,11 +1,11 @@
 import type { Mock } from "vitest";
-import { HttpClient, provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
+import { HttpClient, HttpContext, provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { Router } from '@angular/router';
 
-import { authInterceptor, isApiRequest, resetSessionExpiredLatch } from './auth.interceptor';
+import { authInterceptor, isApiRequest, resetSessionExpiredLatch, SKIP_SESSION_AUTH } from './auth.interceptor';
 import { AuthService } from '../service/auth.service';
 import { environment } from '../../../environments/environment';
 
@@ -162,6 +162,18 @@ describe('authInterceptor', () => {
 
             get(`${environment.apiUrl}/book`).flush(null, { status: 401, statusText: 'Unauthorized' });
 
+            expect(router.navigate).not.toHaveBeenCalled();
+        });
+
+        it('ignores non-API and explicitly anonymous device 401s', () => {
+            setup({ token: VALID_TOKEN });
+            get('/assets/private').flush(null, { status: 401, statusText: 'Unauthorized' });
+            const url = `${environment.apiUrl}/scanner`;
+            TestBed.inject(HttpClient).get(url, { context: new HttpContext().set(SKIP_SESSION_AUTH, true) }).subscribe({ error: () => undefined });
+            const req = httpMock.expectOne(url);
+            expect(req.request.headers.has('Authorization')).toBe(false);
+            req.flush(null, { status: 401, statusText: 'Unauthorized' });
+            expect(TestBed.inject(AuthService).getToken()).toBe(VALID_TOKEN);
             expect(router.navigate).not.toHaveBeenCalled();
         });
 

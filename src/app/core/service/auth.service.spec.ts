@@ -77,6 +77,19 @@ describe('AuthService', () => {
     expect(service.getToken()).toBe(response.token);
   });
 
+  it('updates a previously read authentication signal at token expiry', () => {
+    vi.useFakeTimers();
+    try {
+      const now = Math.floor(Date.now() / 1000);
+      service.login('admin', 'secret').subscribe();
+      httpMock.expectOne(`${environment.apiUrl}/auth/login`).flush({ token: fakeJwt(now + 2), username: 'admin', role: 'ADMIN', expiresInSeconds: 2 });
+      expect(service.isAuthenticated()).toBe(true);
+      vi.advanceTimersByTime(3000);
+      expect(service.isAuthenticated()).toBe(false);
+      expect(service.role()).toBeNull();
+    } finally { vi.useRealTimers(); }
+  });
+
   it('stores and exposes the role from the login response', () => {
     service.login('admin', 'secret').subscribe();
     httpMock.expectOne(`${environment.apiUrl}/auth/login`).flush({

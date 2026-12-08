@@ -1,9 +1,10 @@
 <div class="date-input" dir="rtl" cdkOverlayOrigin #pickerOrigin="cdkOverlayOrigin">
   <input #dateInput type="text" class="date-input-native" [id]="inputId()" [value]="text()"
-    [attr.aria-describedby]="describedBy()" [attr.aria-invalid]="required() && !value() ? 'true' : null"
+    [attr.aria-describedby]="describedBy()" [attr.aria-invalid]="(invalid() || (required() && !value())) ? 'true' : null"
     [required]="required()" [disabled]="!interactive()" [placeholder]="placeholder()"
     autocomplete="off" inputmode="numeric" (input)="onInput($event)" (blur)="onBlur()"
     (keydown.escape)="open.set(false)" />
+  @if (touched() && invalid()) { <span role="alert">تاریخ معتبر و در محدودهٔ مجاز وارد کنید.</span> }
   <button type="button" class="date-input-trigger" matTooltip="باز کردن تقویم شمسی"
     [attr.aria-label]="'باز کردن تقویم شمسی برای ' + inputId()" [attr.aria-expanded]="open()"
     [disabled]="!interactive()" (click)="togglePicker()">

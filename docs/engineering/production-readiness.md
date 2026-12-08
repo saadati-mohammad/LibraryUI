@@ -1,5 +1,10 @@
 # Production readiness assessment
 
+> Historical assessment, not a current feature inventory. Some claims below predate
+> camera scanning, staff account management, password recovery, and throttling. See
+> [current verification and release gates](current-status.md); do not infer deployment
+> or security certification from this snapshot.
+
 **Verdict: not ready for an unrestricted public launch.** Core public discovery and member self-service paths are implemented and verified locally, but identity assurance, production database validation, and deployment recovery remain release blockers.
 
 ## Verified locally

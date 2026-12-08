@@ -26,7 +26,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { debounceTime, distinctUntilChanged, Observable, Subject, switchMap } from 'rxjs';
+import { catchError, finalize, of, debounceTime, distinctUntilChanged, Observable, Subject, switchMap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BookModel } from '../../core/model/bookModel';
 import { PersonModel } from '../../core/model/personModel';
@@ -405,8 +405,8 @@ export class ReservationComponent implements OnInit {
       {
         columnDef: 'status',
         header: 'وضعیت',
-        cell: (element: ReservationModel) =>
-          `<span class="status-badge ${this.statusClass(element.status)}">${this.statusLabel(element.status)}</span>`,
+        cell: (element: ReservationModel) => this.statusLabel(element.status),
+        badgeClass: (element: ReservationModel) => `status-badge ${this.statusClass(element.status)}`,
       },
     ];
   }
@@ -490,7 +490,10 @@ export class ReservationComponent implements OnInit {
         distinctUntilChanged(),
         switchMap((term) => {
           loading.set(true);
-          return fetch(term.trim());
+          return fetch(term.trim()).pipe(
+            catchError(() => of({ content: [] as T[] })),
+            finalize(() => loading.set(false)),
+          );
         }),
         takeUntilDestroyed(this.destroyRef),
       )

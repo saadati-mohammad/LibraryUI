@@ -16,7 +16,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { debounceTime, distinctUntilChanged, forkJoin, Observable, Subject, switchMap } from 'rxjs';
+import { catchError, finalize, of, debounceTime, distinctUntilChanged, forkJoin, Observable, Subject, switchMap } from 'rxjs';
 import { BookLoanFilterModel, BookLoanModel, CreateLoanRequest, LoanStatus } from '../../core/model/bookLoanModel';
 import { BookModel } from '../../core/model/bookModel';
 import { PersonModel } from '../../core/model/personModel';
@@ -163,7 +163,8 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
       { columnDef: 'returnDate', header: 'تاریخ بازگشت', cell: (el: BookLoanModel) => el.returnDate || '---' },
       {
         columnDef: 'status', header: 'وضعیت',
-        cell: (el: BookLoanModel) => `<span class="status-badge ${this.getStatusClass(el.status)}">${this.translateStatus(el.status)}</span>`
+        cell: (el: BookLoanModel) => this.translateStatus(el.status),
+        badgeClass: (el: BookLoanModel) => `status-badge ${this.getStatusClass(el.status)}`
       },
     ];
   }
@@ -422,7 +423,10 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
         distinctUntilChanged(),
         switchMap((term) => {
           loading.set(true);
-          return fetch(term.trim());
+          return fetch(term.trim()).pipe(
+            catchError(() => of({ content: [] as T[] })),
+            finalize(() => loading.set(false)),
+          );
         }),
         takeUntilDestroyed(this.destroyRef),
       )

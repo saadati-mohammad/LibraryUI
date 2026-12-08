@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testin
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 
 import { PersonComponent } from './person.component';
 import { PersonService } from '../../core/service/person.service';
@@ -128,6 +128,25 @@ describe('PersonComponent', () => {
         component.onExcelFileChanged();
 
         expect(component.importPreview).toBeNull();
+    });
+
+    it('does not allow a delayed preview of file A to authorize importing file B', () => {
+        const delayed = new Subject<ReturnType<PersonService['previewPersonsFromExcel']> extends import('rxjs').Observable<infer T> ? T : never>();
+        persons.previewPersonsFromExcel.mockReturnValueOnce(delayed);
+        const a = new File(['a'], 'a.xlsx');
+        const b = new File(['b'], 'b.xlsx');
+        component.openExcelImportModal();
+        component.excelImportForm.get('excelFile')?.setValue(a);
+        component.onExcelImportSubmit();
+        component.excelImportForm.get('excelFile')?.setValue(b);
+        component.onExcelFileChanged();
+        delayed.next({ success: true, preview: true, eligible: 1, message: 'old' });
+        expect(component.importPreview).toBeNull();
+        component.onExcelImportSubmit();
+        expect(persons.previewPersonsFromExcel).toHaveBeenLastCalledWith(b);
+        expect(persons.importPersonsFromExcel).not.toHaveBeenCalled();
+        component.onExcelImportSubmit();
+        expect(persons.importPersonsFromExcel).toHaveBeenCalledWith(b);
     });
 
     /**

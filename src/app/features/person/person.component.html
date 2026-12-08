@@ -358,7 +358,7 @@
       <div [formGroup]="excelImportForm">
         <!-- ورودی فایل بومی با انتخاب‌گر دسترس‌پذیر (نام/حجم فایل و اعتبارسنجی .xlsx). -->
         <app-file-picker inputId="excel-file-upload-person" testId="person-excel-input"
-          formControlName="excelFile" label="انتخاب فایل اکسل" buttonLabel="انتخاب فایل اکسل"
+          formControlName="excelFile" [disabled]="isImporting" label="انتخاب فایل اکسل" buttonLabel="انتخاب فایل اکسل"
           accept=".xlsx, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" [rules]="excelRules"
           [hint]="'فقط فایل با پسوند .xlsx و حداکثر ۱۰ مگابایت.'"
           (validationError)="onExcelValidationError($event)" (fileChange)="onExcelFileChanged()"></app-file-picker>

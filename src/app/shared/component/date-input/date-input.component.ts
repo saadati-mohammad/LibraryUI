@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, ElementRef, forwardRef, HostListener, input, signal, viewChild } from '@angular/core';
-import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, ElementRef, forwardRef, HostListener, input, signal, viewChild, effect, untracked } from '@angular/core';
+import { ControlValueAccessor, NG_VALIDATORS, NG_VALUE_ACCESSOR, ValidationErrors, Validator } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
@@ -14,9 +14,10 @@ const isoDate = (year: number, month: number, day: number): string => `${year}-$
 @Component({
   selector: 'app-date-input', standalone: true, imports: [MatIconModule, MatTooltipModule, OverlayModule],
   templateUrl: './date-input.component.html', styleUrl: './date-input.component.css', changeDetection: ChangeDetectionStrategy.Eager,
-  providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => DateInputComponent), multi: true }],
+  providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => DateInputComponent), multi: true },
+    { provide: NG_VALIDATORS, useExisting: forwardRef(() => DateInputComponent), multi: true }],
 })
-export class DateInputComponent implements ControlValueAccessor {
+export class DateInputComponent implements ControlValueAccessor, Validator {
   readonly inputId = input('appDateInput');
   readonly min = input<string | null>(null);
   readonly max = input<string | null>(null);
@@ -26,6 +27,7 @@ export class DateInputComponent implements ControlValueAccessor {
   readonly disabled = input(false);
   protected readonly value = signal<string | null>(null);
   protected readonly text = signal('');
+  protected readonly touched = signal(false);
   protected readonly isDisabled = signal(false);
   protected readonly open = signal(false);
   protected readonly view = signal(toJalaali(new Date()));
@@ -38,6 +40,16 @@ export class DateInputComponent implements ControlValueAccessor {
   private readonly inputRef = viewChild<ElementRef<HTMLInputElement>>('dateInput');
   private onChange: (value: string | null) => void = () => undefined;
   private onTouched: () => void = () => undefined;
+  private onValidatorChange: () => void = () => undefined;
+  constructor() { effect(() => { this.min(); this.max(); untracked(() => this.onValidatorChange()); }); }
+  registerOnValidatorChange(fn: () => void): void { this.onValidatorChange = fn; }
+  validate(): ValidationErrors | null {
+    if (this.text().trim() && !this.value()) return { jalaliDate: true };
+    const date = this.value();
+    if (date && ((this.min() && date < this.min()!) || (this.max() && date > this.max()!))) return { dateBounds: true };
+    return null;
+  }
+  protected invalid(): boolean { return this.validate() !== null; }
 
   writeValue(value: string | null): void {
     const next = value ?? null;
@@ -99,7 +111,7 @@ export class DateInputComponent implements ControlValueAccessor {
     this.value.set(iso);
     this.onChange(iso);
   }
-  protected onBlur(): void { this.onTouched(); }
+  protected onBlur(): void { this.touched.set(true); this.onTouched(); }
   protected togglePicker(): void {
     if (!this.interactive()) return;
     if (this.value()) {

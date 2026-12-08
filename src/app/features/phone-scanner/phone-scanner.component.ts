@@ -218,7 +218,7 @@ export class PhoneScannerComponent implements OnInit, OnDestroy {
 
   submitBarcode(rawValue = this.barcodeValue, refocusInput = true): void {
     if (!rawValue.trim() && this.pendingBarcodes.length > 0) {
-      this.sendBarcode(this.pendingBarcodes[0], refocusInput, true);
+      if (!this.sending) this.sendBarcode(this.pendingBarcodes[0], refocusInput);
       return;
     }
     const barcode = normalizeIsbn(rawValue);
@@ -228,24 +228,23 @@ export class PhoneScannerComponent implements OnInit, OnDestroy {
     }
     const now = Date.now();
     if (barcode === this.lastSubmitted && now - this.lastSubmittedAt < 1_200) return;
-    if (this.sending) {
-      if (this.pendingBarcodes.length >= 50) {
-        this.statusMessage = 'صف اسکن پر است؛ پس از پایان ارسال دوباره اسکن کنید.';
-        return;
-      }
-      this.pendingBarcodes.push(barcode);
-      this.persistRegisteredQueue();
-      this.barcodeValue = '';
-      this.statusMessage = `${this.pendingBarcodes.length} بارکد در صف ارسال است.`;
-      this.changeDetector.detectChanges();
+    if (this.pendingBarcodes.length >= 50) {
+      this.statusMessage = 'صف اسکن پر است؛ پس از پایان ارسال دوباره اسکن کنید.';
       return;
     }
-    this.sendBarcode(barcode, refocusInput);
+    this.pendingBarcodes.push(barcode);
+    this.persistRegisteredQueue();
+    this.barcodeValue = '';
+    if (!this.sending) this.sendBarcode(this.pendingBarcodes[0], refocusInput);
+    else {
+      this.statusMessage = `${this.pendingBarcodes.length} بارکد در صف ارسال است.`;
+      this.changeDetector.detectChanges();
+    }
   }
 
-  private sendBarcode(barcode: string, refocusInput: boolean, retry = false): void {
+  private sendBarcode(barcode: string, refocusInput: boolean): void {
+    if (this.sending || this.pendingBarcodes[0] !== barcode) return;
     const now = Date.now();
-    if (!retry && barcode === this.lastSubmitted && now - this.lastSubmittedAt < 1_200) return;
     this.sending = true;
     this.barcodeValue = '';
     this.lastSubmitted = barcode;
@@ -255,11 +254,7 @@ export class PhoneScannerComponent implements OnInit, OnDestroy {
       : this.relay.submitFromPhone(this.sessionId, this.pairingToken, barcode);
     submission.subscribe({
       next: scan => this.zone.run(() => {
-          if (retry && this.pendingBarcodes[0] === barcode) this.pendingBarcodes.shift();
-          else if (retry) {
-            const queuedIndex = this.pendingBarcodes.indexOf(barcode);
-            if (queuedIndex >= 0) this.pendingBarcodes.splice(queuedIndex, 1);
-          }
+          this.pendingBarcodes.shift();
           this.persistRegisteredQueue();
           this.lastSubmittedAt = Date.now();
           this.statusMessage = `بارکد ${scan.barcode} به رایانه ارسال شد.`;
@@ -270,7 +265,6 @@ export class PhoneScannerComponent implements OnInit, OnDestroy {
           if (this.pendingBarcodes.length) setTimeout(() => this.submitBarcode('', false), 0);
         }),
       error: (error: { status?: number }) => this.zone.run(() => {
-          if (!this.pendingBarcodes.includes(barcode)) this.pendingBarcodes.unshift(barcode);
           this.persistRegisteredQueue();
           if (error.status === 401) {
             this.registeredDeviceId = null;
@@ -295,7 +289,6 @@ export class PhoneScannerComponent implements OnInit, OnDestroy {
         this.pendingBarcodes.push(...saved
           .filter((value): value is string => typeof value === 'string' && isValidIsbn(value))
           .map(normalizeIsbn)
-          .filter((value, index, all) => all.indexOf(value) === index)
           .slice(0, 50));
       }
     } catch { /* Storage can be disabled or contain invalid JSON; scanning stays available. */ }

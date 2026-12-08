@@ -57,6 +57,7 @@ export const notFutureDate: ValidatorFn = (control: AbstractControl): Validation
   if (!date) {
     return null;
   }
+  date.setHours(0, 0, 0, 0);
   return date.getTime() <= startOfToday().getTime() ? null : { notFutureDate: true };
 };
 

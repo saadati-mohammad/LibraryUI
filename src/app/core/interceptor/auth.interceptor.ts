@@ -1,4 +1,4 @@
-import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
@@ -13,6 +13,8 @@ import { SESSION_EXPIRED_REASON } from '../service/session-notice.service';
  * It is re-armed (cleared) by any request that carries a live token, i.e. once the operator
  * signs in again, so a later expiry still notifies.
  */
+export const SKIP_SESSION_AUTH = new HttpContextToken<boolean>(() => false);
+
 let sessionExpiredHandled = false;
 
 /**
@@ -113,7 +115,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
   const router = inject(Router);
 
-  const token = isApiRequest(req.url) ? auth.getToken() : null;
+  const token = isApiRequest(req.url) && !req.context.get(SKIP_SESSION_AUTH) && !req.headers.has('Authorization') ? auth.getToken() : null;
 
   if (token !== null) {
     // A live session exists: re-arm the expiry notice for whenever it ends.
@@ -128,7 +130,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     catchError((error: unknown) => {
       const isUnauthorized = error instanceof HttpErrorResponse && error.status === 401;
 
-      if (isUnauthorized && !isAuthEndpoint(req.url)) {
+      if (isUnauthorized && token && !isAuthEndpoint(req.url) && auth.getToken() === token) {
         handleSessionExpiry(auth, router);
       }
       return throwError(() => error);
