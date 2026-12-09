@@ -1,5 +1,7 @@
 # Backend review and branch provenance — 2026-12-09
 
+> **Historical review:** Backend [PR #3](https://github.com/saadati-mohammad/libraryBk/pull/3) subsequently incorporated/adapted these proposals on `master` at `a4809d2e3e2bf842f12841f0d1f66eaece98b2cb`. [Backend CI](https://github.com/saadati-mohammad/libraryBk/actions/runs/48247287254) passed on that commit. The original findings and proposal statuses below refer to the earlier snapshot; deployment, MySQL/SMTP, cross-replica guarantees and product-transformation gaps remain unverified or open.
+
 Scope is a targeted cross-repository review, not a complete source-code audit or a claim that the product transformation is implemented. Frontend snapshot: merge commit `7d96ab23dfcab8244077b8135a6d4f8ff9b9545b`; backend snapshot: `7b04b49e1fc816ce11c9a3595eabed2fc286861c`.
 
 ## Deleted branch provenance

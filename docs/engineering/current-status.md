@@ -1,4 +1,6 @@
-# Current verification and release gates
+# Verification and release gates
+
+> **Latest status:** Backend [PR #3](https://github.com/saadati-mohammad/libraryBk/pull/3) was merged at `a4809d2e3e2bf842f12841f0d1f66eaece98b2cb`; its [backend CI](https://github.com/saadati-mohammad/libraryBk/actions/runs/48247287254) passed. Render deployment, MySQL/SMTP and frontend integration against that deployed backend remain unverified. The notes below describe earlier snapshots; in particular claims that the patches remain unapplied refer to that historical point in time. The latest full frontend browser run [48098500715](https://github.com/saadati-mohammad/LibraryUI/actions/runs/48098500715) failed typography/contrast tests in both desktop and mobile; focused tests and build passed, not the full suite.
 
 This is a scoped engineering update against frontend base `ba0ff0d621287f515e1eff269077244ad0fad00c` and backend `985c52e69ec6c90827fe230e6defa5ced5d22c91`, not a production certification. Historical assessments in this directory describe earlier snapshots and should not be treated as the current inventory.
 
@@ -47,3 +49,7 @@ This is a scoped engineering update against frontend base `ba0ff0d621287f515e1ef
 ## Backend-focused follow-up (2026-12-09)
 
 Both deleted backend feature heads are confirmed ancestors of backend `master`; see `docs/engineering/backend-review-2026-12-09.md`. An optional scanner idempotency server patch and matching disabled-by-default frontend adapter were prepared on the frontend branch only. They are not deployed or tested; enabling the client before server support can cause duplicate relay submissions. The existing password-reset and backend README proposals remain unapplied. This does not constitute a full backend audit or the requested product transformation.
+
+## Integration baseline update
+
+Frontend integration CI now pins backend master merge commit `a4809d2e3e2bf842f12841f0d1f66eaece98b2cb` instead of the pre-hardening commit. The old isolated patch-verification job was removed because the patch is historical; backend master is verified by backend CI. This changes the test target, not the deployed Render version. Scanner idempotency remains disabled until a compatible deployment and isolated end-to-end validation are confirmed.

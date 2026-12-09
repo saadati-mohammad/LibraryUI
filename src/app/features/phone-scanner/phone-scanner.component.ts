@@ -289,7 +289,7 @@ export class PhoneScannerComponent implements OnInit, OnDestroy {
           if (error.status === 401) {
             this.registeredDeviceId = null;
             this.registeredDeviceToken = '';
-            localStorage.removeItem('library.phone-scanner.device');
+            try { localStorage.removeItem('library.phone-scanner.device'); } catch { /* Storage may be disabled by browser policy. */ }
           }
           this.statusMessage = error.status === 410
             ? 'اتصال منقضی شده؛ QR تازه‌ای از رایانه اسکن کنید.'

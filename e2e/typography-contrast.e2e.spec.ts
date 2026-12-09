@@ -13,6 +13,8 @@ async function loginAsAdmin(page: Page): Promise<void> {
 }
 
 async function expectReadableText(page: Page, route: string, theme: string): Promise<void> {
+  // Emit only known route/theme metadata, not page text or credentials.
+  console.log(`TYPOGRAPHY_CONTEXT:${route},${theme}`);
   await page.evaluate(() => document.fonts.ready);
   const font = await page.evaluate(() => ({
     family: getComputedStyle(document.body).fontFamily,
@@ -23,6 +25,17 @@ async function expectReadableText(page: Page, route: string, theme: string): Pro
   expect(font.size, `${route} (${theme}) body type should remain comfortably readable`).toBeGreaterThanOrEqual(16);
 
   const result = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
+  for (const violation of result.violations) {
+    for (const node of violation.nodes) {
+      const tag = /^<([a-z][a-z0-9-]*)/i.exec(node.html)?.[1]?.toLowerCase() ?? 'unknown';
+      for (const check of [...node.any, ...node.all, ...node.none]) {
+        const data = check.data as { fgColor?: unknown; bgColor?: unknown; contrastRatio?: unknown } | null;
+        const color = (value: unknown) => typeof value === 'string' && /^#[0-9a-f]{3,8}$/i.test(value) ? value : 'unknown';
+        const ratio = typeof data?.contrastRatio === 'number' && Number.isFinite(data.contrastRatio) ? data.contrastRatio : 0;
+        if (check.id === 'color-contrast') console.log(`AXE_CONTRAST:${tag},${color(data?.fgColor)},${color(data?.bgColor)},${ratio}`);
+      }
+    }
+  }
   expect(
     result.violations,
     `Text contrast violations on ${route} (${theme}):\n${JSON.stringify(result.violations, null, 2)}`,

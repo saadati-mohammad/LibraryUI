@@ -76,7 +76,7 @@ jobs:
         run: |
           git init libraryBk
           git -C libraryBk remote add origin https://github.com/saadati-mohammad/libraryBk.git
-          git -C libraryBk fetch --depth 1 origin 985c52e69ec6c90827fe230e6defa5ced5d22c91
+          git -C libraryBk fetch --depth 1 origin a4809d2e3e2bf842f12841f0d1f66eaece98b2cb
           git -C libraryBk checkout --detach FETCH_HEAD
 
       - name: Set up JDK 21
@@ -137,25 +137,3 @@ jobs:
             test-results/
           if-no-files-found: ignore
           retention-days: 7
-
-  backend-patch:
-    name: Proposed backend security patch (H2)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - name: Checkout pinned backend and apply proposed patch
-        run: |
-          git init libraryBk
-          git -C libraryBk remote add origin https://github.com/saadati-mohammad/libraryBk.git
-          git -C libraryBk fetch --depth 1 origin 985c52e69ec6c90827fe230e6defa5ced5d22c91
-          git -C libraryBk checkout --detach FETCH_HEAD
-          git -C libraryBk apply ../integration/backend-patches/001-password-reset-enumeration.patch
-      - uses: actions/setup-java@v6
-        with:
-          java-version: '21'
-          distribution: 'temurin'
-          cache: maven
-          cache-dependency-path: libraryBk/pom.xml
-      - name: Verify patched backend
-        working-directory: libraryBk
-        run: chmod +x mvnw && ./mvnw -B verify
