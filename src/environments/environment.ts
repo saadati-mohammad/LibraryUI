@@ -17,5 +17,7 @@
 export const environment = {
   production: false,
   apiUrl: '/api',
-  wsUrl: '/ws-chat'
+  wsUrl: '/ws-chat',
+  // Enable only after deploying the compatible backend scanner patch.
+  scannerIdempotency: false
 };

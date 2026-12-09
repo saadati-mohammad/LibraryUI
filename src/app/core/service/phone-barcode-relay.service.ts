@@ -33,18 +33,19 @@ export class PhoneBarcodeRelayService {
     });
   }
 
-  submitFromPhone(sessionId: string, pairingToken: string, barcode: string): Observable<ScannedBarcode> {
-    return this.submitScanner(sessionId, pairingToken, barcode);
+  submitFromPhone(sessionId: string, pairingToken: string, barcode: string, submissionId?: string): Observable<ScannedBarcode> {
+    return this.submitScanner(sessionId, pairingToken, barcode, undefined, undefined, submissionId);
   }
 
-  submitRegisteredFromPhone(sessionId: string, pairingToken: string, barcode: string, deviceId: number, deviceToken: string): Observable<ScannedBarcode> {
-    return this.submitScanner(sessionId, pairingToken, barcode, deviceId, deviceToken);
+  submitRegisteredFromPhone(sessionId: string, pairingToken: string, barcode: string, deviceId: number, deviceToken: string, submissionId?: string): Observable<ScannedBarcode> {
+    return this.submitScanner(sessionId, pairingToken, barcode, deviceId, deviceToken, submissionId);
   }
 
-  private submitScanner(sessionId: string, pairingToken: string, barcode: string, deviceId?: number, deviceToken?: string): Observable<ScannedBarcode> {
+  private submitScanner(sessionId: string, pairingToken: string, barcode: string, deviceId?: number, deviceToken?: string, submissionId?: string): Observable<ScannedBarcode> {
     return this.http.post<ScannedBarcode>(`${this.phoneUrl}/${encodeURIComponent(sessionId)}/scans`, {
       pairingToken,
       barcode,
+      ...(submissionId ? { submissionId } : {}),
       ...(deviceId !== undefined && deviceToken ? { deviceId, deviceToken } : {}),
     }, { context: new HttpContext().set(SKIP_SESSION_AUTH, true) });
   }

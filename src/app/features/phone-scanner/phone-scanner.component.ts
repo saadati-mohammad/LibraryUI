@@ -1,5 +1,6 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { ChangeDetectorRef, Component, ElementRef, NgZone, OnDestroy, OnInit, PLATFORM_ID, ViewChild, inject } from '@angular/core';
+import { environment } from '../../../environments/environment';
 import { PhoneBarcodeRelayService } from '../../core/service/phone-barcode-relay.service';
 import { isValidIsbn, normalizeIsbn } from '../../core/util/isbn.util';
 import type { IScannerControls } from '@zxing/browser';
@@ -90,6 +91,8 @@ export class PhoneScannerComponent implements OnInit, OnDestroy {
   torchEnabled = false;
   sending = false;
   readonly pendingBarcodes: string[] = [];
+  // Parallel queue of per-scan UUIDs. They are persisted with each barcode when enabled.
+  private readonly submissionIds: string[] = [];
   private readonly handleHashChange = (): void => this.readPairFromHash();
 
   ngOnInit(): void {
@@ -232,8 +235,19 @@ export class PhoneScannerComponent implements OnInit, OnDestroy {
       this.statusMessage = 'صف اسکن پر است؛ پس از پایان ارسال دوباره اسکن کنید.';
       return;
     }
+    const submissionId = environment.scannerIdempotency ? this.newSubmissionId() : '';
+    if (environment.scannerIdempotency && !submissionId) {
+      this.statusMessage = 'ساخت شناسهٔ امن برای ارسال ممکن نیست؛ مرورگر و اتصال امن را بررسی کنید.';
+      return;
+    }
     this.pendingBarcodes.push(barcode);
-    this.persistRegisteredQueue();
+    this.submissionIds.push(submissionId);
+    if (!this.persistRegisteredQueue() && environment.scannerIdempotency && this.registeredDeviceId !== null) {
+      this.pendingBarcodes.pop();
+      this.submissionIds.pop();
+      this.statusMessage = 'ذخیرهٔ امن صف ممکن نیست؛ دسترسی ذخیره‌سازی مرورگر را بررسی کنید.';
+      return;
+    }
     this.barcodeValue = '';
     if (!this.sending) this.sendBarcode(this.pendingBarcodes[0], refocusInput);
     else {
@@ -244,17 +258,23 @@ export class PhoneScannerComponent implements OnInit, OnDestroy {
 
   private sendBarcode(barcode: string, refocusInput: boolean): void {
     if (this.sending || this.pendingBarcodes[0] !== barcode) return;
+    const submissionId = environment.scannerIdempotency ? this.submissionIds[0] : undefined;
+    if (environment.scannerIdempotency && (!submissionId || !this.persistRegisteredQueue())) {
+      this.statusMessage = 'ذخیرهٔ امن صف ممکن نیست؛ دسترسی ذخیره‌سازی مرورگر را بررسی کنید.';
+      return;
+    }
     const now = Date.now();
     this.sending = true;
     this.barcodeValue = '';
     this.lastSubmitted = barcode;
     this.lastSubmittedAt = now;
     const submission = this.registeredDeviceId !== null
-      ? this.relay.submitRegisteredFromPhone(this.sessionId, this.pairingToken, barcode, this.registeredDeviceId, this.registeredDeviceToken)
-      : this.relay.submitFromPhone(this.sessionId, this.pairingToken, barcode);
+      ? this.relay.submitRegisteredFromPhone(this.sessionId, this.pairingToken, barcode, this.registeredDeviceId, this.registeredDeviceToken, submissionId)
+      : this.relay.submitFromPhone(this.sessionId, this.pairingToken, barcode, submissionId);
     submission.subscribe({
       next: scan => this.zone.run(() => {
           this.pendingBarcodes.shift();
+          this.submissionIds.shift();
           this.persistRegisteredQueue();
           this.lastSubmittedAt = Date.now();
           this.statusMessage = `بارکد ${scan.barcode} به رایانه ارسال شد.`;
@@ -286,18 +306,33 @@ export class PhoneScannerComponent implements OnInit, OnDestroy {
     try {
       const saved = JSON.parse(localStorage.getItem(this.queueStorageKey()) ?? '[]') as unknown;
       if (Array.isArray(saved)) {
-        this.pendingBarcodes.push(...saved
-          .filter((value): value is string => typeof value === 'string' && isValidIsbn(value))
-          .map(normalizeIsbn)
-          .slice(0, 50));
+        for (const item of saved.slice(0, 50)) {
+          const barcode = typeof item === 'string' ? item : item?.barcode;
+          const oldId = typeof item === 'object' && item !== null ? item.submissionId : '';
+          if (typeof barcode !== 'string' || !isValidIsbn(barcode)) continue;
+          const id = typeof oldId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(oldId)
+            ? oldId : environment.scannerIdempotency ? this.newSubmissionId() : '';
+          this.pendingBarcodes.push(normalizeIsbn(barcode));
+          this.submissionIds.push(id);
+        }
       }
-    } catch { /* Storage can be disabled or contain invalid JSON; scanning stays available. */ }
+    } catch { /* Storage can be disabled or contain invalid JSON. */ }
   }
 
-  private persistRegisteredQueue(): void {
-    if (this.registeredDeviceId === null) return;
-    try { localStorage.setItem(this.queueStorageKey(), JSON.stringify(this.pendingBarcodes)); }
-    catch { /* Storage quota/policy must not prevent the current scan session. */ }
+  private newSubmissionId(): string {
+    try { return globalThis.crypto?.randomUUID?.() ?? ''; }
+    catch { return ''; }
+  }
+
+  private persistRegisteredQueue(): boolean {
+    if (this.registeredDeviceId === null) return true;
+    try {
+      const entries = environment.scannerIdempotency
+        ? this.pendingBarcodes.map((barcode, index) => ({ barcode, submissionId: this.submissionIds[index] }))
+        : this.pendingBarcodes;
+      localStorage.setItem(this.queueStorageKey(), JSON.stringify(entries));
+      return true;
+    } catch { return false; }
   }
 
   private clearRegisteredQueue(): void {
@@ -305,6 +340,7 @@ export class PhoneScannerComponent implements OnInit, OnDestroy {
     try { localStorage.removeItem(this.queueStorageKey()); }
     catch { /* Storage may be disabled by browser policy. */ }
     this.pendingBarcodes.splice(0);
+    this.submissionIds.splice(0);
   }
 
   private queueStorageKey(): string {
