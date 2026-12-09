@@ -33,6 +33,25 @@ test('member registers, reserves a real catalog title, manages the reservation, 
   await expect(page.getByRole('heading', { name: 'سلام، عضو' })).toBeVisible();
   await expect(page.getByText(email)).toBeVisible();
 
+  // Exercise pagination with a deterministic read-only response; this route never
+  // mutates the backend or relies on a production account's actual loan history.
+  const isLoansRequest = (url: URL) => url.pathname === '/api/account/loans';
+  await page.route(isLoansRequest, async route => {
+    const requestedPage = Number(new URL(route.request().url()).searchParams.get('page') ?? '0');
+    await route.fulfill({ json: {
+      content: [{ id: requestedPage + 1, title: requestedPage ? 'امانت صفحه دوم' : 'امانت صفحه اول', author: 'نویسنده', loanDate: '2026-01-01', dueDate: '2026-02-01', returnDate: null, status: 'ON_LOAN' }],
+      number: requestedPage, totalPages: 2, totalElements: 26, size: 25,
+    } });
+  });
+  await page.goto('/account');
+  await expect(page.getByText('تعداد کل: 26')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'امانت صفحه اول' })).toBeVisible();
+  await page.getByRole('button', { name: 'صفحهٔ بعدی' }).click();
+  await expect(page.getByRole('heading', { name: 'امانت صفحه دوم' })).toBeVisible();
+  await page.getByRole('button', { name: 'صفحهٔ قبلی' }).click();
+  await expect(page.getByRole('heading', { name: 'امانت صفحه اول' })).toBeVisible();
+  await page.unroute(isLoansRequest);
+
   await page.goto(`/catalog?q=${encodeURIComponent(title)}`);
   await page.getByRole('link', { name: new RegExp(title) }).click();
   await page.getByRole('button', { name: 'رزرو این کتاب' }).click();
