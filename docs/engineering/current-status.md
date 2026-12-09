@@ -53,3 +53,7 @@ Both deleted backend feature heads are confirmed ancestors of backend `master`; 
 ## Integration baseline update
 
 Frontend integration CI now pins backend master merge commit `a4809d2e3e2bf842f12841f0d1f66eaece98b2cb` instead of the pre-hardening commit. The old isolated patch-verification job was removed because the patch is historical; backend master is verified by backend CI. This changes the test target, not the deployed Render version. Scanner idempotency remains disabled until a compatible deployment and isolated end-to-end validation are confirmed.
+
+## Latest browser CI follow-up
+
+[PR run 48248195835](https://github.com/saadati-mohammad/LibraryUI/actions/runs/48248195835) passed frontend build/test and focused full-stack regressions on backend `a4809d2`, but failed the full browser suite on desktop and mobile: the dark-theme loan return icon used green `#008236` on `#1b2437` (3.13:1). A dark-theme green token mapping was added for staff screens; the complete browser suite must be rerun before its result can be claimed.
