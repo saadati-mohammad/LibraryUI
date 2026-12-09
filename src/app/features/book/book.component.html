@@ -202,6 +202,7 @@
 
 <!-- قالب ستون عملیات (بدون تغییر) -->
 <ng-template #bookActionsTemplate let-bookRow>
+  <a [routerLink]="['/book', bookRow.id, 'items']" [attr.aria-label]="'مدیریت نسخه‌های ' + bookRow.title" [matTooltip]="'مدیریت نسخه‌های ' + bookRow.title" class="text-blue-700 mx-1"><mat-icon aria-hidden="true">inventory_2</mat-icon></a>
   <!-- دکمه ویرایش -->
   <button class="text-blue-600 hover:text-blue-800 transition-colors duration-200 mx-1"
     [matTooltip]="'ویرایش کتاب ' + bookRow.title" (click)="openBookModal(FormOperationEnum.UPDATE, bookRow)"

@@ -12,6 +12,9 @@ export interface BookLoanModel {
   personLastName: string;
   bookId: number;
   bookTitle: string;
+  /** Legacy title-level loans may omit these fields or return null. */
+  bookItemId?: number | null;
+  bookItemBarcode?: string | null;
 }
 
 export interface BookLoanFilterModel {
@@ -26,4 +29,6 @@ export interface CreateLoanRequest {
   personId: number;
   bookId: number;
   notes?: string;
+  bookItemId?: number | null;
+  bookItemBarcode?: string | null;
 }

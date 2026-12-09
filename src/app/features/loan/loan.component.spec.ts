@@ -1,11 +1,13 @@
 import type { MockedObject } from "vitest";
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 
 import { LoanComponent } from './loan.component';
 import { BookLoanService } from '../../core/service/book-loan.service';
 import { BookService } from '../../core/service/book.service';
+import { BookItemService } from '../../core/service/book-item.service';
+import { BookItem } from '../../core/model/book-item.model';
 import { PersonService } from '../../core/service/person.service';
 import { InputDeviceService } from '../../core/service/input-device.service';
 import { BookLoanModel } from '../../core/model/bookLoanModel';
@@ -42,6 +44,7 @@ describe('LoanComponent', () => {
     let books: MockedObject<BookService>;
     let inputDevices: MockedObject<InputDeviceService>;
     let confirmation: MockedObject<ConfirmationService>;
+    let items: MockedObject<BookItemService>;
 
     beforeEach(async () => {
         loans = {
@@ -59,6 +62,7 @@ describe('LoanComponent', () => {
             getBookList: vi.fn().mockName("BookService.getBookList")
         } as MockedObject<BookService>;
         books.getBookList.mockReturnValue(of(page([BOOK], 25)));
+        items = { list: vi.fn().mockReturnValue(of([])) } as unknown as MockedObject<BookItemService>;
         inputDevices = { effectivePolicy: vi.fn().mockReturnValue(of({
             formKey: 'loan-checkout', station: '', allowedSources: ['MANUAL', 'KEYBOARD_WEDGE'],
             defaultSource: 'MANUAL', scope: 'system-default', updatedBy: null, updatedAt: null, version: 0,
@@ -75,6 +79,7 @@ describe('LoanComponent', () => {
                 { provide: BookLoanService, useValue: loans },
                 { provide: PersonService, useValue: persons },
                 { provide: BookService, useValue: books },
+                { provide: BookItemService, useValue: items },
                 { provide: InputDeviceService, useValue: inputDevices },
                 { provide: ConfirmationService, useValue: confirmation },
             ],
@@ -123,6 +128,47 @@ describe('LoanComponent', () => {
         };
         expect(filters.status).toBe('OVERDUE');
     }));
+
+    it('sends the selected available copy and omits the field for title-level loans', () => {
+        const item = { id: 42, bookId: 2, barcode: 'BK-2-1', status: 'AVAILABLE', active: true } as BookItem;
+        items.list.mockReturnValue(of([item]));
+        loans.createLoan.mockReturnValue(of(LOAN));
+        component.loanForm.patchValue({ personId: 1, bookId: 2 });
+        component.loanForm.get('bookItemId')?.setValue(42);
+        component.onLoanSubmit();
+        expect(loans.createLoan).toHaveBeenLastCalledWith(expect.objectContaining({ bookId: 2, personId: 1, bookItemId: 42 }));
+        component.loanForm.get('bookItemId')?.setValue(null);
+        component.onLoanSubmit();
+        expect(loans.createLoan.mock.lastCall?.[0]).not.toHaveProperty('bookItemId');
+    });
+
+    it('clears copy selection on book change and reports copy load errors', () => {
+        items.list.mockReturnValueOnce(of([{ id: 42, bookId: 2, barcode: 'A', status: 'AVAILABLE', active: true } as BookItem]))
+            .mockReturnValueOnce(throwError(() => new Error('offline')));
+        component.loanForm.get('bookId')?.setValue(2);
+        component.loanForm.get('bookItemId')?.setValue(42);
+        component.loanForm.get('bookId')?.setValue(3);
+        expect(component.loanForm.get('bookItemId')?.value).toBeNull();
+        expect(component.availableItems()).toEqual([]);
+        expect(component.itemLoadError()).toBe(true);
+    });
+
+    it('ignores a stale response when the selected book changes', () => {
+        const older = new Subject<BookItem[]>();
+        const newer = new Subject<BookItem[]>();
+        items.list.mockReturnValueOnce(older).mockReturnValueOnce(newer);
+        component.loanForm.get('bookId')?.setValue(2);
+        component.loanForm.get('bookId')?.setValue(3);
+        newer.next([{ id: 9, bookId: 3, barcode: 'B', status: 'AVAILABLE', active: true } as BookItem]);
+        older.next([{ id: 7, bookId: 2, barcode: 'A', status: 'AVAILABLE', active: true } as BookItem]);
+        expect(component.availableItems().map(item => item.id)).toEqual([9]);
+    });
+
+    it('distinguishes linked copies and legacy loans in the table', () => {
+        const column = component.columns.find(value => value.columnDef === 'bookItem')!;
+        expect(column.cell({ ...LOAN, bookItemId: 5, bookItemBarcode: 'BK-2-1' })).toBe('BK-2-1');
+        expect(column.cell(LOAN)).toBe('سطح عنوان / قدیمی');
+    });
 
     it('reports the backend 409 message when creating a loan on a deactivated book', () => {
         loans.createLoan.mockReturnValue(throwError(() => ({ status: 409, error: { message: 'کتاب غیرفعال است' } })));

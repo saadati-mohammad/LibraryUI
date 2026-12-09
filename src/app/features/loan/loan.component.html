@@ -144,7 +144,7 @@
               (scanRejected)="scanStatus = $event"
               placeholder="با اسکنر متصل اسکن کنید و Enter بزنید"
               class="w-full rounded-md border border-indigo-300 bg-white px-3 py-2 text-gray-950 placeholder:text-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-600" />
-            <p class="mt-2 text-sm text-gray-800" role="status" aria-live="polite">{{scanStatus || 'ورود دستی هم از فهرست‌های زیر در دسترس است.'}}</p>
+            <p id="loanScanStatus" class="mt-2 text-sm text-gray-800" role="status" aria-live="polite">{{scanStatus || 'ورود دستی هم از فهرست‌های زیر در دسترس است.'}}</p>
           </div>
         }
         <div>
@@ -201,6 +201,24 @@
             <p class="field-error" role="alert">جست‌وجوی کتاب ناموفق بود. <button type="button" mat-button (click)="retryBookSearch()">تلاش دوباره</button></p>
           }
         </div>
+
+        @if (loanForm.get('bookId')?.valid) {
+          <div>
+            <mat-form-field appearance="outline" class="w-full">
+              <mat-label>نسخهٔ فیزیکی (اختیاری)</mat-label>
+              <mat-select id="loanBookItem" formControlName="bookItemId">
+                <mat-option [value]="null">بدون انتخاب نسخه (امانت سطح عنوان)</mat-option>
+                @for (item of availableItems(); track item.id) {
+                  <mat-option [value]="item.id">{{ item.barcode }} · شناسه {{ item.id }}{{ item.locationCode ? ' · ' + item.locationCode : '' }}</mat-option>
+                }
+              </mat-select>
+              <mat-hint>فقط نسخه‌های فعال و موجود نشان داده می‌شوند. امانت‌های قدیمی به نسخه‌ای وصل نیستند؛ پیش از انتخاب، وضعیت امانت‌های سطح عنوان را بررسی کنید.</mat-hint>
+            </mat-form-field>
+            @if (isLoadingItems()) { <p role="status">در حال دریافت نسخه‌ها…</p> }
+            @else if (itemLoadError()) { <p class="field-error" role="alert">دریافت نسخه‌ها ناموفق بود؛ ثبت سطح عنوان همچنان در دسترس است. <button type="button" mat-button (click)="retryItemLoad()">تلاش دوباره</button></p> }
+            @else if (availableItems().length === 0) { <p>نسخهٔ موجودی ثبت نشده است؛ می‌توانید امانت سطح عنوان ثبت کنید.</p> }
+          </div>
+        }
 
         <div>
           <label for="loanNotes" class="block text-sm font-medium text-gray-700 mb-1">یادداشت</label>

@@ -116,6 +116,7 @@ test.describe('Shared confirmation dialog', () => {
       active: true,
     }, token);
 
+    console.log('LOAN_STAGE:created-fixtures');
     await page.goto('/loan');
     await page.getByRole('button', { name: 'ثبت امانت جدید' }).click();
     const modal = page.locator('app-modal').filter({ has: page.locator('#loanFormInternal') });
@@ -125,27 +126,32 @@ test.describe('Shared confirmation dialog', () => {
     const personOption = page.getByRole('option').filter({ hasText: String(person['lastName']) });
     await expect(personOption).toBeVisible({ timeout: 10_000 });
     await personOption.click();
+    console.log('LOAN_STAGE:selected-person');
 
     await page.locator('#loanBarcodeInput').fill(String(book['isbn10']));
     await page.locator('#loanBarcodeInput').press('Enter');
-    await expect(page.locator('#loanFormInternal [role="status"]')).toContainText(`کتاب «${book['title']}» انتخاب شد.`, { timeout: 10_000 });
+    await expect(page.locator('#loanScanStatus')).toContainText(`کتاب «${book['title']}» انتخاب شد.`, { timeout: 10_000 });
     await expect(page.locator('#loanBookInput')).toHaveValue(`${book['title']} — نویسنده آزمون`);
+    console.log('LOAN_STAGE:selected-book');
 
     const createdPromise = page.waitForResponse((response) =>
       response.request().method() === 'POST' && response.url().endsWith('/api/loan'),
     );
     await page.getByRole('button', { name: 'ثبت امانت', exact: true }).click();
     const created = await createdPromise;
+    console.log(`LOAN_STAGE:loan-response-${created.status()}`);
     expect(created.status()).toBe(201);
     const loan = await created.json() as { id: number };
     await expect(modal).toBeHidden();
 
     const row = page.getByRole('row').filter({ hasText: String(book['title']) });
     await expect(row).toBeVisible();
+    console.log('LOAN_STAGE:loan-visible');
     await page.locator('#loanReturnBarcode').fill(String(book['isbn10']));
     await page.locator('#loanReturnBarcode').press('Enter');
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
+    console.log('LOAN_STAGE:return-dialog');
     const returnedPromise = page.waitForResponse((response) =>
       response.request().method() === 'PUT'
       && response.url().includes(`/api/loan/${loan.id}/return`),

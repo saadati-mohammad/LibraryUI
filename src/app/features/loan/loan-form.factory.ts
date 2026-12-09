@@ -23,6 +23,7 @@ export class LoanFormFactory {
     return this.formBuilder.group({
       personId: [null, [Validators.required, requireSelectedId()]],
       bookId: [null, [Validators.required, requireSelectedId()]],
+      bookItemId: [null],
       notes: [''],
     });
   }

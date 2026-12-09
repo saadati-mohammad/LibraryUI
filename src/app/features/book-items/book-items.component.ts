@@ -1,0 +1,120 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
+import { BOOK_ITEM_STATUS_LABEL, BookItem, BookItemStatus } from '../../core/model/book-item.model';
+import { BookModel } from '../../core/model/bookModel';
+import { BookItemService } from '../../core/service/book-item.service';
+import { BookService } from '../../core/service/book.service';
+import { ConfirmationService } from '../../shared/service/confirmation.service';
+
+@Component({
+  selector: 'app-book-items',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [FormsModule, RouterLink],
+  templateUrl: './book-items.component.html',
+  styles: [`
+    .items-page { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+    .surface { background: var(--app-light-bg-secondary); color: var(--app-light-text-primary); border: 1px solid var(--app-light-border-color); border-radius: 12px; padding: 1rem; margin-block: 1rem; }
+    .fields { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; }
+    label { display: grid; gap: .35rem; font-weight: 600; }
+    input, select { border: 1px solid var(--app-light-border-color-stronger); border-radius: 6px; padding: .6rem; background: var(--app-light-bg-secondary); color: var(--app-light-text-primary); min-height: 44px; }
+    button, .back { border-radius: 6px; min-height: 44px; padding: .6rem 1rem; background: #155e4b; color: white; border: 0; cursor: pointer; text-decoration: none; }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    .back { display: inline-flex; align-items: center; }
+    .notice { padding: .75rem; border-radius: 8px; background: var(--app-light-bg-tertiary); }
+    .error { border: 2px solid #b91c1c; }
+    .item { border-block-start: 1px solid var(--app-light-border-color); padding-block: 1rem; }
+    .item h3 { margin-block: 0 .5rem; }
+    .item p { margin-block: .3rem; }
+  `],
+})
+export class BookItemsComponent implements OnInit {
+  private readonly route = inject(ActivatedRoute);
+  private readonly books = inject(BookService);
+  private readonly service = inject(BookItemService);
+  private readonly confirmation = inject(ConfirmationService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly labels = BOOK_ITEM_STATUS_LABEL;
+  // Loan status must follow the circulation workflow, not a manual status edit.
+  readonly editableStatuses: BookItemStatus[] = ['AVAILABLE', 'ON_HOLD_SHELF', 'IN_REPAIR', 'LOST', 'WITHDRAWN'];
+  readonly drafts: Record<number, BookItemStatus> = {};
+  bookId = 0;
+  book: BookModel | null = null;
+  items: BookItem[] = [];
+  loading = false;
+  saving = false;
+  error = '';
+  operationError = '';
+  message = '';
+  barcode = '';
+  locationCode = '';
+  conditionNote = '';
+
+  ngOnInit(): void {
+    this.bookId = Number(this.route.snapshot.paramMap.get('id'));
+    if (!Number.isSafeInteger(this.bookId) || this.bookId <= 0) { this.error = 'شناسهٔ کتاب معتبر نیست.'; return; }
+    this.load();
+  }
+
+  load(): void {
+    if (this.loading || this.saving || !this.bookId) return;
+    this.loading = true; this.error = '';
+    forkJoin({ book: this.books.getBookById(this.bookId), items: this.service.list(this.bookId) })
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: ({ book, items }) => { this.book = book; this.setItems(items); this.loading = false; this.operationError = ''; },
+        error: () => { this.loading = false; this.error = 'دریافت کتاب یا نسخه‌ها انجام نشد. اتصال و دسترسی را بررسی کنید.'; },
+      });
+  }
+
+  create(): void {
+    const barcode = this.barcode.trim();
+    if (this.saving || this.loading || !this.book || !barcode || barcode.length > 64) {
+      if (!barcode || barcode.length > 64) this.operationError = 'بارکد نسخه را وارد کنید؛ حداکثر ۶۴ نویسه.';
+      return;
+    }
+    this.saving = true; this.operationError = ''; this.message = '';
+    this.service.create({ bookId: this.bookId, barcode, ...(this.locationCode.trim() ? { locationCode: this.locationCode.trim() } : {}), ...(this.conditionNote.trim() ? { conditionNote: this.conditionNote.trim() } : {}) })
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: () => { this.saving = false; this.barcode = ''; this.locationCode = ''; this.conditionNote = ''; this.message = 'نسخه ثبت شد.'; this.load(); },
+        error: (error: unknown) => this.fail(error),
+      });
+  }
+
+  update(item: BookItem): void {
+    const status = this.drafts[item.id];
+    if (this.saving || this.loading || !item.active || item.status === 'ON_LOAN' || !this.editableStatuses.includes(status) || status === item.status) return;
+    this.saving = true; this.operationError = ''; this.message = '';
+    this.service.updateStatus(item.id, status).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => { this.saving = false; this.message = 'وضعیت نسخه تغییر کرد.'; this.load(); },
+      error: (error: unknown) => this.fail(error),
+    });
+  }
+
+  async reconcile(): Promise<void> {
+    if (this.saving || this.loading || !this.book) return;
+    this.saving = true;
+    const confirmed = await this.confirmation.confirm({ title: 'تکمیل نسخه‌ها', message: 'بر اساس تعداد نسخهٔ ثبت‌شده برای کتاب، ردیف‌های کمبود ساخته می‌شوند. امانت‌های قدیمی به نسخه‌ای اختصاص داده نمی‌شوند. ادامه می‌دهید؟', confirmLabel: 'تکمیل نسخه‌ها' });
+    if (!confirmed || this.destroyRef.destroyed) { this.saving = false; return; }
+    this.operationError = ''; this.message = '';
+    this.service.reconcile(this.bookId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: items => { this.setItems(items); this.saving = false; this.message = 'بررسی و تکمیل نسخه‌های کمبود انجام شد.'; },
+      error: (error: unknown) => this.fail(error),
+    });
+  }
+
+  private setItems(items: BookItem[]): void {
+    this.items = items;
+    for (const item of items) this.drafts[item.id] = item.status;
+  }
+
+  private fail(error: unknown): void {
+    this.saving = false;
+    this.operationError = error instanceof HttpErrorResponse && error.status === 409
+      ? 'تغییر با وضعیت فعلی یا بارکد موجود تداخل دارد. فهرست را بازخوانی کنید.'
+      : 'عملیات تأیید نشد. پیش از تلاش دوباره، فهرست را بازخوانی کنید تا از ثبت احتمالی آن مطمئن شوید.';
+  }
+}
