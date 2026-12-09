@@ -19,3 +19,7 @@ Scope is a targeted cross-repository review, not a complete source-code audit or
 | Transformation | Work/edition/item migration, transactional circulation, holds, fines, tenant isolation, licensing and many other spec phases are not implemented merely by merging historical tracking documents. | Open; no production-readiness claim. |
 
 The backend snapshot was inspected read-only; this session's writable Git branch belongs to `LibraryUI`. No commit, PR, deployment, migration or data operation was performed in `libraryBk`. The existing proposed security patch had passed H2 verification in an earlier CI run, not on production MySQL/SMTP. Patch 003 and the opt-in client have not been executed in this follow-up; even typecheck could not start because dependencies were absent. Compilation, tests and human review are deliberately deferred to the next phase. Applying patches cleanly is not proof of functional correctness.
+
+### Public authentication follow-up
+
+The existing per-process authentication filter covers login, forgot-password, device heartbeat and scanner submissions, but did not include public registration or reset-password redemption. `integration/backend-patches/004-bound-public-auth-requests.patch` proposes separate registration throttling and reset-redemption throttling. It is a proposed change only: no backend commit, compilation, test, deployment, verification flow or anti-bot system was delivered. Proxy/NAT fairness and distributed enforcement remain open.
