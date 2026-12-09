@@ -1,3 +1,5 @@
+> **وضعیت کارها فقط در [`CHECKLIST.md`](CHECKLIST.md) به‌روز می‌شود.** این فایل تاریخچه و شواهد است و فهرست کار جداگانه نیست.
+
 > Historical product-transformation branch snapshot, merged for provenance. Its status claims have not been reverified and are not current release certification. See [current status](engineering/current-status.md).
 
 # Product transformation audit
