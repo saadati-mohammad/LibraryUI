@@ -19,6 +19,8 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { catchError, finalize, of, debounceTime, forkJoin, Observable, Subject, switchMap } from 'rxjs';
 import { BookLoanFilterModel, BookLoanModel, CreateLoanRequest, LoanStatus } from '../../core/model/bookLoanModel';
 import { BookModel } from '../../core/model/bookModel';
+import { BookItem } from '../../core/model/book-item.model';
+import { BookItemService } from '../../core/service/book-item.service';
 import { PersonModel } from '../../core/model/personModel';
 import { BookLoanService } from '../../core/service/book-loan.service';
 import { BookService } from '../../core/service/book.service';
@@ -86,6 +88,10 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
   // Bounded type-ahead option lists for the create form.
   readonly personOptions = signal<PersonModel[]>([]);
   readonly bookOptions = signal<BookModel[]>([]);
+  readonly availableItems = signal<BookItem[]>([]);
+  readonly isLoadingItems = signal(false);
+  readonly itemLoadError = signal(false);
+  private readonly itemBookId$ = new Subject<number | null>();
   readonly isSearchingPersons = signal(false);
   readonly isSearchingBooks = signal(false);
   readonly personSearchError = signal(false);
@@ -116,6 +122,7 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
   private loanService = inject(BookLoanService);
   private personService = inject(PersonService);
   private bookService = inject(BookService);
+  private readonly bookItems = inject(BookItemService);
   private inputDevices = inject(InputDeviceService);
   private snackBar = inject(MatSnackBar);
   private confirmation = inject(ConfirmationService);
@@ -129,6 +136,18 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
 
   ngOnInit(): void {
     this.setupTableColumns();
+    this.itemBookId$.pipe(
+      switchMap(bookId => {
+        this.loanForm.get('bookItemId')?.setValue(null);
+        this.availableItems.set([]); this.itemLoadError.set(false); this.isLoadingItems.set(false);
+        if (typeof bookId !== 'number' || !Number.isSafeInteger(bookId) || bookId <= 0) return of([] as BookItem[]);
+        this.isLoadingItems.set(true);
+        return this.bookItems.list(bookId).pipe(catchError(() => { this.itemLoadError.set(true); return of([] as BookItem[]); }));
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(items => { this.availableItems.set(items.filter(item => item.active && item.status === 'AVAILABLE')); this.isLoadingItems.set(false); });
+    this.loanForm.get('bookId')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(value => this.itemBookId$.next(typeof value === 'number' ? value : null));
     this.loadLoans();
 
     // `takeUntilDestroyed` replaces the subscription that previously leaked for the whole
@@ -161,6 +180,7 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
   setupTableColumns(): void {
     this.columns = [
       { columnDef: 'bookTitle', header: 'عنوان کتاب', cell: (el: BookLoanModel) => el.bookTitle, cellClass: () => 'emphasize' },
+      { columnDef: 'bookItem', header: 'نسخه', cell: (el: BookLoanModel) => el.bookItemBarcode || (el.bookItemId != null ? `شناسه ${el.bookItemId}` : 'سطح عنوان / قدیمی') },
       { columnDef: 'personName', header: 'نام عضو', cell: (el: BookLoanModel) => `${el.personFirstName} ${el.personLastName}` },
       { columnDef: 'loanDate', header: 'تاریخ امانت', cell: (el: BookLoanModel) => el.loanDate },
       { columnDef: 'dueDate', header: 'تاریخ سررسید', cell: (el: BookLoanModel) => el.dueDate },
@@ -209,7 +229,7 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
   }
 
   openLoanModal(): void {
-    this.loanForm.reset({ personId: null, bookId: null, notes: '' });
+    this.loanForm.reset({ personId: null, bookId: null, bookItemId: null, notes: '' });
     this.isLoanModalVisible = true;
     this.scanValue = '';
     this.scanStatus = '';
@@ -353,14 +373,25 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
     return book ? `${book.title ?? ''}${book.author ? ` — ${book.author}` : ''}` : '';
   };
 
+  retryItemLoad(): void {
+    const bookId: unknown = this.loanForm.get('bookId')?.value;
+    if (typeof bookId === 'number') this.itemBookId$.next(bookId);
+  }
+
   onLoanSubmit(): void {
     if (this.loanForm.invalid) {
       this.loanForm.markAllAsTouched();
       return;
     }
 
+    const raw = this.loanForm.getRawValue() as CreateLoanRequest;
+    if (raw.bookItemId != null && !this.availableItems().some(item => item.id === raw.bookItemId && item.bookId === raw.bookId)) {
+      this.notify('نسخهٔ انتخاب‌شده برای این کتاب در دسترس نیست؛ دوباره انتخاب کنید.');
+      return;
+    }
     this.isSubmitting = true;
-    const request: CreateLoanRequest = this.loanForm.getRawValue() as CreateLoanRequest;
+    const request: CreateLoanRequest = { personId: raw.personId, bookId: raw.bookId, notes: raw.notes,
+      ...(raw.bookItemId != null ? { bookItemId: raw.bookItemId } : {}) };
 
     this.loanService.createLoan(request).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {

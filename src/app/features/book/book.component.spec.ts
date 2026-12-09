@@ -2,6 +2,7 @@ import type { MockedObject } from "vitest";
 import { PLATFORM_ID } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideRouter } from '@angular/router';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -55,6 +56,7 @@ describe('BookComponent', () => {
             imports: [BookComponent],
             providers: [
                 provideNoopAnimations(),
+                provideRouter([]),
                 provideHttpClient(withXhr()),
                 provideHttpClientTesting(),
                 { provide: PLATFORM_ID, useValue: 'browser' },

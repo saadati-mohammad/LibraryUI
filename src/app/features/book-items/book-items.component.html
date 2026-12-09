@@ -1,0 +1,56 @@
+<main class="items-page" dir="rtl">
+  <a class="back" routerLink="/book">بازگشت به کتاب‌ها</a>
+  <h1>نسخه‌های فیزیکی کتاب</h1>
+  @if (loading) { <p role="status">در حال دریافت اطلاعات کتاب و نسخه‌ها…</p> }
+  @if (error) {
+    <div class="notice error" role="alert"><p>{{ error }}</p>
+      @if (bookId > 0) { <button type="button" (click)="load()">تلاش دوباره</button> }
+    </div>
+  }
+  @if (book && !error) {
+    <section class="surface" aria-labelledby="book-items-title">
+      <h2 id="book-items-title">{{ book.title || 'کتاب بدون عنوان' }}</h2>
+      <p>شناسهٔ کتاب: {{ bookId }} · تعداد ثبت‌شده برای عنوان: {{ book.copyCount ?? 'نامشخص' }}</p>
+      <p>تکمیل نسخه‌ها فقط ردیف‌های کمبود را طبق تعداد ثبت‌شده برای عنوان می‌سازد؛ ردیف‌های موجود، حتی خارج از گردش، در شمارش لحاظ می‌شوند. امانت‌های قدیمی به نسخه‌ای اختصاص داده نمی‌شوند؛ برای جلوگیری از تداخل، پیش از امانت نسخه، امانت‌های سطح عنوان را نیز بررسی کنید.</p>
+      <button type="button" [disabled]="saving || loading" (click)="reconcile()">تکمیل نسخه‌های کمبود</button>
+    </section>
+
+    @if (message) { <p class="notice" role="status">{{ message }}</p> }
+    @if (operationError) { <div class="notice error" role="alert"><p>{{ operationError }}</p><button type="button" [disabled]="saving || loading" (click)="load()">بازخوانی فهرست</button></div> }
+
+    <section class="surface" aria-labelledby="add-item-title">
+      <h2 id="add-item-title">افزودن نسخه</h2>
+      <form class="fields" (ngSubmit)="create()">
+        <label for="item-barcode">بارکد نسخه <input id="item-barcode" name="barcode" [(ngModel)]="barcode" maxlength="64" required autocomplete="off" dir="ltr"></label>
+        <label for="item-location">محل نگهداری (اختیاری) <input id="item-location" name="locationCode" [(ngModel)]="locationCode" maxlength="120" autocomplete="off"></label>
+        <label for="item-condition">یادداشت وضعیت (اختیاری) <input id="item-condition" name="conditionNote" [(ngModel)]="conditionNote" maxlength="1000" autocomplete="off"></label>
+        <button type="submit" [disabled]="saving || loading">ثبت نسخه</button>
+      </form>
+    </section>
+
+    <section class="surface" aria-labelledby="items-title">
+      <h2 id="items-title">فهرست نسخه‌ها</h2>
+      <button type="button" [disabled]="saving || loading" (click)="load()">بازخوانی</button>
+      @if (!loading && items.length === 0) { <p>برای این کتاب نسخه‌ای ثبت نشده است. نسخه اضافه کنید یا نسخه‌های کمبود را تکمیل کنید.</p> }
+      @for (item of items; track item.id) {
+        <article class="item">
+          <h3>بارکد: <bdi>{{ item.barcode }}</bdi> · شناسه: {{ item.id }}</h3>
+          <p>وضعیت: {{ labels[item.status] || item.status }} · محل: {{ item.locationCode || 'ثبت نشده' }} · {{ item.active ? 'فعال' : 'غیرفعال' }}</p>
+          @if (item.conditionNote) { <p>یادداشت وضعیت: {{ item.conditionNote }}</p> }
+          @if (item.status === 'ON_LOAN') { <p>این نسخه در امانت است؛ وضعیت آن از مسیر بازگشت امانت تغییر می‌کند.</p> }
+          @else if (!item.active) { <p>این نسخه غیرفعال است و از این صفحه تغییر وضعیت داده نمی‌شود.</p> }
+          @else {
+            <div class="fields">
+              <label [for]="'item-status-' + item.id">وضعیت جدید
+                <select [id]="'item-status-' + item.id" [(ngModel)]="drafts[item.id]" [disabled]="saving || loading">
+                  @for (status of editableStatuses; track status) { <option [value]="status">{{ labels[status] }}</option> }
+                </select>
+              </label>
+              <button type="button" [disabled]="saving || loading || drafts[item.id] === item.status" (click)="update(item)">ثبت وضعیت</button>
+            </div>
+          }
+        </article>
+      }
+    </section>
+  }
+</main>

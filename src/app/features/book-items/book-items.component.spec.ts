@@ -1,0 +1,55 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { of, throwError } from 'rxjs';
+import { BookItemsComponent } from './book-items.component';
+import { BookItem } from '../../core/model/book-item.model';
+import { BookItemService } from '../../core/service/book-item.service';
+import { BookService } from '../../core/service/book.service';
+import { ConfirmationService } from '../../shared/service/confirmation.service';
+
+const available: BookItem = { id: 7, bookId: 2, bookTitle: 'کتاب', barcode: 'BK-2-1', status: 'AVAILABLE', active: true, locationCode: 'A', conditionNote: null };
+
+describe('BookItemsComponent', () => {
+  let fixture: ComponentFixture<BookItemsComponent>;
+  let items: { list: ReturnType<typeof vi.fn>; create: ReturnType<typeof vi.fn>; updateStatus: ReturnType<typeof vi.fn>; reconcile: ReturnType<typeof vi.fn> };
+  let confirm: ReturnType<typeof vi.fn>;
+  beforeEach(() => {
+    items = { list: vi.fn().mockReturnValue(of([available])), create: vi.fn().mockReturnValue(of(available)), updateStatus: vi.fn().mockReturnValue(of(available)), reconcile: vi.fn().mockReturnValue(of([available])) };
+    confirm = vi.fn().mockResolvedValue(true);
+    TestBed.configureTestingModule({ imports: [BookItemsComponent], providers: [provideRouter([]),
+      { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '2' }) } } },
+      { provide: BookItemService, useValue: items },
+      { provide: BookService, useValue: { getBookById: vi.fn().mockReturnValue(of({ id: 2, title: 'کتاب', copyCount: 3 })) } },
+      { provide: ConfirmationService, useValue: { confirm } },
+    ] });
+    fixture = TestBed.createComponent(BookItemsComponent); fixture.detectChanges();
+  });
+  afterEach(() => fixture.destroy());
+  it('loads copies, creates a trimmed barcode and refreshes the list', () => {
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('BK-2-1');
+    fixture.componentInstance.barcode = ' BK-2-2 ';
+    fixture.componentInstance.create();
+    expect(items.create).toHaveBeenCalledWith({ bookId: 2, barcode: 'BK-2-2' });
+    expect(items.list).toHaveBeenCalledTimes(2);
+  });
+  it('requires confirmation before reconciliation', async () => {
+    confirm.mockResolvedValueOnce(false);
+    await fixture.componentInstance.reconcile();
+    expect(items.reconcile).not.toHaveBeenCalled();
+    await fixture.componentInstance.reconcile();
+    expect(items.reconcile).toHaveBeenCalledWith(2);
+  });
+  it('refuses manual status changes for loaned items', () => {
+    fixture.componentInstance.drafts[7] = 'AVAILABLE';
+    fixture.componentInstance.update({ ...available, status: 'ON_LOAN' });
+    expect(items.updateStatus).not.toHaveBeenCalled();
+  });
+  it('offers retry when loading fails without pretending the list is empty', () => {
+    items.list.mockReturnValueOnce(throwError(() => new Error('offline')));
+    fixture.componentInstance.load(); fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('دریافت کتاب یا نسخه‌ها انجام نشد');
+    fixture.componentInstance.load(); fixture.detectChanges();
+    expect(fixture.componentInstance.error).toBe('');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('BK-2-1');
+  });
+});

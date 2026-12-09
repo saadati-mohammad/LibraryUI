@@ -68,4 +68,43 @@ test.describe('real backend contracts', () => {
       await request.delete(deviceUrl, { headers });
     }
   });
+  test('physical copies reconcile and remain optional on loan records', async ({ request }) => {
+    const login = await request.post('/api/auth/login', { data: { username: 'admin', password: 'admin' } });
+    expect(login.status()).toBe(200);
+    const { token } = await login.json() as { token: string };
+    const headers = { Authorization: `Bearer ${token}` };
+    const suffix = `${Date.now()}${Math.floor(Math.random() * 100000)}`;
+    const jsonPart = (value: object) => ({ name: 'data.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(value)) });
+    const bookResponse = await request.post('/api/book', { headers, multipart: { book: jsonPart({ title: `Contract ${suffix}`, author: 'Author', subject: 'Test', isbn13: '9780306406157', copyCount: 2 }) } });
+    expect(bookResponse.status()).toBe(201);
+    const book = await bookResponse.json() as { id: number };
+    const personResponse = await request.post('/api/person', { headers, multipart: { person: jsonPart({ firstName: 'Test', lastName: 'Member', email: `copy-${suffix}@example.test`, nationalId: suffix }) } });
+    expect(personResponse.status()).toBe(201);
+    const person = await personResponse.json() as { id: number };
+    const reconcileUrl = `/api/book-items/book/${book.id}/reconcile`;
+    const first = await request.post(reconcileUrl, { headers });
+    expect(first.status()).toBe(200);
+    const copies = await first.json() as { id: number; barcode: string; status: string }[];
+    expect(copies).toHaveLength(2);
+    expect(copies[0].status).toBe('AVAILABLE');
+    const again = await request.post(reconcileUrl, { headers });
+    expect(again.status()).toBe(200);
+    expect(await again.json()).toHaveLength(2);
+    const loanResponse = await request.post('/api/loan', { headers, data: { personId: person.id, bookId: book.id, bookItemId: copies[0].id } });
+    expect(loanResponse.status()).toBe(201);
+    const loan = await loanResponse.json() as { id: number; bookItemId: number; bookItemBarcode: string };
+    expect(loan.bookItemId).toBe(copies[0].id);
+    expect(loan.bookItemBarcode).toBe(copies[0].barcode);
+    const checkedOut = await request.get(`/api/book-items/barcode/${encodeURIComponent(copies[0].barcode)}`, { headers });
+    expect((await checkedOut.json() as { status: string }).status).toBe('ON_LOAN');
+    expect((await request.put(`/api/loan/${loan.id}/return`, { headers, data: {} })).status()).toBe(200);
+    const returned = await request.get(`/api/book-items/barcode/${encodeURIComponent(copies[0].barcode)}`, { headers });
+    expect((await returned.json() as { status: string }).status).toBe('AVAILABLE');
+    const legacyResponse = await request.post('/api/loan', { headers, data: { personId: person.id, bookId: book.id } });
+    expect(legacyResponse.status()).toBe(201);
+    const legacy = await legacyResponse.json() as { id: number; bookItemId: number | null; bookItemBarcode: string | null };
+    expect(legacy.bookItemId).toBeNull(); expect(legacy.bookItemBarcode).toBeNull();
+    expect((await request.put(`/api/loan/${legacy.id}/return`, { headers, data: {} })).status()).toBe(200);
+  });
+
 });
