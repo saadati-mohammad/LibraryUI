@@ -1,4 +1,6 @@
-# Current verification and release gates
+# Verification and release gates
+
+> **Latest status:** Backend [PR #3](https://github.com/saadati-mohammad/libraryBk/pull/3) was merged at `a4809d2e3e2bf842f12841f0d1f66eaece98b2cb`; its [backend CI](https://github.com/saadati-mohammad/libraryBk/actions/runs/48247287254) passed. Render deployment, MySQL/SMTP and frontend integration against that deployed backend remain unverified. The notes below describe earlier snapshots; in particular claims that the patches remain unapplied refer to that historical point in time. The latest full frontend browser run [48098500715](https://github.com/saadati-mohammad/LibraryUI/actions/runs/48098500715) failed typography/contrast tests in both desktop and mobile; focused tests and build passed, not the full suite.
 
 This is a scoped engineering update against frontend base `ba0ff0d621287f515e1eff269077244ad0fad00c` and backend `985c52e69ec6c90827fe230e6defa5ced5d22c91`, not a production certification. Historical assessments in this directory describe earlier snapshots and should not be treated as the current inventory.
 
@@ -43,3 +45,19 @@ This is a scoped engineering update against frontend base `ba0ff0d621287f515e1ef
 - The frontend product-transformation branch was merged into the active Arena branch, including its original history. Its historical documents are marked as unverified. The frontend system-overhaul branch is already an ancestor of the active branch. Neither branch has been deleted or merged into the default branch in this work.
 - Run [48096218354](https://github.com/saadati-mohammad/LibraryUI/actions/runs/48096218354) reported the same contrast failure on a Material icon, `#44474e` on the dark toolbar `#0a192f` (1.89:1). Header icon buttons now explicitly use the light toolbar color. This is a targeted correction, not a claim that the full axe suite now passes; rerun the desktop/mobile checks.
 - Loan and reservation autocomplete errors are distinguished from empty results, with a same-term retry. Regression tests were updated/added but were not run in this follow-up. Full browser verification and backend changes remain outstanding.
+
+## Backend-focused follow-up (2026-12-09)
+
+Both deleted backend feature heads are confirmed ancestors of backend `master`; see `docs/engineering/backend-review-2026-12-09.md`. An optional scanner idempotency server patch and matching disabled-by-default frontend adapter were prepared on the frontend branch only. They are not deployed or tested; enabling the client before server support can cause duplicate relay submissions. The existing password-reset and backend README proposals remain unapplied. This does not constitute a full backend audit or the requested product transformation.
+
+## Integration baseline update
+
+Frontend integration CI now pins backend master merge commit `a4809d2e3e2bf842f12841f0d1f66eaece98b2cb` instead of the pre-hardening commit. The old isolated patch-verification job was removed because the patch is historical; backend master is verified by backend CI. This changes the test target, not the deployed Render version. Scanner idempotency remains disabled until a compatible deployment and isolated end-to-end validation are confirmed.
+
+## Latest browser CI follow-up
+
+[PR run 48248195835](https://github.com/saadati-mohammad/LibraryUI/actions/runs/48248195835) passed frontend build/test and focused full-stack regressions on backend `a4809d2`, but failed the full browser suite on desktop and mobile: the dark-theme loan return icon used green `#008236` on `#1b2437` (3.13:1). A dark-theme green token mapping was added for staff screens; the complete browser suite must be rerun before its result can be claimed.
+
+## Backend master advanced and latest browser checks
+
+[Backend PR #4](https://github.com/saadati-mohammad/libraryBk/pull/4) merged additive foundations for item records, renewal, fines and other administrative APIs at `2e5b70245d151fca45a7afc79bdb5b9036b2f8c5`; its [backend CI](https://github.com/saadati-mohammad/libraryBk/actions/runs/48249928032) succeeded. These additions are not the full transformation; see the backend status note for remaining work. Frontend integration CI now pins this newer commit. On the previous backend pin `a4809d2`, frontend [run 48249760947](https://github.com/saadati-mohammad/LibraryUI/actions/runs/48249760947) passed the focused and full desktop/mobile browser suites after the dark-theme contrast fix. Integration against `2e5b702` must be judged from the new CI run, not inferred from that earlier result.

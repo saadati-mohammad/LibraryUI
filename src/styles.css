@@ -212,6 +212,11 @@ select.border-gray-300:disabled {
   color: var(--app-dark-accent-primary) !important;
 }
 
+/* Green action icons and labels need a light foreground on dark staff surfaces. */
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation) .text-green-700 {
+  color: var(--app-success-color) !important;
+}
+
 [data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation) button.bg-yellow-400 {
   color: #3b2f00 !important;
 }

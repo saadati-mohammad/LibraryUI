@@ -25,6 +25,17 @@ describe('phone scanner queue', () => {
     responses[0].next({ barcode: '9780306406157' } as ScannedBarcode);
     expect(JSON.parse(localStorage.getItem('library.phone-scanner.queue.7')!)).toEqual([]);
   });
+  it('handles a revoked device even when browser storage is blocked', () => {
+    component.submitBarcode('9780306406157', false);
+    const remove = vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => { throw new Error('blocked'); });
+    try {
+      responses[0].error({ status: 401 });
+      expect(component.registeredDeviceId).toBeNull();
+      expect(component.sending).toBe(false);
+      expect(component.pendingBarcodes).toEqual(['9780306406157']);
+      expect(component.statusMessage).toContain('دسترسی اسکنر لغو شده');
+    } finally { remove.mockRestore(); }
+  });
   it('keeps failed scans for a serialized retry', () => {
     component.submitBarcode('9780306406157', false);
     responses[0].error({ status: 500 });
