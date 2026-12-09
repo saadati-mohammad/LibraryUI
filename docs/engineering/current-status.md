@@ -61,3 +61,7 @@ Frontend integration CI now pins backend master merge commit `a4809d2e3e2bf842f1
 ## Backend master advanced and latest browser checks
 
 [Backend PR #4](https://github.com/saadati-mohammad/libraryBk/pull/4) merged additive foundations for item records, renewal, fines and other administrative APIs at `2e5b70245d151fca45a7afc79bdb5b9036b2f8c5`; its [backend CI](https://github.com/saadati-mohammad/libraryBk/actions/runs/48249928032) succeeded. These additions are not the full transformation; see the backend status note for remaining work. Frontend integration CI now pins this newer commit. On the previous backend pin `a4809d2`, frontend [run 48249760947](https://github.com/saadati-mohammad/LibraryUI/actions/runs/48249760947) passed the focused and full desktop/mobile browser suites after the dark-theme contrast fix. Integration against `2e5b702` must be judged from the new CI run, not inferred from that earlier result.
+
+## Member loan pagination and latest backend integration baseline
+
+The member account now requests loan history by page, shows the server total, avoids concurrent page requests and offers a retry for the failed page instead of presenting an error as an empty history. This does not add member self-renewal or implement full circulation policy. The frontend integration workflow pins backend `f993cd1975831ae748f3464d4266274ef0b3188b`; its result must be checked on the actual CI run. Earlier notes about backend scope refer to earlier snapshots.
