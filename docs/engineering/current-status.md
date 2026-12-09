@@ -57,3 +57,7 @@ Frontend integration CI now pins backend master merge commit `a4809d2e3e2bf842f1
 ## Latest browser CI follow-up
 
 [PR run 48248195835](https://github.com/saadati-mohammad/LibraryUI/actions/runs/48248195835) passed frontend build/test and focused full-stack regressions on backend `a4809d2`, but failed the full browser suite on desktop and mobile: the dark-theme loan return icon used green `#008236` on `#1b2437` (3.13:1). A dark-theme green token mapping was added for staff screens; the complete browser suite must be rerun before its result can be claimed.
+
+## Backend master advanced and latest browser checks
+
+[Backend PR #4](https://github.com/saadati-mohammad/libraryBk/pull/4) merged additive foundations for item records, renewal, fines and other administrative APIs at `2e5b70245d151fca45a7afc79bdb5b9036b2f8c5`; its [backend CI](https://github.com/saadati-mohammad/libraryBk/actions/runs/48249928032) succeeded. These additions are not the full transformation; see the backend status note for remaining work. Frontend integration CI now pins this newer commit. On the previous backend pin `a4809d2`, frontend [run 48249760947](https://github.com/saadati-mohammad/LibraryUI/actions/runs/48249760947) passed the focused and full desktop/mobile browser suites after the dark-theme contrast fix. Integration against `2e5b702` must be judged from the new CI run, not inferred from that earlier result.
