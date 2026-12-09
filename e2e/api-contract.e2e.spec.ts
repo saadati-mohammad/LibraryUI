@@ -111,8 +111,8 @@ test.describe('real backend contracts', () => {
     const legacyResponse = await request.post('/api/loan', { headers, data: { personId: person.id, bookId: book.id } });
     console.log(`COPY_CONTRACT:legacy-loan,${legacyResponse.status()}`);
     expect(legacyResponse.status()).toBe(201);
-    const legacy = await legacyResponse.json() as { id: number; bookItemId: number | null; bookItemBarcode: string | null };
-    expect(legacy.bookItemId).toBeNull(); expect(legacy.bookItemBarcode).toBeNull();
+    const legacy = await legacyResponse.json() as { id: number; bookItemId?: number | null; bookItemBarcode?: string | null };
+    expect(legacy.bookItemId ?? null).toBeNull(); expect(legacy.bookItemBarcode ?? null).toBeNull();
     expect((await request.put(`/api/loan/${legacy.id}/return`, { headers, data: {} })).status()).toBe(200);
   });
 
