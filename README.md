@@ -168,7 +168,7 @@ e2e/          سناریوهای Playwright
 docs/         ارزیابی‌ها، ماتریس قابلیت‌ها، اسکن بارکد و کنترل انتشار
 ```
 
-وضعیت جاری، گیت‌های انتشار، شکست‌های شناخته‌شدهٔ CI و تفکیک نتیجهٔ آزمون‌های متمرکز از کل مجموعه در [`docs/engineering/current-status.md`](docs/engineering/current-status.md) ثبت شده‌اند. برای مستندات فنی و ارزیابی‌های رابط، به [`docs/engineering/`](docs/engineering/) مراجعه کنید. مشخصات API و راه‌اندازی سرور در [README بک‌اند](https://github.com/saadati-mohammad/libraryBk) است.
+وضعیت جاری، گیت‌های انتشار، شکست‌های شناخته‌شدهٔ CI و تفکیک نتیجهٔ آزمون‌های متمرکز از کل مجموعه در [`docs/engineering/current-status.md`](docs/engineering/current-status.md) ثبت شده‌اند. برای مستندات فنی و ارزیابی‌های رابط، به [`docs/engineering/`](docs/engineering/) مراجعه کنید. فهرست کامل کارهای انجام‌نشده و ناقص در [`docs/engineering/unfinished-work-checklist.md`](docs/engineering/unfinished-work-checklist.md) است. مشخصات API و راه‌اندازی سرور در [README بک‌اند](https://github.com/saadati-mohammad/libraryBk) است.
 
 ## رفع اشکال
 

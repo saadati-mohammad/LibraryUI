@@ -1,5 +1,7 @@
 # Verification and release gates
 
+> **Unfinished work:** the complete checklist of unfinished and incomplete frontend work (Persian, 2026-12-09) is in [`unfinished-work-checklist.md`](unfinished-work-checklist.md).
+
 > **Latest status:** Backend [PR #3](https://github.com/saadati-mohammad/libraryBk/pull/3) was merged at `a4809d2e3e2bf842f12841f0d1f66eaece98b2cb`; its [backend CI](https://github.com/saadati-mohammad/libraryBk/actions/runs/48247287254) passed. Render deployment, MySQL/SMTP and frontend integration against that deployed backend remain unverified. The notes below describe earlier snapshots; in particular claims that the patches remain unapplied refer to that historical point in time. The latest full frontend browser run [48098500715](https://github.com/saadati-mohammad/LibraryUI/actions/runs/48098500715) failed typography/contrast tests in both desktop and mobile; focused tests and build passed, not the full suite.
 
 This is a scoped engineering update against frontend base `ba0ff0d621287f515e1eff269077244ad0fad00c` and backend `985c52e69ec6c90827fe230e6defa5ced5d22c91`, not a production certification. Historical assessments in this directory describe earlier snapshots and should not be treated as the current inventory.
