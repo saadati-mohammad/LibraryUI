@@ -19,7 +19,8 @@ function walk(suite, parent = '') {
         // The test emits only sanitized tags and computed colour values in this marker.
         const contrast = [...new Set([...output.matchAll(/AXE_CONTRAST:([a-z0-9-]+,(?:#[a-f0-9]{3,8}|unknown),(?:#[a-f0-9]{3,8}|unknown),[0-9.]+)/gi)].map(match => match[1]))];
         const contexts = [...output.matchAll(/TYPOGRAPHY_CONTEXT:(\/[a-z-]*|\/),(light|dark)/g)].map(match => `${match[1]} (${match[2]})`);
-        const details = `${contexts.length ? `; last typography route: ${contexts.at(-1)}` : ''}${axeIds.length ? `; axe rules: ${axeIds.join(', ')}` : ''}${contrast.length ? `; contrast (tag, foreground, background, ratio): ${contrast.slice(0, 10).join(' | ')}` : ''}`;
+        const contract = [...output.matchAll(/COPY_CONTRACT:([a-z-]+),([0-9]+)/g)].map(match => `${match[1]}=${match[2]}`);
+        const details = `${contexts.length ? `; last typography route: ${contexts.at(-1)}` : ''}${axeIds.length ? `; axe rules: ${axeIds.join(', ')}` : ''}${contrast.length ? `; contrast (tag, foreground, background, ratio): ${contrast.slice(0, 10).join(' | ')}` : ''}${contract.length ? `; contract stages: ${contract.join(', ')}` : ''}`;
         console.log(`::error title=Playwright failure::${escape(`${spec.file ?? suite.file ?? ''}: ${prefix} › ${spec.title} [${test.projectName ?? ''}]${details}`)}`);
       }
     }
