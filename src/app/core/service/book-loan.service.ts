@@ -31,6 +31,10 @@ export class BookLoanService {
     return this.http.post<BookLoanModel>(this.baseUrl, request);
   }
 
+  renewLoan(loanId: number): Observable<BookLoanModel> {
+    return this.http.put<BookLoanModel>(`${this.baseUrl}/${loanId}/renew`, {});
+  }
+
   returnLoan(loanId: number): Observable<BookLoanModel> {
     return this.http.put<BookLoanModel>(`${this.baseUrl}/${loanId}/return`, {});
   }

@@ -2,6 +2,7 @@ import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { NavigationEnd, Router, RouterModule } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
+import { AuthService } from '../../core/service/auth.service';
 import { HeaderComponent } from '../../shared/component/header/header.component';
 import { FooterComponent } from '../../shared/component/footer/footer.component';
 
@@ -14,6 +15,7 @@ import { FooterComponent } from '../../shared/component/footer/footer.component'
 })
 export class BaseLayoutComponent {
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
   readonly showHeader = toSignal(
     this.router.events.pipe(
       filter((event): event is NavigationEnd => event instanceof NavigationEnd),
@@ -24,7 +26,8 @@ export class BaseLayoutComponent {
 
   private hasStaffHeader(url: string): boolean {
     const path = url.split(/[?#]/, 1)[0];
-    return ['/dashboard', '/book', '/works', '/person', '/loan', '/reservation', '/staff-accounts', '/input-devices'].some(
+    if (path === '/notifications') return ['ADMIN', 'LIBRARIAN'].includes(this.auth.role()?.toUpperCase() ?? '');
+    return ['/fines', '/reports', '/search', '/inventory', '/dashboard', '/book', '/works', '/person', '/loan', '/reservation', '/staff-accounts', '/input-devices'].some(
       route => path === route || path.startsWith(`${route}/`),
     );
   }

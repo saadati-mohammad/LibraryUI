@@ -1,0 +1,15 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { environment } from '../../../environments/environment';
+import { apiErrorMessage } from '../../core/util/api-error.util';
+interface SearchResult { books: { id:number; title:string|null; author:string|null }[]; people: { id:number; firstName:string|null; lastName:string|null }[]; }
+@Component({selector:'app-staff-search',imports:[FormsModule,RouterLink],changeDetection:ChangeDetectionStrategy.Eager,template:`
+<main class="page" dir="rtl"><h1>جست‌وجوی کارکنان</h1><form (ngSubmit)="search()"><label for="staff-query">عنوان، نویسنده، شابک، نام یا کد ملی</label><div class="row"><input id="staff-query" name="q" [(ngModel)]="query" autocomplete="off"><button [disabled]="loading">جست‌وجو</button></div></form>
+@if(loading){<p role="status">در حال جست‌وجو…</p>}@else if(error){<p role="alert">{{error}}</p><button type="button" (click)="search()">تلاش دوباره</button>}@else if(result){<section><h2>کتاب‌ها</h2>@if(!result.books.length){<p>کتابی یافت نشد.</p>}@for(book of result.books;track book.id){<p>{{book.title}} · {{book.author}} · {{book.id}} <a [routerLink]="['/book',book.id,'items']">نسخه‌ها</a></p>}</section><section><h2>اعضا</h2>@if(!result.people.length){<p>عضوی یافت نشد.</p>}@for(person of result.people;track person.id){<p>{{person.firstName}} {{person.lastName}} · شناسه {{person.id}}</p>}</section>}</main>`,styles:[`.page{max-width:960px;margin:auto;padding:1.5rem 1rem}.row{display:flex;gap:.5rem;flex-wrap:wrap}label{display:block}input{padding:.6rem;min-height:44px;border:1px solid #888;border-radius:6px}button{min-height:44px;padding:.5rem 1rem;background:#155e4b;color:white;border:0;border-radius:6px}section{padding:1rem;margin-block:1rem;border:1px solid var(--app-light-border-color);border-radius:10px}`]})
+export class SearchComponent {
+ private readonly http=inject(HttpClient);private readonly destroy=inject(DestroyRef);query='';loading=false;error='';result:SearchResult|null=null;
+ search():void{if(this.loading)return;const q=this.query.trim();this.result=null;this.error='';if(!q){this.error='عبارت جست‌وجو را وارد کنید.';return;}this.loading=true;this.http.get<SearchResult>(`${environment.apiUrl}/search`,{params:new HttpParams().set('q',q).set('size',10)}).pipe(takeUntilDestroyed(this.destroy)).subscribe({next:value=>{this.result=value;this.loading=false;},error:error=>{this.loading=false;this.error=apiErrorMessage(error,'جست‌وجو انجام نشد.');}});}
+}

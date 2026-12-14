@@ -63,11 +63,16 @@ export class HeaderComponent {
     { path: '/person', label: 'اعضا', icon: 'groups' },
     { path: '/loan', label: 'امانت‌ها', icon: 'assignment_return' },
     { path: '/reservation', label: 'رزروها', icon: 'event_available' },
+    { path: '/fines', label: 'جریمه‌ها', icon: 'payments' },
+    { path: '/reports', label: 'گزارش‌ها', icon: 'assessment' },
+    { path: '/search', label: 'جست‌وجو', icon: 'search' },
+    { path: '/notifications', label: 'اعلان‌ها', icon: 'notifications' },
   ];
 
   get navLinks(): NavLink[] {
     return this.auth.role()?.toUpperCase() === 'ADMIN'
       ? [...this.staffNavLinks,
+        { path: '/inventory', label: 'انبارگردانی', icon: 'inventory_2' },
         { path: '/staff-accounts', label: 'حساب‌های کارکنان', icon: 'manage_accounts' },
         { path: '/input-devices', label: 'دستگاه‌های ورودی', icon: 'devices' }]
       : this.staffNavLinks;
