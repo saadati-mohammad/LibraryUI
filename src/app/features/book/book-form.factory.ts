@@ -16,6 +16,7 @@ export class BookFormFactory {
 
   createEditorForm(): FormGroup {
     return this.formBuilder.group({
+      workId: [null],
       isbn10: [null, optionalIsbn],
       title: [null, Validators.required],
       author: [null, Validators.required],

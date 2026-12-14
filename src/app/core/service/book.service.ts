@@ -30,11 +30,12 @@ export class BookService {
     return this.http.get<PaginatedResponse<BookModel>>(this.baseUrl, { params });
   }
 
-  addBook(bookData: BookModel, bookCoverFile?: File): Observable<BookModel> {
+  addBook(bookData: BookModel, bookCoverFile?: File, workId?: number | null): Observable<BookModel> {
     const formData = buildEntityFormData('book', bookData, {
       fileField: 'bookCoverFile',
       file: bookCoverFile,
     });
+    if (workId != null) formData.append('workId', String(workId));
     return this.http.post<BookModel>(this.baseUrl, formData);
   }
 
@@ -43,11 +44,13 @@ export class BookService {
    * `null` means "remove the stored cover", `undefined` means "keep it", a `File` means
    * "replace it".
    */
-  updateBook(id: number, bookData: BookModel, bookCoverFile?: File | null): Observable<BookModel> {
+  updateBook(id: number, bookData: BookModel, bookCoverFile?: File | null, workId?: number | null): Observable<BookModel> {
     const formData = buildEntityFormData('book', bookData, {
       fileField: 'bookCoverFile',
       file: bookCoverFile,
     });
+    // Omitted preserves the association; an empty multipart parameter explicitly unlinks.
+    if (workId !== undefined) formData.append('workId', workId === null ? '' : String(workId));
     return this.http.put<BookModel>(`${this.baseUrl}/${id}`, formData);
   }
 

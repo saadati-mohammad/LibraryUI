@@ -172,6 +172,28 @@ describe('BookComponent', () => {
         expect(vi.mocked(books.updateBook).mock.lastCall![2]).toBeUndefined();
     });
 
+    it('preserves, changes and unlinks the work without changing the book JSON', () => {
+        const linked = { ...BOOK, workId: 12, workTitle: 'اثر' };
+        component.openBookModal(component.FormOperationEnum.UPDATE, linked);
+        component.onBookSubmit();
+        const entity = vi.mocked(books.updateBook).mock.lastCall![1];
+        let workId = vi.mocked(books.updateBook).mock.lastCall![3];
+        expect(workId).toBeUndefined();
+        expect(entity.workId).toBeUndefined();
+        component.openBookModal(component.FormOperationEnum.UPDATE, linked);
+        component.bookForm.patchValue({ workId: 15 }); component.onBookSubmit();
+        [, , , workId] = vi.mocked(books.updateBook).mock.lastCall!;
+        expect(workId).toBe(15);
+        component.openBookModal(component.FormOperationEnum.UPDATE, linked);
+        component.bookForm.patchValue({ workId: null }); component.onBookSubmit();
+        [, , , workId] = vi.mocked(books.updateBook).mock.lastCall!;
+        expect(workId).toBeNull();
+        component.openBookModal(component.FormOperationEnum.UPDATE, BOOK);
+        component.onBookSubmit();
+        [, , , workId] = vi.mocked(books.updateBook).mock.lastCall!;
+        expect(workId).toBeNull(); // backend otherwise creates a work for an unlinked edition
+    });
+
     it('arms cover removal only after the picker clears it', () => {
         component.openBookModal(component.FormOperationEnum.UPDATE, BOOK);
         component.bookForm.patchValue({ bookCoverFile: null });

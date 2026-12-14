@@ -11,6 +11,8 @@ export interface BookLoanModel {
   personFirstName: string;
   personLastName: string;
   bookId: number;
+  workId?: number | null;
+  workTitle?: string | null;
   bookTitle: string;
   /** Legacy title-level loans may omit these fields or return null. */
   bookItemId?: number | null;

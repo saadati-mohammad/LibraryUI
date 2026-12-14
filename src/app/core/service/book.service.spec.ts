@@ -80,4 +80,19 @@ describe('BookService', () => {
     expect(body.get('bookCoverFile')).toBeTruthy();
     req.flush(book);
   });
+  it('sends selected work as a multipart parameter and distinguishes omitted from unlink', () => {
+    const book = { title: 'T' } as BookModel;
+    service.addBook(book, undefined, 7).subscribe();
+    let req = httpMock.expectOne(service.baseUrl);
+    expect((req.request.body as FormData).get('workId')).toBe('7'); req.flush(book);
+    service.addBook(book).subscribe(); req = httpMock.expectOne(service.baseUrl);
+    expect((req.request.body as FormData).has('workId')).toBe(false); req.flush(book);
+    service.updateBook(2, book).subscribe(); req = httpMock.expectOne(`${service.baseUrl}/2`);
+    expect((req.request.body as FormData).has('workId')).toBe(false); req.flush(book);
+    service.updateBook(2, book, undefined, null).subscribe(); req = httpMock.expectOne(`${service.baseUrl}/2`);
+    expect((req.request.body as FormData).get('workId')).toBe(''); req.flush(book);
+    service.updateBook(2, book, undefined, 9).subscribe(); req = httpMock.expectOne(`${service.baseUrl}/2`);
+    expect((req.request.body as FormData).get('workId')).toBe('9'); req.flush(book);
+  });
+
 });

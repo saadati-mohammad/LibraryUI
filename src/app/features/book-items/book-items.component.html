@@ -35,6 +35,7 @@
       @for (item of items; track item.id) {
         <article class="item">
           <h3>بارکد: <bdi>{{ item.barcode }}</bdi> · شناسه: {{ item.id }}</h3>
+          @if (item.workTitle || (item.workId ?? null) !== null) { <p>اثر: {{ item.workTitle || 'بدون عنوان' }} @if ((item.workId ?? null) !== null) { · شناسه {{ item.workId }} }</p> }
           <p>وضعیت: {{ labels[item.status] || item.status }} · محل: {{ item.locationCode || 'ثبت نشده' }} · {{ item.active ? 'فعال' : 'غیرفعال' }}</p>
           @if (item.conditionNote) { <p>یادداشت وضعیت: {{ item.conditionNote }}</p> }
           @if (item.status === 'ON_LOAN') { <p>این نسخه در امانت است؛ وضعیت آن از مسیر بازگشت امانت تغییر می‌کند.</p> }

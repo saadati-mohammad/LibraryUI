@@ -403,6 +403,10 @@ export class ReservationComponent implements OnInit {
         cellClass: () => 'emphasize',
       },
       {
+        columnDef: 'work', header: 'اثر',
+        cell: (element: ReservationModel) => element.workTitle ? `${element.workTitle}${element.workId != null ? ' · ' + element.workId : ''}` : (element.workId != null ? `شناسه ${element.workId}` : '---'),
+      },
+      {
         columnDef: 'reservationDate',
         header: 'تاریخ رزرو',
         cell: (element: ReservationModel) => formatPersianDate(element.reservationDate),

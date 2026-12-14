@@ -13,6 +13,8 @@ import { Observable, Subscription, catchError, interval, of, switchMap } from "r
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { BookFilterModel, BookModel } from "../../core/model/bookModel";
 import { BookService } from "../../core/service/book.service";
+import { WorkService } from '../../core/service/work.service';
+import { Work } from '../../core/model/work.model';
 import { ExcelImportResult, PaginatedResponse } from "../../core/model/paginated-response.model";
 import { ListComponent, TableColumn } from "../../shared/component/list/list.component";
 import { ModalComponent } from "../../shared/component/modal/modal.component";
@@ -111,6 +113,29 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
 
   private readonly destroyRef = inject(DestroyRef);
   private readonly bookForms = inject(BookFormFactory);
+  private readonly workService = inject(WorkService);
+  private workSearchSubscription?: Subscription;
+  originalWorkId: number | null = null;
+  workResults: Work[] = [];
+  workQuery = '';
+  workPage = 0;
+  workTotalPages = 0;
+  workLoading = false;
+  workError = false;
+  currentWorkTitle = '';
+
+  get selectedWorkInResults(): boolean { return this.workResults.some(work => work.id === this.bookForm.get('workId')?.value); }
+
+  searchWorks(page = 0): void {
+    this.workSearchSubscription?.unsubscribe();
+    this.workLoading = true; this.workError = false;
+    this.workSearchSubscription = this.workService.list(this.workQuery.trim(), page, 10, 'title,asc')
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: result => { this.workResults = result.content; this.workPage = result.number; this.workTotalPages = result.totalPages; this.workLoading = false; },
+        error: () => { this.workResults = []; this.workLoading = false; this.workError = true; },
+      });
+  }
+
 
   // مربوط به بارگذاری اکسل
   isExcelImportModalVisible = false;
@@ -196,6 +221,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     this.stopCameraScan();
     this.closePhoneScannerSession();
     this.coverRemovalSubscription?.unsubscribe();
+    this.workSearchSubscription?.unsubscribe();
     // Release the object URLs for every cover this page loaded.
     [...this.imageLoader.covers.keys()].forEach((id) => this.imageLoader.forget('cover', id));
   }
@@ -217,6 +243,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
         cell: (element: BookModel) => `جلد کتاب ${element.title}` // برای متن alt
       },
       { columnDef: 'title', header: 'عنوان کتاب', cell: (element: BookModel) => `${element.title}`, cellClass: () => 'emphasize' },
+      { columnDef: 'work', header: 'اثر', cell: (element: BookModel) => element.workTitle ? `${element.workTitle}${element.workId != null ? ' · ' + element.workId : ''}` : (element.workId != null ? `شناسه ${element.workId}` : '---') },
       { columnDef: 'author', header: 'نویسنده', cell: (element: BookModel) => `${element.author}`, cellClass: () => 'emphasize' },
       { columnDef: 'translator', header: 'مترجم', cell: (element: BookModel) => `${element.translator || '---'}`, cellClass: () => 'emphasize' },
       { columnDef: 'subject', header: 'موضوع', cell: (element: BookModel) => `${element.subject || '---'}` },
@@ -292,6 +319,10 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     this.bookForm.reset({ active: true, bookCoverFile: null });
     this.fileError = null;
     this.currentEditingBookId = null;
+    this.originalWorkId = book?.workId ?? null;
+    this.currentWorkTitle = book?.workTitle ?? '';
+    this.workQuery = ''; this.workResults = []; this.workPage = 0; this.workTotalPages = 0; this.workError = false;
+    this.searchWorks();
     this.currentCoverUrl = null;
     this.hasStoredCover = false;
     this.barcodeValue = '';
@@ -764,7 +795,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     // Strip the file control from the JSON DTO: `book` must stay a plain BookModel, and
     // the binary travels in the multipart part.
     const rawFormValue = this.bookForm.getRawValue() as BookModel & { bookCoverFile: File | null };
-    const { bookCoverFile, ...bookFields } = rawFormValue;
+    const { bookCoverFile, workId, ...bookFields } = rawFormValue;
     const bookDataFromForm: BookModel = {
       ...bookFields,
       // `''` is not a valid LocalDate; the API expects null/absent for "no date".
@@ -782,10 +813,10 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     }
 
     if (this.currentFormOperation === FormOperation.UPDATE && this.currentEditingBookId) {
-      serviceCall = this.bookService.updateBook(this.currentEditingBookId, bookDataFromForm, fileToSend);
+      serviceCall = this.bookService.updateBook(this.currentEditingBookId, bookDataFromForm, fileToSend, (workId ?? null) !== this.originalWorkId || this.originalWorkId === null ? (workId ?? null) : undefined);
       successMessage = 'کتاب با موفقیت بروزرسانی شد!';
     } else {
-      serviceCall = this.bookService.addBook(bookDataFromForm, fileToSend ?? undefined);
+      serviceCall = this.bookService.addBook(bookDataFromForm, fileToSend ?? undefined, workId);
       successMessage = 'کتاب با موفقیت اضافه شد!';
     }
 

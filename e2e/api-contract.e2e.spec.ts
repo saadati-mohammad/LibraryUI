@@ -116,4 +116,40 @@ test.describe('real backend contracts', () => {
     expect((await request.put(`/api/loan/${legacy.id}/return`, { headers, data: {} })).status()).toBe(200);
   });
 
+  test('work edition linkage and null association follow the real multipart contract', async ({ request }) => {
+    const login = await request.post('/api/auth/login', { data: { username: 'admin', password: 'admin' } });
+    expect(login.status()).toBe(200);
+    const { token } = await login.json() as { token: string };
+    const headers = { Authorization: `Bearer ${token}` };
+    const suffix = `${Date.now()}${Math.floor(Math.random() * 1000000)}`;
+    const title = `WorkContract${suffix}`;
+    const workResponse = await request.post('/api/works', { headers, data: { title, subject: 'Test' } });
+    console.log(`COPY_CONTRACT:work-create,${workResponse.status()}`);
+    expect(workResponse.status()).toBe(201);
+    const work = await workResponse.json() as { id: number; title: string };
+    const search = await request.get('/api/works', { headers, params: { q: title, page: 0, size: 10, sort: 'title,asc' } });
+    expect(search.status()).toBe(200);
+    expect((await search.json() as { content: { id: number }[] }).content.map(row => row.id)).toContain(work.id);
+    const part = (value: object) => ({ name: 'book.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(value)) });
+    const bookData = { title: `Edition${suffix}`, author: 'Author', subject: 'Test', isbn13: '9780306406157', active: true, copyCount: 1 };
+    const create = await request.post('/api/book', { headers, multipart: { book: part(bookData), workId: String(work.id) } });
+    console.log(`COPY_CONTRACT:edition-create,${create.status()}`);
+    expect(create.status()).toBe(201);
+    const edition = await create.json() as { id: number; workId: number; workTitle: string };
+    expect(edition.workId).toBe(work.id); expect(edition.workTitle).toBe(title);
+    const editions = await request.get(`/api/works/${work.id}/editions?page=0&size=10`, { headers });
+    expect((await editions.json() as { content: { id: number }[] }).content.map(row => row.id)).toContain(edition.id);
+    const copies = await request.post(`/api/book-items/book/${edition.id}/reconcile`, { headers });
+    expect(copies.status()).toBe(200);
+    const items = await request.get(`/api/works/${work.id}/items`, { headers });
+    expect(await items.json()).toEqual(expect.arrayContaining([expect.objectContaining({ bookId: edition.id, workId: work.id, workTitle: title })]));
+    const unlink = await request.put(`/api/book/${edition.id}`, { headers, multipart: { book: part(bookData), workId: '' } });
+    console.log(`COPY_CONTRACT:edition-unlink,${unlink.status()}`);
+    expect(unlink.status()).toBe(200);
+    expect((await unlink.json() as { workId?: number | null }).workId ?? null).toBeNull();
+    const preserve = await request.put(`/api/book/${edition.id}`, { headers, multipart: { book: part(bookData), workId: '' } });
+    expect((await preserve.json() as { workId?: number | null }).workId ?? null).toBeNull();
+    expect((await request.delete(`/api/works/${work.id}`, { headers })).status()).toBe(204);
+  });
+
 });

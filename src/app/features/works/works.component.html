@@ -1,0 +1,37 @@
+<main class="page" dir="rtl">
+  <a class="back" routerLink="/book">بازگشت به کتاب‌ها</a>
+  <h1>مدیریت آثار فکری</h1>
+  <p>اثر، محتوای فکری است؛ کتاب‌ها ویرایش‌های آن و نسخه‌ها اقلام فیزیکی هستند.</p>
+  @if(message){<p role="status">{{message}}</p>}
+  @if(actionError){<p class="error" role="alert">{{actionError}}</p>}
+  <section class="panel" aria-labelledby="work-form-title">
+    <h2 id="work-form-title">{{editingId !== null ? 'ویرایش اثر' : 'افزودن اثر'}}</h2>
+    <form (ngSubmit)="save()" class="fields">
+      <label for="work-title">عنوان <input id="work-title" name="title" [(ngModel)]="title" maxlength="255" required></label>
+      <label for="work-subject">موضوع <input id="work-subject" name="subject" [(ngModel)]="subject" maxlength="255"></label>
+      <label for="work-description">توضیحات <textarea id="work-description" name="description" [(ngModel)]="description" maxlength="2000"></textarea></label>
+      <button type="submit" [disabled]="saving || !title.trim()">ذخیره</button>
+      @if(editingId !== null){<button type="button" [disabled]="saving" (click)="reset()">انصراف</button>}
+    </form>
+  </section>
+  <section class="panel" aria-labelledby="works-list-title">
+    <h2 id="works-list-title">فهرست آثار</h2>
+    <form (ngSubmit)="loadList()" class="fields"><label for="works-query">جست‌وجو <input id="works-query" name="query" [(ngModel)]="query"></label><button [disabled]="listLoading">جست‌وجو</button></form>
+    @if(listLoading){<p role="status">در حال دریافت آثار…</p>}
+    @else if(listError){<p role="alert" class="error">فهرست آثار دریافت نشد.</p><button type="button" (click)="loadList(page)">تلاش دوباره</button>}
+    @else if(!works.length){<p>اثری یافت نشد.</p>}
+    @else {
+      @for(work of works; track work.id){<article class="record"><h3>{{work.title}} · شناسه {{work.id}}</h3><p>موضوع: {{work.subject || 'ثبت نشده'}} · تعداد ویرایش‌ها: {{work.editionCount ?? 'نامشخص'}}</p><div class="row"><button type="button" [disabled]="detailLoading || saving" (click)="show(work.id)">جزئیات و ویرایش‌ها</button><button type="button" [disabled]="saving" (click)="edit(work)">ویرایش</button><button type="button" [disabled]="saving" (click)="remove(work)">حذف</button></div></article>}
+      @if(pages > 1){<nav class="row" aria-label="صفحه‌بندی آثار"><button type="button" [disabled]="listLoading || page===0" (click)="loadList(page-1)">قبلی</button><span>صفحه {{page+1}} از {{pages}}</span><button type="button" [disabled]="listLoading || page+1>=pages" (click)="loadList(page+1)">بعدی</button></nav>}
+    }
+  </section>
+  @if(detailLoading){<p role="status">در حال دریافت جزئیات اثر…</p>}
+  @if(detailError){<div class="error" role="alert">جزئیات اثر دریافت نشد. <button type="button" (click)="show(retryDetailId,retryDetailPage)">تلاش دوباره</button></div>}
+  @if(selected && !detailLoading && !detailError){
+    <section class="panel" aria-labelledby="detail-title"><h2 id="detail-title">{{selected.title}} · شناسه {{selected.id}}</h2><p>موضوع: {{selected.subject || 'ثبت نشده'}}</p>@if(selected.description){<p>{{selected.description}}</p>}
+      <h3>ویرایش‌ها</h3>@if(!editions.length){<p>ویرایشی مرتبط نیست.</p>}@for(book of editions;track book.id){<article class="record"><p>{{book.title || 'بدون عنوان'}} · {{book.author || 'نویسنده نامشخص'}} · شناسه {{book.id}}</p><a [routerLink]="['/book',book.id,'items']">مدیریت نسخه‌های فیزیکی</a></article>}
+      @if(detailPages > 1){<nav class="row" aria-label="صفحه‌بندی ویرایش‌ها"><button type="button" [disabled]="detailPage===0" (click)="show(selected.id,detailPage-1)">قبلی</button><span>صفحه {{detailPage+1}} از {{detailPages}}</span><button type="button" [disabled]="detailPage+1>=detailPages" (click)="show(selected.id,detailPage+1)">بعدی</button></nav>}
+      <h3>نسخه‌های فیزیکی همهٔ ویرایش‌ها</h3>@if(!items.length){<p>نسخه‌ای ثبت نشده است.</p>}@for(item of items;track item.id){<article class="record"><p>بارکد: <bdi>{{item.barcode}}</bdi> · شناسه {{item.id}} · کتاب: {{item.bookTitle || item.bookId}}</p><p>وضعیت: {{labels[item.status] || item.status}} · محل: {{item.locationCode || 'ثبت نشده'}} · {{item.active ? 'فعال' : 'غیرفعال'}}</p></article>}
+    </section>
+  }
+</main>

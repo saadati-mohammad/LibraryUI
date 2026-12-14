@@ -1,5 +1,7 @@
 export interface BookModel {
   id?: number;
+  workId?: number | null;
+  workTitle?: string | null;
   isbn10: string | null;
   title: string | null;
   author: string | null;
@@ -35,6 +37,7 @@ export interface BookModel {
 
 // --- BEGIN ADDITION ---
 export interface BookFilterModel {
+  workId?: number | null;
   title?: string | null;
   author?: string | null;
   translator?: string | null;
