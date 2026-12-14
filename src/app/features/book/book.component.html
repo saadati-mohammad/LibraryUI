@@ -13,6 +13,7 @@
         </div>
         <!-- دکمه افزودن کتاب , بارگذاری با اکسل -->
         <div class="flex space-x-4 mt-4 md:mt-0">
+          <a routerLink="/works" class="flex items-center bg-indigo-800 text-white font-semibold py-2 px-4 rounded-lg">مدیریت آثار</a>
           <button (click)="openBookModal(FormOperationEnum.ADD)"
             class="flex items-center bg-yellow-400 hover:bg-yellow-500 text-gray-800 font-semibold py-2 px-4 rounded-lg shadow-md transition-all duration-200">
             <!-- آیکون افزودن -->
@@ -362,6 +363,27 @@
           }
         </section>
       }
+      <section class="rounded-md border border-gray-300 p-3 my-4" aria-labelledby="bookWorkLabel">
+        <h3 id="bookWorkLabel" class="font-semibold">اثر فکری (اختیاری)</h3>
+        <p class="text-sm">بدون انتخاب، برای کتاب جدید یک اثر مستقل ساخته می‌شود. در ویرایش، انتخاب «بدون اثر» پیوند را حذف می‌کند و ذخیرهٔ کتابِ بدون اثر نیز آن را بدون اثر نگه می‌دارد.</p>
+        @if (currentFormOperation !== FormOperationEnum.VIEW) {
+          <label for="workQuery">جست‌وجوی اثر</label>
+          <div class="flex gap-2 flex-wrap"><input id="workQuery" #workSearchInput [value]="workQuery" (input)="workQuery = workSearchInput.value" (keydown.enter)="$event.preventDefault(); searchWorks()" class="border rounded px-2 py-1" />
+          <button type="button" (click)="searchWorks()" [disabled]="workLoading">جست‌وجو</button></div>
+          @if(workLoading){<p role="status">در حال دریافت آثار…</p>}
+          @if(workError){<p role="alert">دریافت آثار انجام نشد. انتخاب قبلی محفوظ است.</p><button type="button" (click)="searchWorks(workPage)">تلاش دوباره</button>}
+          @if(!workLoading && !workError && !workResults.length){<p>اثری یافت نشد.</p>}
+        }
+        <label for="bookWorkSelect" class="block mt-2">اثر مرتبط</label>
+        <select id="bookWorkSelect" formControlName="workId" class="w-full border rounded px-2 py-2">
+          <option [ngValue]="null">بدون اثر</option>
+          @if((bookForm.get('workId')?.value ?? null) !== null && !selectedWorkInResults) {
+            <option [ngValue]="bookForm.get('workId')?.value">انتخاب فعلی: {{ bookForm.get('workId')?.value === originalWorkId ? (currentWorkTitle || 'شناسه ' + bookForm.get('workId')?.value) : 'شناسه ' + bookForm.get('workId')?.value }}</option>
+          }
+          @for(work of workResults; track work.id){<option [ngValue]="work.id">{{work.title}} · {{work.id}}</option>}
+        </select>
+        @if(currentFormOperation !== FormOperationEnum.VIEW && workTotalPages > 1){<div><button type="button" [disabled]="workLoading || workPage === 0" (click)="searchWorks(workPage - 1)">قبلی</button> · {{workPage + 1}} از {{workTotalPages}} · <button type="button" [disabled]="workLoading || workPage + 1 >= workTotalPages" (click)="searchWorks(workPage + 1)">بعدی</button></div>}
+      </section>
       <!-- فیلدهای اصلی -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>

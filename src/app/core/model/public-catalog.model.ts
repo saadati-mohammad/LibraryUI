@@ -1,4 +1,5 @@
 export interface PublicBook {
+  workId?: number | null; workTitle?: string | null;
   id: number;
   title: string;
   author: string;
@@ -29,6 +30,7 @@ export interface MemberLoan {
   returnDate: string | null; status: 'ON_LOAN' | 'OVERDUE' | 'RETURNED';
 }
 export interface MemberReservation {
+  workId?: number | null; workTitle?: string | null;
   id: number; bookId: number; title: string; author: string;
   reservationDate: string; expiryDate: string | null; status: string;
 }

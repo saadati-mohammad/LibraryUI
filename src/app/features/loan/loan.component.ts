@@ -180,6 +180,7 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
   setupTableColumns(): void {
     this.columns = [
       { columnDef: 'bookTitle', header: 'عنوان کتاب', cell: (el: BookLoanModel) => el.bookTitle, cellClass: () => 'emphasize' },
+      { columnDef: 'work', header: 'اثر', cell: (el: BookLoanModel) => el.workTitle ? `${el.workTitle}${el.workId != null ? ' · ' + el.workId : ''}` : (el.workId != null ? `شناسه ${el.workId}` : '---') },
       { columnDef: 'bookItem', header: 'نسخه', cell: (el: BookLoanModel) => el.bookItemBarcode || (el.bookItemId != null ? `شناسه ${el.bookItemId}` : 'سطح عنوان / قدیمی') },
       { columnDef: 'personName', header: 'نام عضو', cell: (el: BookLoanModel) => `${el.personFirstName} ${el.personLastName}` },
       { columnDef: 'loanDate', header: 'تاریخ امانت', cell: (el: BookLoanModel) => el.loanDate },

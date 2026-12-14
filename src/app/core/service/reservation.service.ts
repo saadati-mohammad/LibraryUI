@@ -16,7 +16,7 @@ interface ReservationApiResponse {
   expiryDate: string;
   status: string;
   person: { id: number; firstName: string | null; lastName: string | null };
-  book: { id: number; title: string | null };
+  book: { id: number; title: string | null; workId?: number | null; workTitle?: string | null };
 }
 
 function toReservationModel(response: ReservationApiResponse): ReservationModel {
@@ -27,6 +27,8 @@ function toReservationModel(response: ReservationApiResponse): ReservationModel 
     personLastName: response.person.lastName,
     bookId: response.book.id,
     bookTitle: response.book.title,
+    ...(response.book.workId !== undefined ? { workId: response.book.workId } : {}),
+    ...(response.book.workTitle !== undefined ? { workTitle: response.book.workTitle } : {}),
     reservationDate: response.reservationDate,
     expiryDate: response.expiryDate,
     status: response.status,

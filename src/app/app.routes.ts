@@ -66,6 +66,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/book/book.component').then(m => m.BookComponent),
   },
   {
+    path: 'works',
+    canActivate: [authGuard, staffGuard],
+    loadComponent: () => import('./features/works/works.component').then(m => m.WorksComponent),
+  },
+  {
     path: 'book/:id/items',
     canActivate: [authGuard, staffGuard],
     loadComponent: () => import('./features/book-items/book-items.component').then(m => m.BookItemsComponent),

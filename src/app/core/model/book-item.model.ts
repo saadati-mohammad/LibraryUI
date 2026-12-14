@@ -3,6 +3,8 @@ export type BookItemStatus = 'AVAILABLE' | 'ON_LOAN' | 'ON_HOLD_SHELF' | 'IN_REP
 export interface BookItem {
   id: number;
   bookId: number;
+  workId?: number | null;
+  workTitle?: string | null;
   bookTitle: string;
   barcode: string;
   status: BookItemStatus;

@@ -19,6 +19,8 @@ export interface ReservationModel {
   personLastName: string | null;
   bookId: number;
   bookTitle: string | null;
+  workId?: number | null;
+  workTitle?: string | null;
   /** ISO `yyyy-MM-dd` (server `LocalDate`). */
   reservationDate: string;
   /** ISO `yyyy-MM-dd` (server `LocalDate`). */
