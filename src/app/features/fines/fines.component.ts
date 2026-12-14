@@ -1,0 +1,71 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { Subscription } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { PaginatedResponse } from '../../core/model/paginated-response.model';
+import { apiErrorMessage } from '../../core/util/api-error.util';
+import { ConfirmationService } from '../../shared/service/confirmation.service';
+
+interface Fine { id: number; personId: number; personName: string; loanId: number | null; amount: number; paidAmount: number; outstandingAmount: number; currency: string; reason: string; status: string; createdAt: string; }
+interface Payment { id: number; amount: number; currency: string; method: string; referenceCode: string | null; createdAt: string; }
+interface LedgerEntry { id: number; entryType: string; amount: number; balanceAfter: number | null; note: string | null; createdAt: string; }
+
+@Component({ selector: 'app-fines', imports: [FormsModule], changeDetection: ChangeDetectionStrategy.Eager, templateUrl: './fines.component.html', styles: [`
+.page{max-width:1100px;margin:auto;padding:1.5rem 1rem 4rem}.panel{background:var(--app-light-bg-secondary);color:var(--app-light-text-primary);border:1px solid var(--app-light-border-color);border-radius:12px;padding:1rem;margin-block:1rem}.row{display:flex;flex-wrap:wrap;align-items:end;gap:.75rem}.record{border-block-start:1px solid var(--app-light-border-color);padding-block:1rem}label{display:grid;gap:.3rem}input,select{min-height:44px;padding:.5rem;border:1px solid #888;border-radius:6px;color:inherit;background:inherit}button{min-height:44px;padding:.5rem 1rem;border:0;border-radius:6px;background:#155e4b;color:white;cursor:pointer}button:disabled{opacity:.55}.error{border:2px solid #b91c1c;padding:.6rem}
+`] })
+export class FinesComponent implements OnInit {
+  private readonly http = inject(HttpClient); private readonly destroy = inject(DestroyRef); private readonly confirm = inject(ConfirmationService);
+  private paymentsRequest?: Subscription; private ledgerRequest?: Subscription;
+  private readonly url = `${environment.apiUrl}/fines`;
+  fines: Fine[] = []; page = 0; pages = 0; status = ''; loading = false; saving = false; error = ''; message = '';
+  personId: number | null = null; loanId: number | null = null; amount: number | null = null; reason = ''; note = '';
+  selected: Fine | null = null; paymentAmount: number | null = null; method = 'CASH'; reference = ''; waiverReason = '';
+  payments: Payment[] = []; ledger: LedgerEntry[] = []; paymentsLoading = false; ledgerLoading = false; paymentsError = ''; ledgerError = '';
+  ngOnInit(): void { this.load(); }
+  load(page = 0): void {
+    if (this.loading) return; this.loading = true; this.error = '';
+    let params = new HttpParams().set('page', page).set('size', 20);
+    if (this.status) params = params.set('status', this.status);
+    this.http.get<PaginatedResponse<Fine>>(this.url, { params }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: result => { this.fines = result.content; this.page = result.number; this.pages = result.totalPages; this.loading = false; },
+      error: error => { this.loading = false; this.error = apiErrorMessage(error, 'فهرست جریمه‌ها دریافت نشد.'); },
+    });
+  }
+  create(): void {
+    if (this.saving || !this.personId || this.amount === null || !Number.isInteger(this.amount) || this.amount < 0) { this.error = 'شناسهٔ عضو و مبلغ صحیح غیرمنفی را وارد کنید.'; return; }
+    this.saving = true; this.error = ''; this.message = '';
+    this.http.post<Fine>(this.url, { personId: this.personId, loanId: this.loanId || null, amount: this.amount, reason: this.reason.trim() || null, note: this.note.trim() || null }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: () => { this.saving = false; this.message = 'جریمه ثبت شد.'; this.personId = null; this.loanId = null; this.amount = null; this.reason = ''; this.note = ''; this.load(0); },
+      error: error => { this.saving = false; this.error = apiErrorMessage(error); },
+    });
+  }
+  select(fine: Fine): void { if (this.saving || this.loading) return; this.paymentsRequest?.unsubscribe(); this.ledgerRequest?.unsubscribe(); this.paymentsLoading = false; this.ledgerLoading = false; this.selected = fine; this.paymentAmount = fine.outstandingAmount; this.method = 'CASH'; this.reference = ''; this.waiverReason = ''; this.loadPayments(); this.loadLedger(); }
+  loadPayments(): void {
+    const fine = this.selected; if (!fine || this.paymentsLoading) return; this.paymentsLoading = true; this.paymentsError = ''; this.payments = [];
+    this.paymentsRequest = this.http.get<Payment[]>(`${this.url}/${fine.id}/payments`).pipe(takeUntilDestroyed(this.destroy)).subscribe({ next: values => { if (this.selected?.id === fine.id) this.payments = values; this.paymentsLoading = false; }, error: error => { this.paymentsLoading = false; this.paymentsError = apiErrorMessage(error); } });
+  }
+  loadLedger(): void {
+    const fine = this.selected; if (!fine || this.ledgerLoading) return; this.ledgerLoading = true; this.ledgerError = ''; this.ledger = [];
+    this.ledgerRequest = this.http.get<LedgerEntry[]>(`${this.url}/${fine.id}/ledger`).pipe(takeUntilDestroyed(this.destroy)).subscribe({ next: values => { if (this.selected?.id === fine.id) this.ledger = values; this.ledgerLoading = false; }, error: error => { this.ledgerLoading = false; this.ledgerError = apiErrorMessage(error); } });
+  }
+  async pay(): Promise<void> {
+    const fine = this.selected; const amount = this.paymentAmount;
+    if (!fine || this.saving || amount === null || !Number.isInteger(amount) || amount <= 0 || amount > fine.outstandingAmount) { this.error = 'مبلغ پرداخت باید صحیح، مثبت و حداکثر برابر مانده باشد.'; return; }
+    this.saving = true;
+    const ok = await this.confirm.confirm({ title: 'ثبت پرداخت', message: `پرداخت ${amount} ${fine.currency} برای جریمهٔ ${fine.id} ثبت شود؟`, confirmLabel: 'ثبت پرداخت' });
+    if (!ok || this.destroy.destroyed) { this.saving = false; return; }
+    this.error = ''; this.message = '';
+    this.http.post<Fine>(`${this.url}/${fine.id}/pay`, { amount, method: this.method, referenceCode: this.reference.trim() || null }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: updated => { this.saving = false; this.message = 'پرداخت ثبت شد.'; this.select(updated); this.load(this.page); },
+      error: error => { this.saving = false; this.error = `${apiErrorMessage(error)} پیش از تلاش مجدد پرداخت‌ها و مانده را بازخوانی کنید.`; this.selected = null; this.load(this.page); },
+    });
+  }
+  async waive(): Promise<void> {
+    const fine = this.selected; if (!fine || this.saving || !this.waiverReason.trim()) { this.error = 'دلیل بخشودگی را وارد کنید.'; return; }
+    this.saving = true; const ok = await this.confirm.confirm({ title: 'بخشودگی جریمه', message: `ماندهٔ جریمهٔ ${fine.id} بخشوده شود؟`, confirmLabel: 'بخشودگی' });
+    if (!ok || this.destroy.destroyed) { this.saving = false; return; }
+    this.http.post<Fine>(`${this.url}/${fine.id}/waive`, { reason: this.waiverReason.trim() }).pipe(takeUntilDestroyed(this.destroy)).subscribe({ next: updated => { this.saving = false; this.message = 'بخشودگی ثبت شد.'; this.select(updated); this.load(this.page); }, error: error => { this.saving = false; this.error = apiErrorMessage(error); this.selected = null; this.load(this.page); } });
+  }
+}

@@ -41,6 +41,13 @@ export const routes: Routes = [
     path: 'reset-password',
     loadComponent: () => import('./features/password-recovery/reset-password.component').then(m => m.ResetPasswordComponent),
   },
+  { path: 'verify-email', data: { invitation: false }, loadComponent: () => import('./features/identity/identity-action.component').then(m => m.IdentityActionComponent) },
+  { path: 'accept-invitation', data: { invitation: true }, loadComponent: () => import('./features/identity/identity-action.component').then(m => m.IdentityActionComponent) },
+  { path: 'notifications', canActivate: [authGuard], loadComponent: () => import('./features/notifications/notifications.component').then(m => m.NotificationsComponent) },
+  { path: 'fines', canActivate: [staffGuard], loadComponent: () => import('./features/fines/fines.component').then(m => m.FinesComponent) },
+  { path: 'reports', canActivate: [staffGuard], loadComponent: () => import('./features/reports/reports.component').then(m => m.ReportsComponent) },
+  { path: 'search', canActivate: [staffGuard], loadComponent: () => import('./features/search/search.component').then(m => m.SearchComponent) },
+  { path: 'inventory', canActivate: [adminGuard], loadComponent: () => import('./features/inventory/inventory.component').then(m => m.InventoryComponent) },
   {
     path: 'phone-scan',
     loadComponent: () => import('./features/phone-scanner/phone-scanner.component').then(m => m.PhoneScannerComponent),

@@ -14,6 +14,8 @@ export interface BookLoanModel {
   workId?: number | null;
   workTitle?: string | null;
   bookTitle: string;
+  renewalCount?: number | null;
+  lastRenewedAt?: string | null;
   /** Legacy title-level loans may omit these fields or return null. */
   bookItemId?: number | null;
   bookItemBarcode?: string | null;

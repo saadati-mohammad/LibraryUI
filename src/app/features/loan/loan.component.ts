@@ -26,6 +26,7 @@ import { BookLoanService } from '../../core/service/book-loan.service';
 import { BookService } from '../../core/service/book.service';
 import { PersonService } from '../../core/service/person.service';
 import { InputDeviceService } from '../../core/service/input-device.service';
+import { apiErrorMessage } from '../../core/util/api-error.util';
 import { isValidIsbn, normalizeIsbn } from '../../core/util/isbn.util';
 import { ListComponent, TableColumn } from '../../shared/component/list/list.component';
 import { ModalComponent } from '../../shared/component/modal/modal.component';
@@ -405,6 +406,18 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
         this.notify(this.describeError(err, 'خطا در ثبت امانت. ممکن است کتاب در دسترس نباشد.'));
         this.isSubmitting = false;
       },
+    });
+  }
+
+  renewingLoanId: number | null = null;
+  async renewBook(loan: BookLoanModel): Promise<void> {
+    if (this.renewingLoanId !== null) return;
+    this.renewingLoanId = loan.id;
+    const confirmed = await this.confirmation.confirm({ title: 'تمدید امانت', message: `امانت «${loan.bookTitle}» تمدید شود؟ سررسید و امکان تمدید را سامانه بررسی می‌کند.`, confirmLabel: 'تمدید' });
+    if (!confirmed || this.destroyRef.destroyed) { this.renewingLoanId = null; return; }
+    this.loanService.renewLoan(loan.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: updated => { this.renewingLoanId = null; this.notify(`امانت تمدید شد؛ سررسید: ${updated.dueDate}`); this.loadLoans(); },
+      error: error => { this.renewingLoanId = null; this.notify(apiErrorMessage(error, 'تمدید امانت انجام نشد.')); this.loadLoans(); },
     });
   }
 

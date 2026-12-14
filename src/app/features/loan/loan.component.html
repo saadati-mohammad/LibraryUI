@@ -113,6 +113,7 @@
 <!-- قالب ستون عملیات -->
 <ng-template #loanActionsTemplate let-loanRow>
   @if (loanRow.status === 'ON_LOAN' || loanRow.status === 'OVERDUE') {
+    <button type="button" class="text-indigo-700 mx-1" [disabled]="renewingLoanId !== null" (click)="renewBook(loanRow)" [attr.aria-label]="'تمدید امانت ' + loanRow.bookTitle" matTooltip="تمدید امانت"><mat-icon aria-hidden="true">autorenew</mat-icon></button>
     <button
       class="text-green-700 hover:text-green-900 transition-colors duration-200 mx-1"
       [matTooltip]="'ثبت بازگشت کتاب ' + loanRow.bookTitle" (click)="returnBook(loanRow)"
