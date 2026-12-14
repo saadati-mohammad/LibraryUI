@@ -21,7 +21,12 @@ function walk(suite, parent = '') {
         const contexts = [...output.matchAll(/TYPOGRAPHY_CONTEXT:(\/[a-z-]*|\/),(light|dark)/g)].map(match => `${match[1]} (${match[2]})`);
         const contract = [...output.matchAll(/COPY_CONTRACT:([a-z-]+),([0-9]+)/g)].map(match => `${match[1]}=${match[2]}`);
         const loanStages = [...output.matchAll(/LOAN_STAGE:([a-z0-9-]+)/g)].map(match => match[1]);
-        const details = `${contexts.length ? `; last typography route: ${contexts.at(-1)}` : ''}${axeIds.length ? `; axe rules: ${axeIds.join(', ')}` : ''}${contrast.length ? `; contrast (tag, foreground, background, ratio): ${contrast.slice(0, 10).join(' | ')}` : ''}${contract.length ? `; contract stages: ${contract.join(', ')}` : ''}${loanStages.length ? `; last loan stage: ${loanStages.at(-1)}` : ''}`;
+        // Only surface the failing source line, never the error text or browser data.
+        const locations = (test.results ?? []).flatMap(result => result.errors ?? []).map(error => {
+          const match = String(error.stack ?? error.message ?? '').match(/(?:^|\/)e2e\/[a-z0-9.-]+\.spec\.ts:(\d+):(\d+)/i);
+          return match ? `${match[1]}:${match[2]}` : null;
+        }).filter(Boolean);
+        const details = `${locations.length ? `; source line: ${locations[0]}` : ''}${contexts.length ? `; last typography route: ${contexts.at(-1)}` : ''}${axeIds.length ? `; axe rules: ${axeIds.join(', ')}` : ''}${contrast.length ? `; contrast (tag, foreground, background, ratio): ${contrast.slice(0, 10).join(' | ')}` : ''}${contract.length ? `; contract stages: ${contract.join(', ')}` : ''}${loanStages.length ? `; last loan stage: ${loanStages.at(-1)}` : ''}`;
         console.log(`::error title=Playwright failure::${escape(`${spec.file ?? suite.file ?? ''}: ${prefix} › ${spec.title} [${test.projectName ?? ''}]${details}`)}`);
       }
     }
