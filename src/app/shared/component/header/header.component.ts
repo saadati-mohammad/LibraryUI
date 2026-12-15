@@ -72,6 +72,9 @@ export class HeaderComponent {
   get navLinks(): NavLink[] {
     return this.auth.role()?.toUpperCase() === 'ADMIN'
       ? [...this.staffNavLinks,
+        { path: '/membership-plans', label: 'طرح‌های عضویت', icon: 'badge' },
+        { path: '/settings', label: 'تنظیمات', icon: 'settings' },
+        { path: '/audit', label: 'ممیزی', icon: 'history' },
         { path: '/inventory', label: 'انبارگردانی', icon: 'inventory_2' },
         { path: '/staff-accounts', label: 'حساب‌های کارکنان', icon: 'manage_accounts' },
         { path: '/input-devices', label: 'دستگاه‌های ورودی', icon: 'devices' }]

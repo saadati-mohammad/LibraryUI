@@ -1,5 +1,7 @@
 # Verification and release gates
 
+> **Current working change:** Added membership-plan create/edit, existing setting edit, audit listing and member summary screens against backend `30c516e`. No new local verification has been performed. The successful [PR #7 CI](https://github.com/saadati-mohammad/LibraryUI/actions/runs/49385545815) and [master CI](https://github.com/saadati-mohammad/LibraryUI/actions/runs/49385568446) apply to merge `7b30dc3706c2eb3a256325e334ae1f41c3688339`, not this change.
+
 > **Current branch update:** Initial renewal, fines/payments/ledger, reports, staff search, notifications, inventory and identity-token pages were added against backend `30c516e10bf6d2bcfdfc3360330bf11a1a5bb8e7`. No tests, build, lint, typecheck or application run was performed for this change at the user’s request. See the README and checklist for scope, security caveats and remaining work. The dated verification claims below concern earlier snapshots only.
 
 

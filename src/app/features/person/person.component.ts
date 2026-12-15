@@ -2,6 +2,7 @@ import { Component, DestroyRef, inject, Input, OnDestroy, OnInit, PLATFORM_ID, C
 import { TableColumn, ListComponent } from '../../shared/component/list/list.component';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { ReactiveFormsModule, FormGroup } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -43,7 +44,7 @@ export enum FormOperation {
     MatInputModule, MatIconModule, MatButtonModule, MatTooltipModule,
     MatMenuModule, MatProgressSpinnerModule, MatExpansionModule, MatCheckboxModule,
     MatSlideToggleModule, MatCardModule, MatSnackBarModule, ListComponent, ModalComponent,
-    DateInputComponent, FilePickerComponent,
+    DateInputComponent, FilePickerComponent, RouterLink,
   ],
   templateUrl: './person.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
