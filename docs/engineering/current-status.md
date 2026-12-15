@@ -1,13 +1,10 @@
 # Verification and release gates
 
-> **Current working change:** Added membership-plan create/edit, existing setting edit, audit listing and member summary screens against backend `30c516e`. No new local verification has been performed. The successful [PR #7 CI](https://github.com/saadati-mohammad/LibraryUI/actions/runs/49385545815) and [master CI](https://github.com/saadati-mohammad/LibraryUI/actions/runs/49385568446) apply to merge `7b30dc3706c2eb3a256325e334ae1f41c3688339`, not this change.
+> **Current audit baseline:** Frontend merge `ad28d114f93142b32a92c5904bfbfb97f2c6fbbd`, backend source `30c516e10bf6d2bcfdfc3360330bf11a1a5bb8e7`; frontend CI pins backend `acf4ca5574178cbe87d3adfaacad7fb2b662b199`. Deployed Render version is unverified. [Cross-repository contract audit](cross-repo-contract-audit.md) records scope and limitations; [the checklist](../CHECKLIST.md) is the authoritative open-work list.
 
-> **Current branch update:** Initial renewal, fines/payments/ledger, reports, staff search, notifications, inventory and identity-token pages were added against backend `30c516e10bf6d2bcfdfc3360330bf11a1a5bb8e7`. No tests, build, lint, typecheck or application run was performed for this change at the user’s request. See the README and checklist for scope, security caveats and remaining work. The dated verification claims below concern earlier snapshots only.
+> **Release blocker:** [merge CI run 49480475349](https://github.com/saadati-mohammad/LibraryUI/actions/runs/49480475349) failed unit tests and focused browser regressions; production build and full browser suite were skipped. The complete unit error log was unavailable (EOF), so its root cause is unknown. [Earlier PR #7 CI](https://github.com/saadati-mohammad/LibraryUI/actions/runs/49385568446) passed on a different revision and does not clear this blocker. No tests, build, lint, typecheck, app execution or mutation were performed during the present documentation audit.
 
-
-> **Unfinished work:** the single checklist for all remaining frontend work (Persian, 2026-12-09) is [`../CHECKLIST.md`](../CHECKLIST.md). Older checklists were merged into it and removed.
-
-> **Latest status:** Backend [PR #3](https://github.com/saadati-mohammad/libraryBk/pull/3) was merged at `a4809d2e3e2bf842f12841f0d1f66eaece98b2cb`; its [backend CI](https://github.com/saadati-mohammad/libraryBk/actions/runs/48247287254) passed. Render deployment, MySQL/SMTP and frontend integration against that deployed backend remain unverified. The notes below describe earlier snapshots; in particular claims that the patches remain unapplied refer to that historical point in time. The latest full frontend browser run [48098500715](https://github.com/saadati-mohammad/LibraryUI/actions/runs/48098500715) failed typography/contrast tests in both desktop and mobile; focused tests and build passed, not the full suite.
+## Historical notes (not current status)
 
 This is a scoped engineering update against frontend base `ba0ff0d621287f515e1eff269077244ad0fad00c` and backend `985c52e69ec6c90827fe230e6defa5ced5d22c91`, not a production certification. Historical assessments in this directory describe earlier snapshots and should not be treated as the current inventory.
 
