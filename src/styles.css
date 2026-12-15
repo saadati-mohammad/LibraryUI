@@ -483,3 +483,14 @@ span {
 small {
   font-size: max(0.875rem, 0.875em);
 }
+
+/* Print only the selected Angular-rendered receipt; never inject server HTML. */
+@media print {
+  body.printing-receipt * { visibility: hidden !important; }
+  body.printing-receipt app-print-receipt.print-active,
+  body.printing-receipt app-print-receipt.print-active *,
+  body.printing-receipt app-print-labels.print-active,
+  body.printing-receipt app-print-labels.print-active * { visibility: visible !important; }
+  body.printing-receipt app-print-receipt.print-active,
+  body.printing-receipt app-print-labels.print-active { position: absolute; inset: 0; width: 100%; background: white; }
+}

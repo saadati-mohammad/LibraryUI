@@ -11,7 +11,7 @@ import { MemberAccountService } from '../../core/service/member-account.service'
 import { MemberLoan, MemberProfile, MemberReservation } from '../../core/model/public-catalog.model';
 
 @Component({selector:'app-member-account',imports:[FormsModule,RouterLink],template:`
-  <header class="account-header"><a routerLink="/" class="brand"><span>ک</span>کتابخانه</a><nav aria-label="ناوبری حساب"><a routerLink="/notifications">اعلان‌ها</a><a routerLink="/catalog">فهرست کتاب‌ها</a><button type="button" (click)="logout()">خروج</button></nav></header>
+  <header class="account-header"><a routerLink="/" class="brand"><span>ک</span>کتابخانه</a><nav aria-label="ناوبری حساب"><a routerLink="/messages">پیام‌ها</a><a routerLink="/notifications">اعلان‌ها</a><a routerLink="/catalog">فهرست کتاب‌ها</a><button type="button" (click)="logout()">خروج</button></nav></header>
   <main class="account-page"><p class="eyebrow">حساب عضو</p><h1>سلام، {{profile()?.firstName||'عضو کتابخانه'}}</h1><p class="lead">وضعیت امانت‌ها و رزروهای کتابخانه را از اینجا پیگیری کنید.</p>
     @if(message()){<p class="notice" role="status">{{message()}}</p>}@if(error()){<p class="error" role="alert">{{error()}}</p>}
     <section class="panel profile" aria-labelledby="profile-title"><div><h2 id="profile-title">اطلاعات عضویت</h2>@if(profile()){<p>{{profile()!.firstName}} {{profile()!.lastName}} · {{profile()!.email}}</p><p class="muted">وضعیت: {{profile()!.active?'فعال':'غیرفعال'}} · عضویت {{profile()!.membershipType||'استاندارد'}}</p>}</div><form (ngSubmit)="savePhone()"><label for="phone">شمارهٔ همراه</label><div><input id="phone" name="phone" [(ngModel)]="phoneDraft" type="tel" autocomplete="tel" maxlength="30" dir="ltr"><button [disabled]="saving()">ذخیره</button></div></form></section>

@@ -6,13 +6,15 @@
 .row{display:flex;gap:.75rem;align-items:end;flex-wrap:wrap}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:.75rem}
 label{display:grid;gap:.3rem;font-weight:600}
-input,textarea{width:100%;min-height:44px;border:1px solid var(--app-light-border-color);border-radius:6px;padding:.55rem;background:var(--app-light-bg-secondary);color:var(--app-light-text-primary);font:inherit}
+input,textarea,select{width:100%;min-height:44px;border:1px solid var(--app-light-border-color);border-radius:6px;padding:.55rem;background:var(--app-light-bg-secondary);color:var(--app-light-text-primary);font:inherit}
 input[type=checkbox]{width:20px;min-height:20px;accent-color:#155e4b}
 .checkbox{display:flex;align-items:center;gap:.5rem}
 button{min-height:44px;padding:.5rem 1rem;background:#155e4b;color:#fff;border:0;border-radius:6px;font:inherit;cursor:pointer}
 button.secondary{background:transparent;color:var(--app-light-text-primary);border:1px solid var(--app-light-border-color)}
 button:disabled{opacity:.55;cursor:not-allowed}
-button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #c28a08;outline-offset:2px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #c28a08;outline-offset:2px}
 .record{border-block-start:1px solid var(--app-light-border-color);padding-block:1rem;overflow-wrap:anywhere}
 .record h3{margin-block:.2rem}.error{border:1px solid #b91c1c;border-radius:6px;padding:.75rem}.notice{border:1px solid #15803d;border-radius:6px;padding:.75rem}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;direction:ltr;text-align:start}
+
+.message-text { white-space: pre-wrap; overflow-wrap: anywhere; }
