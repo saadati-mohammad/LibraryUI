@@ -21,6 +21,7 @@ export class FinesComponent implements OnInit {
   private readonly url = `${environment.apiUrl}/fines`;
   fines: Fine[] = []; page = 0; pages = 0; status = ''; loading = false; saving = false; error = ''; listError = ''; message = '';
   private readonly maxAmount = 2147483647;
+  uncertainCreate = false; uncertainFineId: number | null = null;
   personId: number | null = null; loanId: number | null = null; amount: number | null = null; reason = ''; note = '';
   selected: Fine | null = null; paymentAmount: number | null = null; method = 'CASH'; reference = ''; waiverReason = '';
   payments: Payment[] = []; ledger: LedgerEntry[] = []; paymentsLoading = false; ledgerLoading = false; paymentsError = ''; ledgerError = '';
@@ -35,12 +36,12 @@ export class FinesComponent implements OnInit {
     });
   }
   create(): void {
-    if (this.saving) return;
+    if (this.saving || this.uncertainCreate) return;
     if (!this.validId(this.personId) || (this.loanId !== null && !this.validId(this.loanId)) || this.amount === null || !Number.isInteger(this.amount) || this.amount < 0 || this.amount > this.maxAmount || this.reason.length > 255 || this.note.length > 1000) { this.error = 'شناسه‌های مثبت، مبلغ صحیح غیرمنفی در محدودهٔ مجاز و متن‌های کوتاه وارد کنید.'; return; }
     this.saving = true; this.error = ''; this.message = '';
     this.http.post<Fine>(this.url, { personId: this.personId, loanId: this.loanId, amount: this.amount, reason: this.reason.trim() || null, note: this.note.trim() || null }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: () => { this.saving = false; this.message = 'جریمه ثبت شد.'; this.personId = null; this.loanId = null; this.amount = null; this.reason = ''; this.note = ''; this.load(0); },
-      error: error => { this.saving = false; this.error = `${apiErrorMessage(error)} پیش از تکرار، جریمه‌های عضو را بررسی کنید.`; },
+      error: error => { this.saving = false; this.uncertainCreate = true; this.error = `${apiErrorMessage(error)} پیش از تکرار، جریمه‌های عضو را بررسی کنید.`; },
     });
   }
   select(fine: Fine): void { if (this.saving || this.loading) return; this.paymentsRequest?.unsubscribe(); this.ledgerRequest?.unsubscribe(); this.paymentsLoading = false; this.ledgerLoading = false; this.selected = fine; this.paymentAmount = fine.outstandingAmount; this.method = 'CASH'; this.reference = ''; this.waiverReason = ''; this.loadPayments(); this.loadLedger(); }
@@ -55,20 +56,20 @@ export class FinesComponent implements OnInit {
   private validId(value: number | null): boolean { return value !== null && Number.isSafeInteger(value) && value > 0; }
   async pay(): Promise<void> {
     const fine = this.selected; const amount = this.paymentAmount;
-    if (!fine || this.saving || amount === null || !Number.isInteger(amount) || amount <= 0 || amount > this.maxAmount || amount > fine.outstandingAmount || this.reference.length > 100) { this.error = 'مبلغ پرداخت باید صحیح، مثبت و حداکثر برابر مانده باشد.'; return; }
+    if (!fine || this.saving || this.uncertainFineId === fine.id || amount === null || !Number.isInteger(amount) || amount <= 0 || amount > this.maxAmount || amount > fine.outstandingAmount || this.reference.length > 100) { this.error = 'مبلغ پرداخت باید صحیح، مثبت و حداکثر برابر مانده باشد.'; return; }
     this.saving = true;
     const ok = await this.confirm.confirm({ title: 'ثبت پرداخت', message: `پرداخت ${amount} ${fine.currency} برای جریمهٔ ${fine.id} ثبت شود؟`, confirmLabel: 'ثبت پرداخت' });
     if (!ok || this.destroy.destroyed) { this.saving = false; return; }
     this.error = ''; this.message = '';
     this.http.post<Fine>(`${this.url}/${fine.id}/pay`, { amount, method: this.method, referenceCode: this.reference.trim() || null }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: updated => { this.saving = false; this.message = 'پرداخت ثبت شد.'; this.select(updated); this.load(this.page); },
-      error: error => { this.saving = false; this.error = `${apiErrorMessage(error)} پیش از تلاش مجدد پرداخت‌ها و مانده را بازخوانی کنید.`; this.selected = null; this.load(this.page); },
+      error: error => { this.saving = false; this.uncertainFineId = fine.id; this.error = `${apiErrorMessage(error)} پیش از تلاش مجدد پرداخت‌ها و مانده را بازخوانی کنید.`; this.selected = null; this.load(this.page); },
     });
   }
   async waive(): Promise<void> {
-    const fine = this.selected; if (!fine || this.saving || !this.waiverReason.trim() || this.waiverReason.length > 500) { this.error = 'دلیل بخشودگی را وارد کنید.'; return; }
+    const fine = this.selected; if (!fine || this.saving || this.uncertainFineId === fine.id || !this.waiverReason.trim() || this.waiverReason.length > 500) { this.error = 'دلیل بخشودگی را وارد کنید.'; return; }
     this.saving = true; const ok = await this.confirm.confirm({ title: 'بخشودگی جریمه', message: `ماندهٔ جریمهٔ ${fine.id} بخشوده شود؟`, confirmLabel: 'بخشودگی' });
     if (!ok || this.destroy.destroyed) { this.saving = false; return; }
-    this.http.post<Fine>(`${this.url}/${fine.id}/waive`, { reason: this.waiverReason.trim() }).pipe(takeUntilDestroyed(this.destroy)).subscribe({ next: updated => { this.saving = false; this.message = 'بخشودگی ثبت شد.'; this.select(updated); this.load(this.page); }, error: error => { this.saving = false; this.error = `${apiErrorMessage(error)} نتیجهٔ بخشودگی را پیش از تلاش دوباره از سرور بررسی کنید.`; this.selected = null; this.load(this.page); } });
+    this.http.post<Fine>(`${this.url}/${fine.id}/waive`, { reason: this.waiverReason.trim() }).pipe(takeUntilDestroyed(this.destroy)).subscribe({ next: updated => { this.saving = false; this.message = 'بخشودگی ثبت شد.'; this.select(updated); this.load(this.page); }, error: error => { this.saving = false; this.uncertainFineId = fine.id; this.error = `${apiErrorMessage(error)} نتیجهٔ بخشودگی را پیش از تلاش دوباره از سرور بررسی کنید.`; this.selected = null; this.load(this.page); } });
   }
 }

@@ -1,78 +1,49 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
-import { Injectable, inject, PLATFORM_ID } from '@angular/core';
+import { DestroyRef, Injectable, PLATFORM_ID, inject } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
 
 export type Theme = 'light' | 'dark';
-
+export type ThemeChoice = Theme | 'system';
 const STORAGE_KEY = 'library-theme';
 
-/**
- * Light/dark theme state.
- *
- * The previous implementation exposed `toggleTheme()` that unconditionally threw
- * "Method not implemented", so any caller would have crashed. This holds the active
- * theme, persists it, and reflects it on <html data-theme>. All DOM/storage access is
- * guarded by isPlatformBrowser so it is safe during SSR/prerender.
- */
-@Injectable({
-  providedIn: 'root'
-})
+@Injectable({ providedIn: 'root' })
 export class ThemeService {
   private readonly document = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
-
-  private readonly themeSubject = new BehaviorSubject<Theme>(this.readInitialTheme());
-  public readonly currentTheme$: Observable<Theme> = this.themeSubject.asObservable();
+  private readonly destroy = inject(DestroyRef);
+  private readonly choiceSubject = new BehaviorSubject<ThemeChoice>(this.readChoice());
+  private readonly themeSubject = new BehaviorSubject<Theme>(this.resolve(this.choiceSubject.value));
+  readonly currentTheme$: Observable<Theme> = this.themeSubject.asObservable();
+  readonly choice$: Observable<ThemeChoice> = this.choiceSubject.asObservable();
 
   constructor() {
     this.applyTheme(this.themeSubject.value);
+    if (isPlatformBrowser(this.platformId) && typeof window.matchMedia === 'function') {
+      const media = window.matchMedia('(prefers-color-scheme: dark)');
+      const onChange = (): void => { if (this.choiceSubject.value === 'system') this.refresh(); };
+      media.addEventListener('change', onChange);
+      this.destroy.onDestroy(() => media.removeEventListener('change', onChange));
+    }
   }
-
-  /** The active theme. */
-  get currentTheme(): Theme {
-    return this.themeSubject.value;
-  }
-
-  /** Switch between light and dark. */
-  toggleTheme(): void {
-    this.setTheme(this.currentTheme === 'dark' ? 'light' : 'dark');
-  }
-
-  /** Set an explicit theme and persist the choice. */
-  setTheme(theme: Theme): void {
-    this.themeSubject.next(theme);
-    this.applyTheme(theme);
+  get currentTheme(): Theme { return this.themeSubject.value; }
+  get choice(): ThemeChoice { return this.choiceSubject.value; }
+  toggleTheme(): void { this.setTheme(this.currentTheme === 'dark' ? 'light' : 'dark'); }
+  setTheme(theme: ThemeChoice): void {
+    this.choiceSubject.next(theme); this.refresh();
     if (isPlatformBrowser(this.platformId)) {
-      try {
-        localStorage.setItem(STORAGE_KEY, theme);
-      } catch {
-        // Storage can be unavailable (private mode); theming still works in-memory.
-      }
+      try { localStorage.setItem(STORAGE_KEY, theme); } catch { /* Continue in memory when storage is unavailable. */ }
     }
   }
-
-  private readInitialTheme(): Theme {
+  private readChoice(): ThemeChoice {
     if (isPlatformBrowser(this.platformId)) {
-      try {
-        const stored = localStorage.getItem(STORAGE_KEY);
-        if (stored === 'light' || stored === 'dark') {
-          return stored;
-        }
-      } catch {
-        // Ignore storage access errors and fall through to the default.
-      }
-      // Fall back to the OS preference.
-      if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
-        return 'dark';
-      }
+      try { const value = localStorage.getItem(STORAGE_KEY); if (value === 'light' || value === 'dark' || value === 'system') return value; } catch { /* use system */ }
     }
-    return 'light';
+    return 'system';
   }
-
-  private applyTheme(theme: Theme): void {
-    const root = this.document?.documentElement;
-    if (root) {
-      root.setAttribute('data-theme', theme);
-    }
+  private resolve(choice: ThemeChoice): Theme {
+    if (choice !== 'system') return choice;
+    return isPlatformBrowser(this.platformId) && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }
+  private refresh(): void { const theme = this.resolve(this.choiceSubject.value); this.themeSubject.next(theme); this.applyTheme(theme); }
+  private applyTheme(theme: Theme): void { this.document.documentElement?.setAttribute('data-theme', theme); }
 }
