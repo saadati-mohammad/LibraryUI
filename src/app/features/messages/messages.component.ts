@@ -123,7 +123,7 @@ export class MessagesComponent implements OnInit {
   download(file: Attachment): void {
     if (this.busy) return; this.busy = true; this.attachmentError = '';
     this.http.get(`${this.fileBase}/download/${file.id}`, { responseType: 'blob' }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
-      next: blob => { this.busy = false; const url = URL.createObjectURL(new Blob([blob], { type: 'application/octet-stream' })); const link = document.createElement('a'); link.href = url; link.download = (file.originalFileName || 'attachment').replace(/[\\/\u0000-\u001f]/g, '_'); link.click(); setTimeout(() => URL.revokeObjectURL(url), 60000); },
+      next: blob => { this.busy = false; const url = URL.createObjectURL(new Blob([blob], { type: 'application/octet-stream' })); const link = document.createElement('a'); link.href = url; link.download = Array.from(file.originalFileName || 'attachment', char => char === '/' || char === '\\' || char.charCodeAt(0) < 32 ? '_' : char).join(''); link.click(); setTimeout(() => URL.revokeObjectURL(url), 60000); },
       error: error => { this.busy = false; this.attachmentError = apiErrorMessage(error, 'دریافت فایل ممکن نشد.'); },
     });
   }
