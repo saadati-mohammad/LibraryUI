@@ -19,9 +19,18 @@ export function isValidIsbn(input: string): boolean {
 /** ISBN-10 can only be derived from a 978 ISBN-13, never from a 979 prefix. */
 export function isbn13To10(input: string): string | null {
   const isbn = normalizeIsbn(input);
-  if (!isValidIsbn(isbn) || !isbn.startsWith('978')) return null;
+  if (isbn.length !== 13 || !isValidIsbn(isbn) || !isbn.startsWith('978')) return null;
   const body = isbn.slice(3, 12);
   const sum = [...body].reduce((total, char, index) => total + Number(char) * (10 - index), 0);
   const remainder = (11 - sum % 11) % 11;
   return body + (remainder === 10 ? 'X' : String(remainder));
+}
+
+/** Convert a valid ISBN-10 to its 978 ISBN-13 equivalent. */
+export function isbn10To13(input: string): string | null {
+  const isbn = normalizeIsbn(input);
+  if (isbn.length !== 10 || !isValidIsbn(isbn)) return null;
+  const body = '978' + isbn.slice(0, 9);
+  const sum = [...body].reduce((total, digit, index) => total + Number(digit) * (index % 2 ? 3 : 1), 0);
+  return body + String((10 - sum % 10) % 10);
 }

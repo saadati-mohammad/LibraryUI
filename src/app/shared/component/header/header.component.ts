@@ -46,6 +46,8 @@ export class HeaderComponent {
   private readonly http = inject(HttpClient);
   private readonly destroy = inject(DestroyRef);
   readonly unread = signal<number | null>(null);
+  readonly navigationOpen = signal(false);
+  readonly shortcutsOpen = signal(false);
 
   constructor() {
     timer(0, 60000).pipe(
@@ -58,6 +60,9 @@ export class HeaderComponent {
 
   @HostListener('document:keydown', ['$event'])
   onShortcut(event: KeyboardEvent): void {
+    if (event.key === 'Escape') { if (this.navigationOpen()) this.closeNavigation(); this.shortcutsOpen.set(false); return; }
+    const target = event.target instanceof HTMLElement ? event.target : null;
+    if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey && !target?.closest('input, textarea, select, [contenteditable="true"]')) { event.preventDefault(); this.shortcutsOpen.update(open => !open); return; }
     if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'k' && this.auth.isAuthenticated()) {
       event.preventDefault();
       void this.router.navigate(['/search']);
@@ -81,34 +86,31 @@ export class HeaderComponent {
     this.isDark() ? 'تغییر به پوسته روشن' : 'تغییر به پوسته تیره',
   );
 
-  private readonly staffNavLinks: NavLink[] = [
-    { path: '/dashboard', label: 'داشبورد', icon: 'dashboard' },
-    { path: '/book', label: 'کتاب‌ها', icon: 'menu_book' },
-    { path: '/catalog-authorities', label: 'ساختار کاتالوگ', icon: 'library_books' },
-    { path: '/person', label: 'اعضا', icon: 'groups' },
-    { path: '/loan', label: 'امانت‌ها', icon: 'assignment_return' },
-    { path: '/reservation', label: 'رزروها', icon: 'event_available' },
-    { path: '/fines', label: 'جریمه‌ها', icon: 'payments' },
-    { path: '/reports', label: 'گزارش‌ها', icon: 'assessment' },
-    { path: '/search', label: 'جست‌وجو', icon: 'search' },
-    { path: '/messages', label: 'پیام‌ها', icon: 'mail' },
-    { path: '/notifications', label: 'اعلان‌ها', icon: 'notifications' },
+  readonly staffGroups: { label: string; links: NavLink[] }[] = [
+    { label: 'کتابخانه', links: [
+      {path:'/dashboard',label:'داشبورد',icon:'dashboard'}, {path:'/search',label:'جست‌وجو',icon:'search'},
+      {path:'/messages',label:'پیام‌ها',icon:'mail'}, {path:'/notifications',label:'اعلان‌ها',icon:'notifications'}] },
+    { label: 'گردش امانت', links: [
+      {path:'/loan',label:'امانت‌ها',icon:'assignment_return'}, {path:'/reservation',label:'رزروها',icon:'event_available'},
+      {path:'/fines',label:'جریمه‌ها',icon:'payments'}, {path:'/reports',label:'گزارش‌ها',icon:'assessment'}] },
+    { label: 'کاتالوگ و اعضا', links: [
+      {path:'/book',label:'کتاب‌ها',icon:'menu_book'}, {path:'/works',label:'آثار',icon:'auto_stories'},
+      {path:'/catalog-authorities',label:'ساختار کاتالوگ',icon:'library_books'}, {path:'/person',label:'اعضا',icon:'groups'}] },
   ];
-
-  get navLinks(): NavLink[] {
-    return this.auth.role()?.toUpperCase() === 'ADMIN'
-      ? [...this.staffNavLinks,
-        { path: '/membership-plans', label: 'طرح‌های عضویت', icon: 'badge' },
-        { path: '/settings', label: 'تنظیمات', icon: 'settings' },
-        { path: '/security-overview', label: 'امنیت و لایسنس', icon: 'security' },
-        { path: '/migration-preview', label: 'پیش‌نمایش مهاجرت', icon: 'upload_file' },
-        { path: '/collection-register', label: 'دفتر مجموعه', icon: 'library_add' },
-        { path: '/library-configuration', label: 'شعب و تعطیلات', icon: 'apartment' },
-        { path: '/audit', label: 'ممیزی', icon: 'history' },
-        { path: '/inventory', label: 'انبارگردانی', icon: 'inventory_2' },
-        { path: '/staff-accounts', label: 'حساب‌های کارکنان', icon: 'manage_accounts' },
-        { path: '/input-devices', label: 'دستگاه‌های ورودی', icon: 'devices' }]
-      : this.staffNavLinks;
+  readonly adminGroup = {label:'مدیریت', links: [
+    {path:'/membership-plans',label:'طرح‌های عضویت',icon:'badge'}, {path:'/settings',label:'تنظیمات',icon:'settings'},
+    {path:'/security-overview',label:'امنیت و لایسنس',icon:'security'}, {path:'/migration-preview',label:'پیش‌نمایش مهاجرت',icon:'upload_file'},
+    {path:'/collection-register',label:'دفتر مجموعه',icon:'library_add'}, {path:'/library-configuration',label:'شعب و تعطیلات',icon:'apartment'},
+    {path:'/audit',label:'ممیزی',icon:'history'}, {path:'/inventory',label:'انبارگردانی',icon:'inventory_2'},
+    {path:'/staff-accounts',label:'حساب‌های کارکنان',icon:'manage_accounts'}, {path:'/input-devices',label:'دستگاه‌های ورودی',icon:'devices'},
+  ]};
+  get navGroups(): {label: string; links: NavLink[]}[] {
+    return this.auth.role()?.toUpperCase() === 'ADMIN' ? [...this.staffGroups, this.adminGroup] : this.staffGroups;
+  }
+  closeNavigation(): void {
+    const focusWasInside = typeof document !== 'undefined' && !!document.getElementById('staff-navigation')?.contains(document.activeElement);
+    this.navigationOpen.set(false);
+    if (focusWasInside) document.getElementById('staff-nav-toggle')?.focus();
   }
 
   setTheme(choice: ThemeChoice): void { this.themeService.setTheme(choice); }

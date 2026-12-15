@@ -22,6 +22,8 @@ export class PublicCatalogComponent implements OnInit {
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
   readonly books = signal<PublicBook[]>([]);
+  readonly view = signal<'grid' | 'list'>('grid');
+  readonly failedCovers = signal<Set<number>>(new Set());
   readonly categories = signal<PublicCategory[]>([]);
   readonly query = signal('');
   readonly subject = signal('');
@@ -53,6 +55,8 @@ export class PublicCatalogComponent implements OnInit {
   go(delta: number): void { this.navigate({ page: Math.max(0, this.page() + delta) }); }
   retry(): void { this.load(); }
   clearFilters(): void { this.router.navigate([], { relativeTo: this.route, queryParams: { q: null, subject: null, page: null, sort: null }, queryParamsHandling: 'merge' }); }
+  markCoverFailed(id: number): void { this.failedCovers.update(ids => new Set([...ids, id])); }
+  initials(title: string): string { return (title.trim().split(/\s+/u).filter(Boolean).slice(0, 2).map(word => Array.from(word)[0]).join('') || 'ک'); }
   cover(id: number): string { return this.service.coverUrl(id); }
 
   private navigate(queryParams: Record<string, string | number | null>): void {

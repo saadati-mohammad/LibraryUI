@@ -7,13 +7,21 @@
     <label class="select-field"><span>مرتب‌سازی</span><select [value]="sort()" (change)="changeSort($any($event.target).value)"><option value="relevance">مرتبط‌ترین</option><option value="id,desc">تازه‌ثبت‌شده</option><option value="title,asc">عنوان: الف تا ی</option><option value="author,asc">نویسنده: الف تا ی</option><option value="publicationDate,desc">سال انتشار: جدیدتر</option></select></label>
     <button type="submit">جست‌وجو</button>
   </form>
+  @if(query() || subject()) {
+    <div class="filter-chips" aria-label="فیلترهای فعال">
+      @if(query()){<button type="button" (click)="submitSearch('')" [attr.aria-label]="'حذف جست‌وجوی ' + query()">جست‌وجو: {{query()}} ×</button>}
+      @if(subject()){<button type="button" (click)="chooseSubject('')" [attr.aria-label]="'حذف موضوع ' + subject()">موضوع: {{subject()}} ×</button>}
+      <button type="button" (click)="clearFilters()">پاک‌کردن همه</button>
+    </div>
+  }
+  <div class="view-toggle" aria-label="نمای نتایج"><button type="button" [attr.aria-pressed]="view()==='grid'" (click)="view.set('grid')">شبکه‌ای</button><button type="button" [attr.aria-pressed]="view()==='list'" (click)="view.set('list')">فهرستی</button></div>
   <div class="results-heading"><h2>{{ subject() || (query() ? 'نتایج جست‌وجو' : 'همهٔ عنوان‌ها') }}</h2><span>{{ totalElements() }} عنوان</span></div>
   @if (loading()) { <p class="status" role="status">در حال دریافت کتاب‌ها…</p> }
   @else if (error()) { <div class="status error" role="alert"><p>دریافت فهرست با مشکل روبه‌رو شد.</p><button type="button" (click)="retry()">تلاش دوباره</button></div> }
   @else if (!books().length) { <div class="empty"><span aria-hidden="true">⌕</span><h2>کتابی پیدا نشد</h2><p>عبارت دیگری جست‌وجو کنید یا فیلتر موضوع را پاک کنید.</p><button type="button" (click)="clearFilters()">پاک‌کردن فیلترها</button></div> }
   @else {
-    <div class="book-grid">@for (book of books(); track book.id) {
-      <a class="book-card" [routerLink]="['/books',book.id]"><div class="cover" [class.with-image]="book.hasCover">@if(book.hasCover){<img [src]="cover(book.id)" [alt]="'جلد کتاب '+book.title" loading="lazy">}@else{<span aria-hidden="true">❧</span><small>کتابخانه</small>}</div><div class="book-info"><small>{{ book.subject || 'بدون موضوع' }}</small><h3>{{ book.title }}</h3><p>{{ book.author }}</p>@if(book.publicationDate){<time>{{ book.publicationDate.slice(0,4) }}</time>}</div></a>
+    <div class="book-grid" [class.list-view]="view() === 'list'">@for (book of books(); track book.id) {
+      <a class="book-card" [routerLink]="['/books',book.id]"><div class="cover" [class.with-image]="book.hasCover">@if(book.hasCover && !failedCovers().has(book.id)){<img [src]="cover(book.id)" [alt]="'جلد کتاب '+book.title" loading="lazy" (error)="markCoverFailed(book.id)">}@else{<span aria-hidden="true">{{initials(book.title)}}</span><small>کتابخانه</small>}</div><div class="book-info"><small>{{ book.subject || 'بدون موضوع' }}</small><h3>{{ book.title }}</h3><p>{{ book.author }}</p>@if(book.publicationDate){<time>{{ book.publicationDate.slice(0,4) }}</time>}</div></a>
     }</div>
     <nav class="pagination" aria-label="صفحه‌بندی نتایج"><button type="button" [disabled]="page()===0" (click)="go(-1)">قبلی</button><span>صفحهٔ {{ page()+1 }} از {{ totalPages() }}</span><button type="button" [disabled]="page()+1>=totalPages()" (click)="go(1)">بعدی</button></nav>
   }
