@@ -31,7 +31,7 @@ import { DateInputComponent } from "../../shared/component/date-input/date-input
 import { FilePickerComponent } from "../../shared/component/file-picker/file-picker.component";
 import { BookMetadata, BookMetadataService } from "../../core/service/book-metadata.service";
 import { PhoneBarcodeRelayService, PhoneScannerSession } from "../../core/service/phone-barcode-relay.service";
-import { isValidIsbn, isbn13To10, normalizeIsbn } from "../../core/util/isbn.util";
+import { isValidIsbn, isbn13To10, isbn10To13, normalizeIsbn } from "../../core/util/isbn.util";
 import { PagedFilterPage } from '../../shared/component/paged-filter-page';
 import { BookFormFactory, todayIso } from './book-form.factory';
 import { InputDeviceService } from '../../core/service/input-device.service';
@@ -709,6 +709,15 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
       return 'دوربین در برنامهٔ دیگری در حال استفاده است. آن را آزاد کنید و دوباره تلاش کنید.';
     }
     return 'شروع دوربین ممکن نشد. مجوزها و اتصال امن را بررسی کنید یا اطلاعات را دستی وارد کنید.';
+  }
+
+  completeEquivalentIsbn(source: 'isbn10' | 'isbn13'): void {
+    if (this.currentFormOperation === FormOperation.VIEW) return;
+    const target = source === 'isbn10' ? 'isbn13' : 'isbn10';
+    const from = this.bookForm.get(source); const to = this.bookForm.get(target);
+    if (!from || !to || to.value || typeof from.value !== 'string') return;
+    const converted = source === 'isbn10' ? isbn10To13(from.value) : isbn13To10(from.value);
+    if (converted) { to.setValue(converted); to.markAsDirty(); }
   }
 
   applyMetadata(metadata: BookMetadata): void {

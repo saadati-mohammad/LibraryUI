@@ -494,3 +494,18 @@ small {
   body.printing-receipt app-print-receipt.print-active,
   body.printing-receipt app-print-labels.print-active { position: absolute; inset: 0; width: 100%; background: white; }
 }
+
+/* Optional display preferences. Components that use semantic tokens inherit contrast. */
+html[data-text-size='large'] { font-size: max(18px, 2.35vh); }
+html[data-text-size='larger'] { font-size: max(20px, 2.6vh); }
+html[data-high-contrast] {
+  --app-light-bg-primary: #fff; --app-light-bg-secondary: #fff; --app-light-bg-tertiary: #f1f1f1;
+  --app-light-text-primary: #000; --app-light-text-secondary: #111; --app-light-text-link: #003d9b;
+  --app-light-border-color: #444; --app-light-border-color-stronger: #111;
+  --app-light-accent-primary: #00489e; --app-light-accent-primary-rgb: 0,72,158;
+  --mat-table-background-color: #fff; --mat-table-header-headline-color: #000;
+  --mat-table-row-item-label-text-color: #000; --mat-paginator-container-background-color: #fff;
+  --mat-paginator-container-text-color: #000; --mat-paginator-enabled-icon-color: #000;
+}
+html[data-high-contrast] :focus-visible { outline: 3px solid #00489e; outline-offset: 2px; }
+@media (forced-colors: active) { :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; } }

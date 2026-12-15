@@ -3,13 +3,13 @@ import { ChangeDetectorRef, Component, ElementRef, NgZone, OnDestroy, OnInit, PL
 import { environment } from '../../../environments/environment';
 import { PhoneBarcodeRelayService } from '../../core/service/phone-barcode-relay.service';
 import { isValidIsbn, normalizeIsbn } from '../../core/util/isbn.util';
-import type { IScannerControls } from '@zxing/browser';
-import type { DecodeHintType as DecodeHintKey } from '@zxing/library';
+import { CameraBarcodeScannerService } from '../../core/service/camera-barcode-scanner.service';
 
 @Component({
   selector: 'app-phone-scanner',
   standalone: true,
   imports: [CommonModule],
+  providers: [CameraBarcodeScannerService],
   template: `
     <main class="phone-page" dir="rtl" lang="fa">
       <section class="scanner-card" aria-labelledby="scannerTitle">
@@ -24,9 +24,12 @@ import type { DecodeHintType as DecodeHintKey } from '@zxing/library';
           <p class="muted">این صفحه را می‌توانید به صفحهٔ اصلی گوشی اضافه کنید؛ برای هر نوبت اسکن، اتصال تازه‌ای از رایانه بسازید.</p>
         } @else {
           <p class="connected" role="status">{{registeredDeviceId !== null ? 'گوشی ثبت‌شده و مجاز' : 'گوشی موقت'}} به فرم کتاب در رایانه وصل است. بارکد ISBN را اسکن کنید.</p>
-          <div class="camera-frame" [hidden]="!cameraActive">
+          <div class="camera-frame" [hidden]="!cameraActive && !cameraStarting">
             <video #video autoplay muted playsinline aria-label="نمای زندهٔ دوربین گوشی"></video>
+            <div class="viewfinder" aria-hidden="true"><span></span></div>
+            @if(cameraStarting){<div class="camera-loading" role="status">در حال آماده‌سازی دوربین…</div>}
           </div>
+          @if(cameraActive){<p class="muted">کادر راهنمای قرارگیری است؛ خواندن از کل تصویر انجام می‌شود.</p>}
           @if (cameraActive && cameraDevices.length > 1) {
             <label class="camera-select" for="phoneCameraSelect">انتخاب دوربین
               <select id="phoneCameraSelect" [value]="selectedCameraId" (change)="selectCamera($any($event.target).value)">
@@ -40,9 +43,9 @@ import type { DecodeHintType as DecodeHintKey } from '@zxing/library';
             </button>
           }
           <div class="actions">
-            @if (!cameraActive) {
-              <button type="button" class="primary" (click)="startCamera()" [disabled]="cameraStarting">
-                {{cameraStarting ? 'در حال آماده‌سازی دوربین…' : 'شروع اسکن با دوربین'}}
+            @if (!cameraActive && !cameraStarting) {
+              <button type="button" class="primary" (click)="startCamera()">
+                شروع اسکن با دوربین
               </button>
             } @else {
               <button type="button" class="secondary" (click)="stopCamera()">توقف دوربین</button>
@@ -74,7 +77,8 @@ export class PhoneScannerComponent implements OnInit, OnDestroy {
   private readonly zone = inject(NgZone);
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly relay = inject(PhoneBarcodeRelayService);
-  private scannerControls: IScannerControls | null = null;
+  private readonly cameraScanner = inject(CameraBarcodeScannerService);
+  private cameraGeneration = 0;
   private lastSubmitted = '';
   private lastSubmittedAt = 0;
   sessionId = '';
@@ -141,48 +145,42 @@ export class PhoneScannerComponent implements OnInit, OnDestroy {
       return;
     }
     this.cameraStarting = true;
+    const generation = ++this.cameraGeneration;
     try {
-      const [{ BrowserMultiFormatReader }, { BarcodeFormat, DecodeHintType }] = await Promise.all([
-        import('@zxing/browser'), import('@zxing/library'),
-      ]);
-      const hints = new Map<DecodeHintKey, unknown>();
-      hints.set(DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.EAN_13, BarcodeFormat.UPC_A, BarcodeFormat.CODE_128]);
-      hints.set(DecodeHintType.TRY_HARDER, true);
-      const reader = new BrowserMultiFormatReader(hints);
-      const videoConstraints: MediaTrackConstraints = this.selectedCameraId
-        ? { deviceId: { exact: this.selectedCameraId } }
-        : { facingMode: { ideal: 'environment' } };
-      this.scannerControls = await reader.decodeFromConstraints(
-        { audio: false, video: videoConstraints },
-        this.video?.nativeElement ?? (() => { throw new Error('Camera preview is unavailable'); })(),
-        // Keep camera mode hands-free without opening the phone's soft keyboard after each scan.
-        result => { if (result) this.submitBarcode(result.getText(), false); },
-      );
+      const video = this.video?.nativeElement;
+      if (!video) throw new Error('Camera preview is unavailable');
+      const session = await this.cameraScanner.start(video, this.selectedCameraId, value => {
+        if (value && this.cameraActive && generation === this.cameraGeneration) this.submitBarcode(value, false);
+      });
+      if (generation !== this.cameraGeneration) return;
       this.cameraActive = true;
-      const [devices, stream] = await Promise.all([
-        BrowserMultiFormatReader.listVideoInputDevices().catch(() => []),
-        Promise.resolve(this.video?.nativeElement.srcObject instanceof MediaStream
-          ? this.video.nativeElement.srcObject.getVideoTracks()[0] : undefined),
-      ]);
-      this.cameraDevices = devices;
-      this.selectedCameraId = stream?.getSettings().deviceId ?? this.selectedCameraId;
-      this.torchSupported = typeof this.scannerControls?.switchTorch === 'function';
+      this.cameraDevices = session.devices;
+      this.selectedCameraId = session.selectedDeviceId;
+      this.torchSupported = session.torchSupported;
       this.torchEnabled = false;
-      this.statusMessage = 'دوربین فعال است؛ بارکد را در کادر نگه دارید.';
+      this.statusMessage = 'دوربین فعال است؛ بارکد را در تصویر نگه دارید.';
       this.changeDetector.detectChanges();
-    } catch {
-      this.scannerControls?.stop();
-      this.scannerControls = null;
+    } catch (error) {
+      if (generation !== this.cameraGeneration) return;
+      this.cameraScanner.stop();
       this.cameraActive = false;
-      this.statusMessage = 'دوربین در دسترس نیست یا مجوز آن داده نشد؛ از اسکنر متصل یا ورود دستی استفاده کنید.';
+      const name = error instanceof Error ? error.name : '';
+      this.statusMessage = name === 'NotAllowedError' || name === 'PermissionDeniedError'
+        ? 'اجازهٔ دوربین داده نشد؛ تنظیمات مرورگر را بررسی کنید یا بارکد را دستی وارد کنید.'
+        : name === 'NotFoundError' || name === 'DevicesNotFoundError'
+        ? 'دوربینی پیدا نشد؛ از اسکنر متصل یا ورود دستی استفاده کنید.'
+        : name === 'NotReadableError' || name === 'TrackStartError'
+        ? 'دوربین در دسترس نیست؛ استفادهٔ برنامه‌های دیگر از دوربین را بررسی کنید.'
+        : 'شروع دوربین ممکن نشد؛ از اسکنر متصل یا ورود دستی استفاده کنید.';
     } finally {
-      this.cameraStarting = false;
+      if (generation === this.cameraGeneration) this.cameraStarting = false;
     }
   }
 
   stopCamera(): void {
-    this.scannerControls?.stop();
-    this.scannerControls = null;
+    this.cameraGeneration++;
+    this.cameraScanner.stop();
+    this.cameraStarting = false;
     this.cameraActive = false;
     this.torchEnabled = false;
   }
@@ -195,13 +193,15 @@ export class PhoneScannerComponent implements OnInit, OnDestroy {
   }
 
   async toggleTorch(): Promise<void> {
-    if (!this.scannerControls?.switchTorch) {
+    if (!this.torchSupported) {
       this.statusMessage = 'چراغ‌قوه توسط این دوربین یا مرورگر پشتیبانی نمی‌شود.';
       return;
     }
     try {
-      await this.scannerControls.switchTorch(!this.torchEnabled);
-      this.torchEnabled = !this.torchEnabled;
+      const desired = !this.torchEnabled;
+      const supported = await this.cameraScanner.switchTorch(desired);
+      this.torchEnabled = supported && desired;
+      if (!supported) this.torchSupported = false;
     } catch {
       this.torchSupported = false;
       this.torchEnabled = false;

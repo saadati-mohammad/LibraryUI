@@ -147,3 +147,7 @@
 .skip-link:focus { transform: none; outline: 3px solid #b77900; outline-offset: 2px; }
 #main-content:focus { outline: none; }
 @media (forced-colors: active) { .skip-link:focus { border: 2px solid CanvasText; } }
+
+.staff-breadcrumb { padding:.6rem 1rem; background:var(--app-light-bg-secondary); color:var(--app-light-text-secondary); border-bottom:1px solid var(--app-light-border-color); font-size:.9rem; }
+.staff-breadcrumb a { color:var(--app-light-text-link); }
+@media print { .staff-breadcrumb { display:none; } }

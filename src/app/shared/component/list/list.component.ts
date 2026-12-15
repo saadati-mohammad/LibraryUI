@@ -1,7 +1,7 @@
-import { AfterViewInit, Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, TemplateRef, ViewChild, ChangeDetectionStrategy } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, TemplateRef, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
-import { MatPaginator, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -66,7 +66,7 @@ export interface TableActionEvent {
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './list.component.css'
 })
-export class ListComponent implements AfterViewInit, OnChanges {
+export class ListComponent implements OnChanges {
   @Input() tableTitle?: string;
   @Input() columns: TableColumn[] = [];
   @Input() data: TableRow[] = [];
@@ -92,7 +92,6 @@ export class ListComponent implements AfterViewInit, OnChanges {
   dataSource!: MatTableDataSource<TableRow>;
   displayedColumns: string[] = [];
 
-  @ViewChild(MatPaginator) paginator!: MatPaginator;
 
 
   /**
@@ -127,20 +126,10 @@ export class ListComponent implements AfterViewInit, OnChanges {
       this.displayedColumns.push('actions'); // ستون عملیات
     }
     this.dataSource = new MatTableDataSource(this.data);
-    this.configureAndPaginators();
   }
 
-  ngAfterViewInit(): void {
-    this.configureAndPaginators();
-  }
-
-  configureAndPaginators(): void {
-    if (this.dataSource) {
-      if (this.showPaginator && this.paginator) {
-        this.dataSource.paginator = this.paginator;
-      }
-    }
-  }
+  // Rows are already paged by the server. Do not attach MatPaginator to the
+  // data source: it would slice the current page a second time and rewrite length.
 
   onActionClick(actionId: string, element: TableRow, event: MouseEvent): void {
     event.stopPropagation(); // جلوگیری از تریگر شدن رویداد کلیک روی سطر

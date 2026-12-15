@@ -1,40 +1,11 @@
 <header>
 <mat-toolbar class="app-header">
   <div class="header-content">
-    <!-- منوی موبایل: در عرض‌های کوچک جای نوار افقی را می‌گیرد -->
-    <button
-      mat-icon-button
-      class="mobile-menu-button"
-      [matMenuTriggerFor]="mobileMenu"
-      aria-label="منوی اصلی"
-      matTooltip="منوی اصلی"
-    >
+    <button mat-icon-button type="button" id="staff-nav-toggle" class="navigation-toggle" (click)="navigationOpen.update(open => !open)"
+      [attr.aria-expanded]="navigationOpen()" aria-controls="staff-navigation" aria-label="باز یا بسته کردن ناوبری کارکنان">
       <mat-icon aria-hidden="true">menu</mat-icon>
     </button>
-    <mat-menu #mobileMenu="matMenu">
-      @for (link of navLinks; track link.path) {
-        <a mat-menu-item [routerLink]="link.path" routerLinkActive="active-menu-item">
-          <mat-icon aria-hidden="true">{{ link.icon }}</mat-icon>
-          <span>{{ link.label }}</span>
-        </a>
-      }
-    </mat-menu>
-
-    <!-- ناوبری دسکتاپ -->
-    <nav class="nav-links-container" aria-label="ناوبری اصلی">
-      @for (link of navLinks; track link.path) {
-        <a
-          mat-button
-          [routerLink]="link.path"
-          routerLinkActive="active-nav-link"
-          ariaCurrentWhenActive="page"
-        >
-          <mat-icon aria-hidden="true">{{ link.icon }}</mat-icon>
-          <span>{{ link.label }}</span>
-        </a>
-      }
-    </nav>
-
+    <a class="toolbar-brand" routerLink="/dashboard">کتابخانه</a>
     <span class="spacer"></span>
 
     <!-- کاربر وارد‌شده + نقش -->
@@ -45,6 +16,7 @@
 
     <a mat-icon-button routerLink="/search" aria-label="جست‌وجو، میان‌بر کنترل یا فرمان و K" matTooltip="جست‌وجو (Ctrl+K)"><mat-icon aria-hidden="true">search</mat-icon></a>
     <a mat-icon-button routerLink="/notifications" [attr.aria-label]="unread() === null ? 'اعلان‌ها، تعداد نامشخص' : 'اعلان‌ها، ' + unread() + ' خوانده‌نشده'" matTooltip="اعلان‌ها"><mat-icon aria-hidden="true">notifications</mat-icon>@if(unread() !== null && unread()! > 0){<span class="unread-count" aria-hidden="true">{{unread()! > 99 ? '۹۹+' : unread()}}</span>}</a>
+    <button mat-icon-button type="button" (click)="shortcutsOpen.update(open => !open)" [attr.aria-expanded]="shortcutsOpen()" aria-controls="shortcut-help" aria-label="راهنمای میان‌برها" matTooltip="راهنمای میان‌برها"><mat-icon aria-hidden="true">help_outline</mat-icon></button>
     <!-- تغییر پوسته -->
     <button
       mat-icon-button
@@ -75,3 +47,25 @@
   </div>
 </mat-toolbar>
 </header>
+
+@if (navigationOpen()) {
+  <div class="nav-backdrop" (click)="closeNavigation()" aria-hidden="true"></div>
+}
+<nav id="staff-navigation" class="staff-navigation" [class.open]="navigationOpen()" [attr.inert]="navigationOpen() ? null : ''" aria-label="ناوبری کارکنان">
+  <div class="nav-heading"><strong>بخش‌های کتابخانه</strong><button type="button" (click)="closeNavigation()" aria-label="بستن ناوبری">×</button></div>
+  @for (group of navGroups; track group.label) {
+    <section><h2>{{group.label}}</h2>
+      @for (link of group.links; track link.path) {
+        <a [routerLink]="link.path" routerLinkActive="active-nav-link" ariaCurrentWhenActive="page" (click)="closeNavigation()">
+          <mat-icon aria-hidden="true">{{link.icon}}</mat-icon><span>{{link.label}}</span>
+        </a>
+      }
+    </section>
+  }
+</nav>
+@if (shortcutsOpen()) {
+  <section id="shortcut-help" class="shortcut-help" aria-label="راهنمای میان‌برها" role="region">
+    <strong>میان‌برهای صفحه</strong><button type="button" (click)="shortcutsOpen.set(false)" aria-label="بستن راهنما">×</button>
+    <p><kbd>Ctrl</kbd> یا <kbd>⌘</kbd> + <kbd>K</kbd>: جست‌وجوی کارکنان</p><p><kbd>?</kbd>: نمایش راهنما · <kbd>Esc</kbd>: بستن</p>
+  </section>
+}
