@@ -19,26 +19,28 @@ export class FinesComponent implements OnInit {
   private readonly http = inject(HttpClient); private readonly destroy = inject(DestroyRef); private readonly confirm = inject(ConfirmationService);
   private paymentsRequest?: Subscription; private ledgerRequest?: Subscription;
   private readonly url = `${environment.apiUrl}/fines`;
-  fines: Fine[] = []; page = 0; pages = 0; status = ''; loading = false; saving = false; error = ''; message = '';
+  fines: Fine[] = []; page = 0; pages = 0; status = ''; loading = false; saving = false; error = ''; listError = ''; message = '';
+  private readonly maxAmount = 2147483647;
   personId: number | null = null; loanId: number | null = null; amount: number | null = null; reason = ''; note = '';
   selected: Fine | null = null; paymentAmount: number | null = null; method = 'CASH'; reference = ''; waiverReason = '';
   payments: Payment[] = []; ledger: LedgerEntry[] = []; paymentsLoading = false; ledgerLoading = false; paymentsError = ''; ledgerError = '';
   ngOnInit(): void { this.load(); }
   load(page = 0): void {
-    if (this.loading) return; this.loading = true; this.error = '';
+    if (this.loading) return; this.loading = true; this.listError = '';
     let params = new HttpParams().set('page', page).set('size', 20);
     if (this.status) params = params.set('status', this.status);
     this.http.get<PaginatedResponse<Fine>>(this.url, { params }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: result => { this.fines = result.content; this.page = result.number; this.pages = result.totalPages; this.loading = false; },
-      error: error => { this.loading = false; this.error = apiErrorMessage(error, 'فهرست جریمه‌ها دریافت نشد.'); },
+      error: error => { this.loading = false; this.listError = apiErrorMessage(error, 'فهرست جریمه‌ها دریافت نشد.'); },
     });
   }
   create(): void {
-    if (this.saving || !this.personId || this.amount === null || !Number.isInteger(this.amount) || this.amount < 0) { this.error = 'شناسهٔ عضو و مبلغ صحیح غیرمنفی را وارد کنید.'; return; }
+    if (this.saving) return;
+    if (!this.validId(this.personId) || (this.loanId !== null && !this.validId(this.loanId)) || this.amount === null || !Number.isInteger(this.amount) || this.amount < 0 || this.amount > this.maxAmount || this.reason.length > 255 || this.note.length > 1000) { this.error = 'شناسه‌های مثبت، مبلغ صحیح غیرمنفی در محدودهٔ مجاز و متن‌های کوتاه وارد کنید.'; return; }
     this.saving = true; this.error = ''; this.message = '';
-    this.http.post<Fine>(this.url, { personId: this.personId, loanId: this.loanId || null, amount: this.amount, reason: this.reason.trim() || null, note: this.note.trim() || null }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+    this.http.post<Fine>(this.url, { personId: this.personId, loanId: this.loanId, amount: this.amount, reason: this.reason.trim() || null, note: this.note.trim() || null }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: () => { this.saving = false; this.message = 'جریمه ثبت شد.'; this.personId = null; this.loanId = null; this.amount = null; this.reason = ''; this.note = ''; this.load(0); },
-      error: error => { this.saving = false; this.error = apiErrorMessage(error); },
+      error: error => { this.saving = false; this.error = `${apiErrorMessage(error)} پیش از تکرار، جریمه‌های عضو را بررسی کنید.`; },
     });
   }
   select(fine: Fine): void { if (this.saving || this.loading) return; this.paymentsRequest?.unsubscribe(); this.ledgerRequest?.unsubscribe(); this.paymentsLoading = false; this.ledgerLoading = false; this.selected = fine; this.paymentAmount = fine.outstandingAmount; this.method = 'CASH'; this.reference = ''; this.waiverReason = ''; this.loadPayments(); this.loadLedger(); }
@@ -50,9 +52,10 @@ export class FinesComponent implements OnInit {
     const fine = this.selected; if (!fine || this.ledgerLoading) return; this.ledgerLoading = true; this.ledgerError = ''; this.ledger = [];
     this.ledgerRequest = this.http.get<LedgerEntry[]>(`${this.url}/${fine.id}/ledger`).pipe(takeUntilDestroyed(this.destroy)).subscribe({ next: values => { if (this.selected?.id === fine.id) this.ledger = values; this.ledgerLoading = false; }, error: error => { this.ledgerLoading = false; this.ledgerError = apiErrorMessage(error); } });
   }
+  private validId(value: number | null): boolean { return value !== null && Number.isSafeInteger(value) && value > 0; }
   async pay(): Promise<void> {
     const fine = this.selected; const amount = this.paymentAmount;
-    if (!fine || this.saving || amount === null || !Number.isInteger(amount) || amount <= 0 || amount > fine.outstandingAmount) { this.error = 'مبلغ پرداخت باید صحیح، مثبت و حداکثر برابر مانده باشد.'; return; }
+    if (!fine || this.saving || amount === null || !Number.isInteger(amount) || amount <= 0 || amount > this.maxAmount || amount > fine.outstandingAmount || this.reference.length > 100) { this.error = 'مبلغ پرداخت باید صحیح، مثبت و حداکثر برابر مانده باشد.'; return; }
     this.saving = true;
     const ok = await this.confirm.confirm({ title: 'ثبت پرداخت', message: `پرداخت ${amount} ${fine.currency} برای جریمهٔ ${fine.id} ثبت شود؟`, confirmLabel: 'ثبت پرداخت' });
     if (!ok || this.destroy.destroyed) { this.saving = false; return; }
@@ -63,9 +66,9 @@ export class FinesComponent implements OnInit {
     });
   }
   async waive(): Promise<void> {
-    const fine = this.selected; if (!fine || this.saving || !this.waiverReason.trim()) { this.error = 'دلیل بخشودگی را وارد کنید.'; return; }
+    const fine = this.selected; if (!fine || this.saving || !this.waiverReason.trim() || this.waiverReason.length > 500) { this.error = 'دلیل بخشودگی را وارد کنید.'; return; }
     this.saving = true; const ok = await this.confirm.confirm({ title: 'بخشودگی جریمه', message: `ماندهٔ جریمهٔ ${fine.id} بخشوده شود؟`, confirmLabel: 'بخشودگی' });
     if (!ok || this.destroy.destroyed) { this.saving = false; return; }
-    this.http.post<Fine>(`${this.url}/${fine.id}/waive`, { reason: this.waiverReason.trim() }).pipe(takeUntilDestroyed(this.destroy)).subscribe({ next: updated => { this.saving = false; this.message = 'بخشودگی ثبت شد.'; this.select(updated); this.load(this.page); }, error: error => { this.saving = false; this.error = apiErrorMessage(error); this.selected = null; this.load(this.page); } });
+    this.http.post<Fine>(`${this.url}/${fine.id}/waive`, { reason: this.waiverReason.trim() }).pipe(takeUntilDestroyed(this.destroy)).subscribe({ next: updated => { this.saving = false; this.message = 'بخشودگی ثبت شد.'; this.select(updated); this.load(this.page); }, error: error => { this.saving = false; this.error = `${apiErrorMessage(error)} نتیجهٔ بخشودگی را پیش از تلاش دوباره از سرور بررسی کنید.`; this.selected = null; this.load(this.page); } });
   }
 }

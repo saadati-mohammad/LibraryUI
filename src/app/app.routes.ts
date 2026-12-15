@@ -50,6 +50,9 @@ export const routes: Routes = [
   { path: 'membership-plans', canActivate: [adminGuard], loadComponent: () => import('./features/membership-plans/membership-plans.component').then(m => m.MembershipPlansComponent) },
   { path: 'settings', canActivate: [adminGuard], loadComponent: () => import('./features/settings/settings.component').then(m => m.SettingsComponent) },
   { path: 'audit', canActivate: [adminGuard], loadComponent: () => import('./features/audit/audit.component').then(m => m.AuditComponent) },
+  { path: 'library-configuration', canActivate: [adminGuard], loadComponent: () => import('./features/library-configuration/library-configuration.component').then(m => m.LibraryConfigurationComponent) },
+  { path: 'history/:type/:id', canActivate: [staffGuard], loadComponent: () => import('./features/history/history.component').then(m => m.HistoryComponent) },
+  { path: 'catalog-authorities', canActivate: [staffGuard], loadComponent: () => import('./features/catalog-authorities/catalog-authorities.component').then(m => m.CatalogAuthoritiesComponent) },
   { path: 'inventory', canActivate: [adminGuard], loadComponent: () => import('./features/inventory/inventory.component').then(m => m.InventoryComponent) },
   {
     path: 'phone-scan',

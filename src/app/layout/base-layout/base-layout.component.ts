@@ -27,7 +27,7 @@ export class BaseLayoutComponent {
   private hasStaffHeader(url: string): boolean {
     const path = url.split(/[?#]/, 1)[0];
     if (path === '/notifications') return ['ADMIN', 'LIBRARIAN'].includes(this.auth.role()?.toUpperCase() ?? '');
-    return ['/membership-plans', '/settings', '/audit', '/fines', '/reports', '/search', '/inventory', '/dashboard', '/book', '/works', '/person', '/loan', '/reservation', '/staff-accounts', '/input-devices'].some(
+    return ['/history', '/library-configuration', '/catalog-authorities', '/membership-plans', '/settings', '/audit', '/fines', '/reports', '/search', '/inventory', '/dashboard', '/book', '/works', '/person', '/loan', '/reservation', '/staff-accounts', '/input-devices'].some(
       route => path === route || path.startsWith(`${route}/`),
     );
   }

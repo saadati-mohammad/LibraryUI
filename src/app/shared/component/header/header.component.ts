@@ -60,6 +60,7 @@ export class HeaderComponent {
   private readonly staffNavLinks: NavLink[] = [
     { path: '/dashboard', label: 'داشبورد', icon: 'dashboard' },
     { path: '/book', label: 'کتاب‌ها', icon: 'menu_book' },
+    { path: '/catalog-authorities', label: 'ساختار کاتالوگ', icon: 'library_books' },
     { path: '/person', label: 'اعضا', icon: 'groups' },
     { path: '/loan', label: 'امانت‌ها', icon: 'assignment_return' },
     { path: '/reservation', label: 'رزروها', icon: 'event_available' },
@@ -74,6 +75,7 @@ export class HeaderComponent {
       ? [...this.staffNavLinks,
         { path: '/membership-plans', label: 'طرح‌های عضویت', icon: 'badge' },
         { path: '/settings', label: 'تنظیمات', icon: 'settings' },
+        { path: '/library-configuration', label: 'شعب و تعطیلات', icon: 'apartment' },
         { path: '/audit', label: 'ممیزی', icon: 'history' },
         { path: '/inventory', label: 'انبارگردانی', icon: 'inventory_2' },
         { path: '/staff-accounts', label: 'حساب‌های کارکنان', icon: 'manage_accounts' },
