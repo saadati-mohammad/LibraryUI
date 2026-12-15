@@ -1,0 +1,21 @@
+<main class="admin-page" dir="rtl" lang="fa">
+  <h1>طرح‌های عضویت</h1><p class="intro">مدت و سقف‌های طرح را مدیریت کنید. این صفحه حذف طرح یا تخصیص آن به عضو را ارائه نمی‌کند؛ اعمال سیاست‌ها به بک‌اند بستگی دارد. نرخ جریمه در این نسخه از بک‌اند صرفاً در طرح ثبت می‌شود و اعمال خودکار آن تأیید نشده است؛ تطبیق کد نوع عضویت برای امانت لزوماً به معنی اعمال سقف رزرو نیست.</p>
+  @if(error){<p class="error" role="alert">{{error}}</p>}@if(message){<p class="notice" role="status">{{message}}</p>}
+  <section class="panel" aria-labelledby="plan-form-title"><h2 id="plan-form-title">{{editingId===null?'طرح جدید':'ویرایش طرح'}}</h2>
+    <form (ngSubmit)="save()" #form="ngForm"><div class="grid">
+      <label>کد طرح <input name="code" [(ngModel)]="draft.code" [disabled]="editingId!==null || saving" maxlength="64" required dir="ltr"></label>
+      <label>نام طرح <input name="name" [(ngModel)]="draft.name" [disabled]="saving" maxlength="120" required></label>
+      <label>مدت امانت (روز) <input name="loanDays" type="number" min="1" step="1" [(ngModel)]="draft.loanDays" [disabled]="saving" required></label>
+      <label>سقف امانت <input name="maxLoans" type="number" min="1" step="1" [(ngModel)]="draft.maxLoans" [disabled]="saving" required></label>
+      <label>سقف تمدید <input name="maxRenewals" type="number" min="0" step="1" [(ngModel)]="draft.maxRenewals" [disabled]="saving" required></label>
+      <label>سقف رزرو <input name="maxReservations" type="number" min="0" step="1" [(ngModel)]="draft.maxReservations" [disabled]="saving" required></label>
+      <label>جریمهٔ روزانه (ریال) <input name="finePerDay" type="number" min="0" step="1" [(ngModel)]="draft.finePerDay" [disabled]="saving" required></label>
+      <label>توضیحات <textarea name="description" [(ngModel)]="draft.description" [disabled]="saving" maxlength="1000"></textarea></label>
+      <label class="checkbox"><input name="active" type="checkbox" [(ngModel)]="draft.active" [disabled]="saving"> طرح فعال باشد</label>
+    </div><div class="row"><button type="submit" [disabled]="saving || form.invalid">{{saving?'در حال ذخیره…':'ذخیره طرح'}}</button><button class="secondary" type="button" [disabled]="saving" (click)="reset()">فرم جدید</button></div></form>
+  </section>
+  <section class="panel" aria-labelledby="plans-title"><div class="row"><h2 id="plans-title">طرح‌ها</h2><button class="secondary" type="button" [disabled]="loading || saving" (click)="load()">بازخوانی</button></div>
+    @if(loading){<p role="status">در حال دریافت طرح‌ها…</p>}@else if(!plans.length && !error){<p>طرحی وجود ندارد.</p>}
+    @for(plan of plans;track plan.id){<article class="record"><h3>{{plan.name}} · <bdi>{{plan.code}}</bdi></h3><p>{{plan.active?'فعال':'غیرفعال'}} · {{plan.loanDays}} روز · سقف امانت {{plan.maxLoans}} · تمدید {{plan.maxRenewals}} · رزرو {{plan.maxReservations}} · جریمه روزانه {{plan.finePerDay}} ریال</p><p>{{plan.description}}</p><button type="button" class="secondary" [disabled]="saving" (click)="edit(plan)">ویرایش</button></article>}
+  </section>
+</main>

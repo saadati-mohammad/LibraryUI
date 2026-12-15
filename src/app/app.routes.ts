@@ -47,6 +47,9 @@ export const routes: Routes = [
   { path: 'fines', canActivate: [staffGuard], loadComponent: () => import('./features/fines/fines.component').then(m => m.FinesComponent) },
   { path: 'reports', canActivate: [staffGuard], loadComponent: () => import('./features/reports/reports.component').then(m => m.ReportsComponent) },
   { path: 'search', canActivate: [staffGuard], loadComponent: () => import('./features/search/search.component').then(m => m.SearchComponent) },
+  { path: 'membership-plans', canActivate: [adminGuard], loadComponent: () => import('./features/membership-plans/membership-plans.component').then(m => m.MembershipPlansComponent) },
+  { path: 'settings', canActivate: [adminGuard], loadComponent: () => import('./features/settings/settings.component').then(m => m.SettingsComponent) },
+  { path: 'audit', canActivate: [adminGuard], loadComponent: () => import('./features/audit/audit.component').then(m => m.AuditComponent) },
   { path: 'inventory', canActivate: [adminGuard], loadComponent: () => import('./features/inventory/inventory.component').then(m => m.InventoryComponent) },
   {
     path: 'phone-scan',
@@ -82,6 +85,7 @@ export const routes: Routes = [
     canActivate: [authGuard, staffGuard],
     loadComponent: () => import('./features/book-items/book-items.component').then(m => m.BookItemsComponent),
   },
+  { path: 'person/:id/summary', canActivate: [staffGuard], loadComponent: () => import('./features/member-summary/member-summary.component').then(m => m.MemberSummaryComponent) },
   {
     path: 'person',
     canActivate: [authGuard, staffGuard],
