@@ -1,13 +1,16 @@
-import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, inject, ChangeDetectionStrategy, DestroyRef, HostListener, signal } from '@angular/core';
 import { Router, RouterModule } from '@angular/router';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { HttpClient } from '@angular/common/http';
+import { catchError, of, switchMap, timer } from 'rxjs';
+import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../core/service/auth.service';
-import { ThemeService } from '../../../core/service/theme.service';
+import { ThemeChoice, ThemeService } from '../../../core/service/theme.service';
 
 interface NavLink {
   path: string;
@@ -40,6 +43,26 @@ export class HeaderComponent {
   private readonly auth = inject(AuthService);
   private readonly themeService = inject(ThemeService);
   private readonly router = inject(Router);
+  private readonly http = inject(HttpClient);
+  private readonly destroy = inject(DestroyRef);
+  readonly unread = signal<number | null>(null);
+
+  constructor() {
+    timer(0, 60000).pipe(
+      switchMap(() => this.auth.isAuthenticated()
+        ? this.http.get<{ count: number }>(`${environment.apiUrl}/notifications/unread-count`).pipe(catchError(() => of(null)))
+        : of(null)),
+      takeUntilDestroyed(this.destroy),
+    ).subscribe(result => this.unread.set(result?.count ?? null));
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  onShortcut(event: KeyboardEvent): void {
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'k' && this.auth.isAuthenticated()) {
+      event.preventDefault();
+      void this.router.navigate(['/search']);
+    }
+  }
 
   /** Signed-in operator name, shown in the toolbar. */
   readonly userName = this.auth.username;
@@ -52,6 +75,7 @@ export class HeaderComponent {
   readonly theme = toSignal(this.themeService.currentTheme$, {
     initialValue: this.themeService.currentTheme,
   });
+  readonly themeChoice = toSignal(this.themeService.choice$, { initialValue: this.themeService.choice });
   readonly isDark = computed(() => this.theme() === 'dark');
   readonly themeToggleLabel = computed(() =>
     this.isDark() ? 'تغییر به پوسته روشن' : 'تغییر به پوسته تیره',
@@ -60,6 +84,7 @@ export class HeaderComponent {
   private readonly staffNavLinks: NavLink[] = [
     { path: '/dashboard', label: 'داشبورد', icon: 'dashboard' },
     { path: '/book', label: 'کتاب‌ها', icon: 'menu_book' },
+    { path: '/catalog-authorities', label: 'ساختار کاتالوگ', icon: 'library_books' },
     { path: '/person', label: 'اعضا', icon: 'groups' },
     { path: '/loan', label: 'امانت‌ها', icon: 'assignment_return' },
     { path: '/reservation', label: 'رزروها', icon: 'event_available' },
@@ -74,12 +99,17 @@ export class HeaderComponent {
       ? [...this.staffNavLinks,
         { path: '/membership-plans', label: 'طرح‌های عضویت', icon: 'badge' },
         { path: '/settings', label: 'تنظیمات', icon: 'settings' },
+        { path: '/migration-preview', label: 'پیش‌نمایش مهاجرت', icon: 'upload_file' },
+        { path: '/collection-register', label: 'دفتر مجموعه', icon: 'library_add' },
+        { path: '/library-configuration', label: 'شعب و تعطیلات', icon: 'apartment' },
         { path: '/audit', label: 'ممیزی', icon: 'history' },
         { path: '/inventory', label: 'انبارگردانی', icon: 'inventory_2' },
         { path: '/staff-accounts', label: 'حساب‌های کارکنان', icon: 'manage_accounts' },
         { path: '/input-devices', label: 'دستگاه‌های ورودی', icon: 'devices' }]
       : this.staffNavLinks;
   }
+
+  setTheme(choice: ThemeChoice): void { this.themeService.setTheme(choice); }
 
   toggleTheme(): void {
     this.themeService.toggleTheme();

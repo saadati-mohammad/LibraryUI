@@ -1,9 +1,10 @@
+<a class="skip-link" href="#main-content">پرش به محتوای اصلی</a>
 @if (showHeader()) {
   @defer (when showHeader()) {
     <app-header></app-header>
   }
 }
-<main id="main-content">
+<div id="main-content" tabindex="-1">
   <router-outlet></router-outlet>
-</main>
+</div>
 <app-footer></app-footer>

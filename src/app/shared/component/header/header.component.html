@@ -43,18 +43,24 @@
       <span class="user-role">{{ roleLabel() }}</span>
     </div>
 
+    <a mat-icon-button routerLink="/search" aria-label="جست‌وجو، میان‌بر کنترل یا فرمان و K" matTooltip="جست‌وجو (Ctrl+K)"><mat-icon aria-hidden="true">search</mat-icon></a>
+    <a mat-icon-button routerLink="/notifications" [attr.aria-label]="unread() === null ? 'اعلان‌ها، تعداد نامشخص' : 'اعلان‌ها، ' + unread() + ' خوانده‌نشده'" matTooltip="اعلان‌ها"><mat-icon aria-hidden="true">notifications</mat-icon>@if(unread() !== null && unread()! > 0){<span class="unread-count" aria-hidden="true">{{unread()! > 99 ? '۹۹+' : unread()}}</span>}</a>
     <!-- تغییر پوسته -->
     <button
       mat-icon-button
       class="theme-toggle"
-      (click)="toggleTheme()"
-      [attr.aria-label]="themeToggleLabel()"
-      [matTooltip]="themeToggleLabel()"
-      [attr.aria-pressed]="isDark()"
+      [matMenuTriggerFor]="themeMenu"
+      aria-label="انتخاب پوسته"
+      matTooltip="انتخاب پوسته"
     >
       <mat-icon aria-hidden="true">{{ isDark() ? 'light_mode' : 'dark_mode' }}</mat-icon>
     </button>
 
+    <mat-menu #themeMenu="matMenu">
+      <button mat-menu-item (click)="setTheme('light')">{{ themeChoice() === 'light' ? '✓ ' : '' }}روشن</button>
+      <button mat-menu-item (click)="setTheme('dark')">{{ themeChoice() === 'dark' ? '✓ ' : '' }}تیره</button>
+      <button mat-menu-item (click)="setTheme('system')">{{ themeChoice() === 'system' ? '✓ ' : '' }}همگام با سیستم</button>
+    </mat-menu>
     <button mat-icon-button class="user-menu-button" [matMenuTriggerFor]="userMenu" aria-label="منوی کاربر">
       <mat-icon aria-hidden="true">account_circle</mat-icon>
     </button>

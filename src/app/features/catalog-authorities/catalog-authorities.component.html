@@ -1,0 +1,12 @@
+<main class="admin-page" dir="rtl" lang="fa"><h1>ساختار کاتالوگ</h1>
+<p class="intro">فهرست و ثبت پدیدآورنده، ناشر و موضوع. ویرایش، حذف و ادغام در API فعلی ارائه نشده است. ثبت این رکوردها به‌تنهایی آنها را به کتاب متصل نمی‌کند.</p>
+<nav class="row" aria-label="نوع ساختار کاتالوگ">@for(type of types;track type.key){<button type="button" [class.secondary]="type.key !== selected" [attr.aria-pressed]="type.key === selected" [disabled]="saving" (click)="changeType(type.key)">{{type.label}}</button>}</nav>
+@if(operationError){<p class="error" role="alert">{{operationError}}</p>}@if(message){<p class="notice" role="status">{{message}}</p>}
+<section class="panel"><h2>فهرست</h2>@if(selected !== 'publishers'){<form class="row" (ngSubmit)="load()"><label>جست‌وجو <input name="query" [(ngModel)]="query" maxlength="200"></label><button [disabled]="saving">جست‌وجو</button></form>}@else{<button type="button" class="secondary" [disabled]="saving" (click)="load()">بازخوانی</button>}
+@if(loading){<p role="status">در حال دریافت…</p>}@else if(error){<p class="error" role="alert">{{error}}</p><button type="button" (click)="load()">تلاش دوباره</button>}@else if(!items.length){<p>رکوردی یافت نشد.</p>}
+@for(item of items;track item.id){<article class="record"><h3>{{item.name}}</h3><p>شناسه {{item.id}} @if(item.sortName){· نام مرتب‌سازی: {{item.sortName}}} @if(item.authorityRef){· شناسه مرجع: {{item.authorityRef}}} @if(item.place){· محل: {{item.place}}} @if(item.scheme){· طرح: {{item.scheme}}} @if(item.code){· کد: {{item.code}}}</p></article>}</section>
+<section class="panel"><h2>ثبت رکورد</h2><form (ngSubmit)="create()"><div class="grid"><label>نام <input name="name" [(ngModel)]="name" maxlength="200" required></label>
+@if(selected==='authors'){<label>نام مرتب‌سازی <input name="sortName" [(ngModel)]="sortName" maxlength="200"></label><label>شناسه مرجع <input name="authorityRef" [(ngModel)]="authorityRef" maxlength="100"></label>}
+@if(selected==='publishers'){<label>محل انتشار <input name="place" [(ngModel)]="place" maxlength="200"></label>}
+@if(selected==='subjects'){<label>طرح رده‌بندی <input name="scheme" [(ngModel)]="scheme" maxlength="50"></label><label>کد <input name="code" [(ngModel)]="code" maxlength="100"></label>}
+</div><button [disabled]="saving || loading">ثبت</button></form></section></main>
