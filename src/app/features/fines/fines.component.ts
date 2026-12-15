@@ -6,13 +6,14 @@ import { Subscription } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { PaginatedResponse } from '../../core/model/paginated-response.model';
 import { apiErrorMessage } from '../../core/util/api-error.util';
+import { PrintReceiptComponent, ReceiptField } from '../../shared/component/print-receipt/print-receipt.component';
 import { ConfirmationService } from '../../shared/service/confirmation.service';
 
 interface Fine { id: number; personId: number; personName: string; loanId: number | null; amount: number; paidAmount: number; outstandingAmount: number; currency: string; reason: string; status: string; createdAt: string; }
 interface Payment { id: number; amount: number; currency: string; method: string; referenceCode: string | null; createdAt: string; }
 interface LedgerEntry { id: number; entryType: string; amount: number; balanceAfter: number | null; note: string | null; createdAt: string; }
 
-@Component({ selector: 'app-fines', imports: [FormsModule], changeDetection: ChangeDetectionStrategy.Eager, templateUrl: './fines.component.html', styles: [`
+@Component({ selector: 'app-fines', imports: [FormsModule, PrintReceiptComponent], changeDetection: ChangeDetectionStrategy.Eager, templateUrl: './fines.component.html', styles: [`
 .page{max-width:1100px;margin:auto;padding:1.5rem 1rem 4rem}.panel{background:var(--app-light-bg-secondary);color:var(--app-light-text-primary);border:1px solid var(--app-light-border-color);border-radius:12px;padding:1rem;margin-block:1rem}.row{display:flex;flex-wrap:wrap;align-items:end;gap:.75rem}.record{border-block-start:1px solid var(--app-light-border-color);padding-block:1rem}label{display:grid;gap:.3rem}input,select{min-height:44px;padding:.5rem;border:1px solid #888;border-radius:6px;color:inherit;background:inherit}button{min-height:44px;padding:.5rem 1rem;border:0;border-radius:6px;background:#155e4b;color:white;cursor:pointer}button:disabled{opacity:.55}.error{border:2px solid #b91c1c;padding:.6rem}
 `] })
 export class FinesComponent implements OnInit {
@@ -20,6 +21,8 @@ export class FinesComponent implements OnInit {
   private paymentsRequest?: Subscription; private ledgerRequest?: Subscription;
   private readonly url = `${environment.apiUrl}/fines`;
   fines: Fine[] = []; page = 0; pages = 0; status = ''; loading = false; saving = false; error = ''; listError = ''; message = '';
+  receiptFields: ReceiptField[] | null = null;
+  showPaymentReceipt(payment: Payment): void { const fine = this.selected; if (!fine) return; this.receiptFields = [{ label: 'شناسه پرداخت', value: String(payment.id) }, { label: 'شناسه جریمه', value: String(fine.id) }, { label: 'عضو', value: fine.personName }, { label: 'مبلغ', value: `${payment.amount} ${payment.currency}` }, { label: 'روش', value: payment.method }, { label: 'شماره مرجع', value: payment.referenceCode || 'ثبت نشده' }, { label: 'تاریخ', value: payment.createdAt }]; }
   private readonly maxAmount = 2147483647;
   uncertainCreate = false; uncertainFineId: number | null = null;
   personId: number | null = null; loanId: number | null = null; amount: number | null = null; reason = ''; note = '';
@@ -44,7 +47,7 @@ export class FinesComponent implements OnInit {
       error: error => { this.saving = false; this.uncertainCreate = true; this.error = `${apiErrorMessage(error)} پیش از تکرار، جریمه‌های عضو را بررسی کنید.`; },
     });
   }
-  select(fine: Fine): void { if (this.saving || this.loading) return; this.paymentsRequest?.unsubscribe(); this.ledgerRequest?.unsubscribe(); this.paymentsLoading = false; this.ledgerLoading = false; this.selected = fine; this.paymentAmount = fine.outstandingAmount; this.method = 'CASH'; this.reference = ''; this.waiverReason = ''; this.loadPayments(); this.loadLedger(); }
+  select(fine: Fine): void { if (this.saving || this.loading) return; this.paymentsRequest?.unsubscribe(); this.ledgerRequest?.unsubscribe(); this.paymentsLoading = false; this.ledgerLoading = false; this.selected = fine; this.receiptFields = null; this.paymentAmount = fine.outstandingAmount; this.method = 'CASH'; this.reference = ''; this.waiverReason = ''; this.loadPayments(); this.loadLedger(); }
   loadPayments(): void {
     const fine = this.selected; if (!fine || this.paymentsLoading) return; this.paymentsLoading = true; this.paymentsError = ''; this.payments = [];
     this.paymentsRequest = this.http.get<Payment[]>(`${this.url}/${fine.id}/payments`).pipe(takeUntilDestroyed(this.destroy)).subscribe({ next: values => { if (this.selected?.id === fine.id) this.payments = values; this.paymentsLoading = false; }, error: error => { this.paymentsLoading = false; this.paymentsError = apiErrorMessage(error); } });

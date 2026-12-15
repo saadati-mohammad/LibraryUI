@@ -91,6 +91,7 @@ export class HeaderComponent {
     { path: '/fines', label: 'جریمه‌ها', icon: 'payments' },
     { path: '/reports', label: 'گزارش‌ها', icon: 'assessment' },
     { path: '/search', label: 'جست‌وجو', icon: 'search' },
+    { path: '/messages', label: 'پیام‌ها', icon: 'mail' },
     { path: '/notifications', label: 'اعلان‌ها', icon: 'notifications' },
   ];
 
@@ -99,6 +100,7 @@ export class HeaderComponent {
       ? [...this.staffNavLinks,
         { path: '/membership-plans', label: 'طرح‌های عضویت', icon: 'badge' },
         { path: '/settings', label: 'تنظیمات', icon: 'settings' },
+        { path: '/security-overview', label: 'امنیت و لایسنس', icon: 'security' },
         { path: '/migration-preview', label: 'پیش‌نمایش مهاجرت', icon: 'upload_file' },
         { path: '/collection-register', label: 'دفتر مجموعه', icon: 'library_add' },
         { path: '/library-configuration', label: 'شعب و تعطیلات', icon: 'apartment' },

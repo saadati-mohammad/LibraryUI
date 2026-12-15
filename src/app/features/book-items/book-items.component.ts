@@ -8,12 +8,13 @@ import { BOOK_ITEM_STATUS_LABEL, BookItem, BookItemStatus } from '../../core/mod
 import { BookModel } from '../../core/model/bookModel';
 import { BookItemService } from '../../core/service/book-item.service';
 import { BookService } from '../../core/service/book.service';
+import { PrintLabelsComponent } from '../../shared/component/print-labels/print-labels.component';
 import { ConfirmationService } from '../../shared/service/confirmation.service';
 
 @Component({
   selector: 'app-book-items',
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, PrintLabelsComponent],
   templateUrl: './book-items.component.html',
   styles: [`
     .items-page { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
@@ -45,6 +46,11 @@ export class BookItemsComponent implements OnInit {
   bookId = 0;
   book: BookModel | null = null;
   items: BookItem[] = [];
+  readonly selectedLabelIds = new Set<number>();
+  labelItems: BookItem[] = [];
+  toggleLabel(item: BookItem, checked: boolean): void { if (checked) this.selectedLabelIds.add(item.id); else this.selectedLabelIds.delete(item.id); this.labelItems = []; }
+  showLabels(): void { const selected = this.items.filter(item => this.selectedLabelIds.has(item.id)); if (selected.length > 50) { this.operationError = 'حداکثر ۵۰ نسخه را برای چاپ انتخاب کنید.'; return; } this.labelItems = selected; }
+
   loading = false;
   saving = false;
   error = '';
@@ -108,6 +114,7 @@ export class BookItemsComponent implements OnInit {
 
   private setItems(items: BookItem[]): void {
     this.items = items;
+    this.selectedLabelIds.clear(); this.labelItems = [];
     for (const item of items) this.drafts[item.id] = item.status;
   }
 

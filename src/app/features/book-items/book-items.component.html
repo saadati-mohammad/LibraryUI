@@ -29,12 +29,12 @@
     </section>
 
     <section class="surface" aria-labelledby="items-title">
-      <h2 id="items-title">فهرست نسخه‌ها</h2>
+      <h2 id="items-title">فهرست نسخه‌ها</h2><p>برای چاپ QR حداکثر ۵۰ نسخه انتخاب کنید.</p><button type="button" [disabled]="!selectedLabelIds.size || loading" (click)="showLabels()">آماده‌سازی برچسب‌ها</button>@if(labelItems.length){<app-print-labels [items]="labelItems"></app-print-labels>}
       <button type="button" [disabled]="saving || loading" (click)="load()">بازخوانی</button>
       @if (!loading && items.length === 0) { <p>برای این کتاب نسخه‌ای ثبت نشده است. نسخه اضافه کنید یا نسخه‌های کمبود را تکمیل کنید.</p> }
       @for (item of items; track item.id) {
         <article class="item">
-          <h3>بارکد: <bdi>{{ item.barcode }}</bdi> · شناسه: {{ item.id }}</h3>
+          <label><input type="checkbox" [checked]="selectedLabelIds.has(item.id)" (change)="toggleLabel(item, $any($event.target).checked)"> انتخاب برای چاپ</label><h3>بارکد: <bdi>{{ item.barcode }}</bdi> · شناسه: {{ item.id }}</h3>
           @if (item.workTitle || (item.workId ?? null) !== null) { <p>اثر: {{ item.workTitle || 'بدون عنوان' }} @if ((item.workId ?? null) !== null) { · شناسه {{ item.workId }} }</p> }
           <p>وضعیت: {{ labels[item.status] || item.status }} · محل: {{ item.locationCode || 'ثبت نشده' }} · {{ item.active ? 'فعال' : 'غیرفعال' }}</p>
           @if (item.conditionNote) { <p>یادداشت وضعیت: {{ item.conditionNote }}</p> }

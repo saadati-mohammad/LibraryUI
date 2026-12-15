@@ -29,6 +29,7 @@ import { InputDeviceService } from '../../core/service/input-device.service';
 import { apiErrorMessage } from '../../core/util/api-error.util';
 import { isValidIsbn, normalizeIsbn } from '../../core/util/isbn.util';
 import { ListComponent, TableColumn } from '../../shared/component/list/list.component';
+import { PrintReceiptComponent, ReceiptField } from '../../shared/component/print-receipt/print-receipt.component';
 import { ModalComponent } from '../../shared/component/modal/modal.component';
 import { ConfirmationService } from '../../shared/service/confirmation.service';
 import { PagedFilterPage } from '../../shared/component/paged-filter-page';
@@ -62,6 +63,7 @@ const SEARCH_DEBOUNCE_MS = 300;
     MatSnackBarModule,
     ListComponent,
     ModalComponent,
+    PrintReceiptComponent,
     KeyboardWedgeScannerDirective,
 ],
   templateUrl: './loan.component.html',
@@ -70,6 +72,8 @@ const SEARCH_DEBOUNCE_MS = 300;
 })
 export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnInit {
   tableTitle = 'لیست امانت‌ها';
+  receiptFields: ReceiptField[] | null = null;
+  showReceipt(loan: BookLoanModel): void { this.receiptFields = [{ label: 'شناسه امانت', value: String(loan.id) }, { label: 'کتاب', value: loan.bookTitle || 'نامشخص' }, { label: 'عضو', value: `${loan.personFirstName || ''} ${loan.personLastName || ''}`.trim() || 'نامشخص' }, { label: 'بارکد نسخه', value: loan.bookItemBarcode || 'ثبت نشده' }, { label: 'تاریخ امانت', value: loan.loanDate || 'نامشخص' }, { label: 'سررسید', value: loan.dueDate || 'نامشخص' }, { label: 'تاریخ بازگشت', value: loan.returnDate || 'ثبت نشده' }, { label: 'وضعیت', value: loan.status }]; }
   columns: TableColumn[] = [];
 
   // Modal & Form state
