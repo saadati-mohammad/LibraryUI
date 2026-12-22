@@ -8,13 +8,29 @@
     <a class="toolbar-brand" routerLink="/dashboard">کتابخانه</a>
     <span class="spacer"></span>
 
+    <!-- کادر جست‌وجوی سراسری (میان‌بر Ctrl+K) -->
+    <form class="header-search" role="search" (ngSubmit)="submitSearch()">
+      <input
+        id="header-global-search"
+        type="search"
+        name="q"
+        placeholder="جست‌وجو…"
+        aria-label="جست‌وجوی سراسری (میان‌بر Ctrl+K)"
+        autocomplete="off"
+        [value]="searchQuery()"
+        (input)="searchQuery.set($any($event.target).value)"
+      />
+      <button mat-icon-button type="submit" aria-label="جست‌وجو" matTooltip="جست‌وجو (Ctrl+K)">
+        <mat-icon aria-hidden="true">search</mat-icon>
+      </button>
+    </form>
+
     <!-- کاربر وارد‌شده + نقش -->
     <div class="user-info">
       <span class="user-name">{{ userName() }}</span>
       <span class="user-role">{{ roleLabel() }}</span>
     </div>
 
-    <a mat-icon-button routerLink="/search" aria-label="جست‌وجو، میان‌بر کنترل یا فرمان و K" matTooltip="جست‌وجو (Ctrl+K)"><mat-icon aria-hidden="true">search</mat-icon></a>
     <a mat-icon-button routerLink="/notifications" [attr.aria-label]="unread() === null ? 'اعلان‌ها، تعداد نامشخص' : 'اعلان‌ها، ' + unread() + ' خوانده‌نشده'" matTooltip="اعلان‌ها"><mat-icon aria-hidden="true">notifications</mat-icon>@if(unread() !== null && unread()! > 0){<span class="unread-count" aria-hidden="true">{{unread()! > 99 ? '۹۹+' : unread()}}</span>}</a>
     <button mat-icon-button type="button" (click)="shortcutsOpen.update(open => !open)" [attr.aria-expanded]="shortcutsOpen()" aria-controls="shortcut-help" aria-label="راهنمای میان‌برها" matTooltip="راهنمای میان‌برها"><mat-icon aria-hidden="true">help_outline</mat-icon></button>
     <!-- تغییر پوسته -->

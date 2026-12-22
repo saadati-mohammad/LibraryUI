@@ -1,5 +1,6 @@
 <!-- صفحه مدیریت اعضا با استفاده از Tailwind CSS -->
 @if (!isSlaveMode) {
+  <main>
   <div class="container mx-auto px-4 py-6 rtl">
     <!-- کارت اصلی محتوا -->
     <div class="bg-white shadow-lg rounded-lg overflow-hidden">
@@ -144,6 +145,7 @@
       </div>
     </div>
   </div>
+  </main>
 }
 
 <!-- قالب ستون عملیات -->
@@ -343,7 +345,7 @@
   <div modal-body>
     <div class="space-y-4">
       <div>
-        <h3 class="text-lg font-medium text-gray-800">راهنمای بارگذاری</h3>
+        <h2 class="text-lg font-medium text-gray-800">راهنمای بارگذاری</h2>
         <p class="mt-1 text-sm text-gray-600">
           برای بارگذاری گروهی اعضا، لطفاً فایل اکسل (`.xlsx`) خود را مطابق با الگوی استاندارد آماده و در بخش زیر
           بارگذاری کنید.
@@ -365,7 +367,7 @@
           (validationError)="onExcelValidationError($event)" (fileChange)="onExcelFileChanged()"></app-file-picker>
         @if (importPreview) {
           <section class="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-slate-800" aria-live="polite" data-testid="person-import-preview">
-            <h4 class="font-semibold">نتیجه پیش‌نمایش</h4>
+            <h3 class="font-semibold">نتیجه پیش‌نمایش</h3>
             <p class="mt-2">{{ importPreview.totalRows }} ردیف بررسی شد؛ {{ importPreview.eligible }} ردیف قابل واردسازی است.</p>
             <p>{{ importPreview.skippedDuplicates }} ردیف تکراری و {{ importPreview.skippedInvalid }} ردیف نامعتبر رد می‌شود.</p>
             @if (importPreview.duplicateRows?.length) { <p>ردیف‌های تکراری: {{ importPreview.duplicateRows?.join('، ') }}</p> }
