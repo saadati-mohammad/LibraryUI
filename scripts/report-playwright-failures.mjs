@@ -27,7 +27,7 @@ function walk(suite, parent = '') {
           return match ? `${match[1]}:${match[2]}` : null;
         }).filter(Boolean);
         // TEMP debug: surface a short error excerpt (revert after root-causing).
-        const errExcerpt = (test.results ?? []).flatMap(r => r.errors ?? []).map(e => String(e.message ?? '').replace(/\s+/g, ' ')).join(' || ').substring(0, 400);
+        const errExcerpt = (test.results ?? []).flatMap(r => r.errors ?? []).map(e => String(e.message ?? '').replace(/\s+/g, ' ')).join(' || ').substring(0, 1500);
         const details = `${locations.length ? `; source line: ${locations[0]}` : ''}${errExcerpt ? `; err: ${errExcerpt}` : ''}${contexts.length ? `; last typography route: ${contexts.at(-1)}` : ''}${axeIds.length ? `; axe rules: ${axeIds.join(', ')}` : ''}${contrast.length ? `; contrast (tag, foreground, background, ratio): ${contrast.slice(0, 10).join(' | ')}` : ''}${contract.length ? `; contract stages: ${contract.join(', ')}` : ''}${loanStages.length ? `; last loan stage: ${loanStages.at(-1)}` : ''}`;
         console.log(`::error title=Playwright failure::${escape(`${spec.file ?? suite.file ?? ''}: ${prefix} › ${spec.title} [${test.projectName ?? ''}]${details}`)}`);
       }

@@ -8,6 +8,9 @@ test('admin manages staff accounts without deleting history', async ({ page }) =
     contentType: 'application/json',
     body: JSON.stringify({ token: `e30.${payload}.signature`, username: 'admin', role: 'ADMIN', expiresInSeconds: 3600 }),
   }));
+  // The fake token is rejected by the real unread-count endpoint; mock it so the
+  // session-expiry interceptor does not redirect mid-test.
+  await page.route('**/api/notifications/unread-count', route => route.fulfill({ status: 200, contentType: 'application/json', body: '{"count":0}' }));
   await page.route('**/api/book**', route => route.fulfill({
     status: 200,
     contentType: 'application/json',

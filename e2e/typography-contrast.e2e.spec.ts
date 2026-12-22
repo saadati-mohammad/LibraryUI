@@ -63,7 +63,8 @@ test.describe('Typography and text contrast', () => {
         await page.goto(route);
         await page.waitForLoadState('networkidle').catch(() => {});
         if (theme === 'dark' && await page.locator('html').getAttribute('data-theme') !== 'dark') {
-          await page.getByRole('button', { name: /پوسته تیره/ }).click();
+          await page.getByRole('button', { name: /پوسته/ }).click();
+          await page.getByRole('menuitem', { name: 'تیره' }).click();
         }
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
         await expectReadableText(page, route, theme);
@@ -73,7 +74,8 @@ test.describe('Typography and text contrast', () => {
         ).toBe(true);
       }
       if (theme === 'dark') {
-        await page.getByRole('button', { name: /پوسته روشن/ }).click();
+        await page.getByRole('button', { name: /پوسته/ }).click();
+        await page.getByRole('menuitem', { name: 'روشن' }).click();
       }
     }
   });

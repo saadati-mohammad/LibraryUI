@@ -38,7 +38,7 @@
       mat-icon-button
       class="theme-toggle"
       [matMenuTriggerFor]="themeMenu"
-      aria-label="انتخاب پوسته"
+      [attr.aria-label]="themeToggleLabel()"
       matTooltip="انتخاب پوسته"
     >
       <mat-icon aria-hidden="true">{{ isDark() ? 'light_mode' : 'dark_mode' }}</mat-icon>

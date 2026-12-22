@@ -55,14 +55,14 @@ test('member registers, reserves a real catalog title, manages the reservation, 
   await page.goto(`/catalog?q=${encodeURIComponent(title)}`);
   await page.getByRole('link', { name: new RegExp(title) }).click();
   await page.getByRole('button', { name: 'رزرو این کتاب' }).click();
-  await expect(page.getByRole('status')).toContainText('رزرو ثبت شد');
+  await expect(page.getByRole('status').filter({ hasText: 'رزرو ثبت شد' })).toBeVisible();
   await page.goto('/account');
   const reservation = page.getByRole('article').filter({ hasText: title });
   await expect(reservation).toBeVisible();
   await reservation.getByRole('button', { name: 'لغو رزرو' }).click();
   // cancel() opens a confirmation dialog; accept it before asserting the toast.
   await page.getByRole('dialog').getByRole('button', { name: 'لغو رزرو' }).click();
-  await expect(page.getByRole('status')).toContainText('رزرو لغو شد');
+  await expect(page.getByRole('status').filter({ hasText: 'رزرو لغو شد' })).toBeVisible();
 
   await page.goto('/book');
   await expect(page).toHaveURL('/account');
