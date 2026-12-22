@@ -253,6 +253,9 @@
 }
 
 .app-header a[mat-icon-button] { color: #ccd6f6; --mat-icon-button-icon-color: #ccd6f6; position: relative; }
+/* هر دکمهٔ آیکونی هدر (از جمله راهنمای میان‌برها که کلاس ندارد) باید رنگ روشن صریح داشته
+   باشد؛ در غیر این صورت رنگ پیش‌فرض تیرهٔ Material روی نوار تیره کنتراست 1.89 می‌سازد. */
+.app-header .mat-mdc-icon-button { color: #ccd6f6; --mat-icon-button-icon-color: #ccd6f6; }
 .unread-count { position: absolute; inset-block-start: 0; inset-inline-end: 0; min-width: 1.1rem; border-radius: 1rem; padding: .05rem .2rem; background: #b91c1c; color: #fff; font-size: .65rem; line-height: 1.1rem; text-align: center; }
 
 .toolbar-brand { color:#fff; text-decoration:none; font-weight:700; white-space:nowrap; }

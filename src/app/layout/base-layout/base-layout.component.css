@@ -149,7 +149,8 @@
 @media (forced-colors: active) { .skip-link:focus { border: 2px solid CanvasText; } }
 
 .staff-breadcrumb { padding:.6rem 1rem; background:var(--app-light-bg-secondary); color:var(--app-light-text-secondary); border-bottom:1px solid var(--app-light-border-color); font-size:.9rem; }
-.staff-breadcrumb a { color:var(--app-light-text-link); }
+/* زیرخط برای تمایز لینک از متن اطراف بدون تکیه بر رنگ (axe: link-in-text-block). */
+.staff-breadcrumb a { color:var(--app-light-text-link); text-decoration:underline; text-underline-offset:2px; }
 @media print { .staff-breadcrumb { display:none; } }
 
 /* نوار پیشرفت ناوبری — position:fixed تا CLS ایجاد نکند. */
