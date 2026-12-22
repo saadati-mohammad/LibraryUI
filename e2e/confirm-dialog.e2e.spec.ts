@@ -72,13 +72,9 @@ test.describe('Shared confirmation dialog', () => {
       data: { personId: person['id'], bookId: book['id'] },
     });
     expect(loanResponse.status()).toBe(201);
-    const loansLink = page.getByRole('link', { name: 'امانت‌ها' }).first();
-    if (await loansLink.isVisible()) {
-      await loansLink.click();
-    } else {
-      await page.getByRole('button', { name: 'منوی اصلی' }).click();
-      await page.getByRole('menuitem', { name: 'امانت‌ها' }).click();
-    }
+    // Loans link lives behind the header navigation drawer.
+    await page.locator('#staff-nav-toggle').click();
+    await page.locator('#staff-navigation').getByRole('link', { name: 'امانت‌ها' }).click();
     await expect(page).toHaveURL(/\/loan/, { timeout: 15_000 });
 
     const loanRow = page.getByRole('row').filter({ hasText: String(book['title']) });

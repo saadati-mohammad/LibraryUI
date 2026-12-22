@@ -49,11 +49,9 @@ test('admin manages staff accounts without deleting history', async ({ page }) =
   await page.getByRole('button', { name: 'ورود' }).click();
   await expect(page).toHaveURL(/\/book/);
 
-  const mobileMenu = page.getByRole('button', { name: 'منوی اصلی' });
-  if (await mobileMenu.isVisible()) await mobileMenu.click();
-  const staffLink = page.getByRole('link', { name: 'حساب‌های کارکنان' });
-  if (await staffLink.isVisible()) await staffLink.click();
-  else await page.getByRole('menuitem', { name: 'حساب‌های کارکنان' }).click();
+  // Section links live behind the header navigation drawer at every breakpoint.
+  await page.locator('#staff-nav-toggle').click();
+  await page.locator('#staff-navigation').getByRole('link', { name: 'حساب‌های کارکنان' }).click();
   await expect(page.getByRole('heading', { name: 'حساب‌های کارکنان' })).toBeVisible();
   await page.getByLabel('وضعیت حساب').selectOption('all');
   const username = `qa-${Date.now()}`;

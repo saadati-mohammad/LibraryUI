@@ -60,6 +60,8 @@ test('member registers, reserves a real catalog title, manages the reservation, 
   const reservation = page.getByRole('article').filter({ hasText: title });
   await expect(reservation).toBeVisible();
   await reservation.getByRole('button', { name: 'لغو رزرو' }).click();
+  // cancel() opens a confirmation dialog; accept it before asserting the toast.
+  await page.getByRole('dialog').getByRole('button', { name: 'لغو رزرو' }).click();
   await expect(page.getByRole('status')).toContainText('رزرو لغو شد');
 
   await page.goto('/book');
