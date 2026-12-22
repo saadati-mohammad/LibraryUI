@@ -137,7 +137,8 @@ test.describe('Shared confirmation dialog', () => {
     const created = await createdPromise;
     console.log(`LOAN_STAGE:loan-response-${created.status()}`);
     expect(created.status()).toBe(201);
-    const loan = await created.json() as { id: number };
+    // Do not re-read the response body here: the page has already consumed it
+    // and the renderer can evict it before response.json() resolves.
     await expect(modal).toBeHidden();
 
     const row = page.getByRole('row').filter({ hasText: String(book['title']) });
@@ -150,7 +151,7 @@ test.describe('Shared confirmation dialog', () => {
     console.log('LOAN_STAGE:return-dialog');
     const returnedPromise = page.waitForResponse((response) =>
       response.request().method() === 'PUT'
-      && response.url().includes(`/api/loan/${loan.id}/return`),
+      && /\/api\/loan\/\d+\/return/.test(response.url()),
     );
     await dialog.getByRole('button', { name: 'ثبت بازگشت' }).click();
     expect((await returnedPromise).ok()).toBe(true);
