@@ -17,6 +17,11 @@ test('member workbook requires review before import and resets preview when the 
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ content: [], totalPages: 0, totalElements: 0, number: 0, size: 10 }),
   }));
+  // The forged session token would make the header's unread-count poll return 401 and the
+  // interceptor would bounce the page to /login mid-test; mock it like the other endpoints.
+  await page.route('**/api/notifications/unread-count', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ count: 0 }),
+  }));
   await page.route('**/api/excel-import/persons/preview', route => route.fulfill({
     status: 200,
     contentType: 'application/json',

@@ -26,9 +26,7 @@ function walk(suite, parent = '') {
           const match = String(error.stack ?? error.message ?? '').match(/(?:^|\/)e2e\/[a-z0-9.-]+\.spec\.ts:(\d+):(\d+)/i);
           return match ? `${match[1]}:${match[2]}` : null;
         }).filter(Boolean);
-        // TEMP-DEBUG: first lines of the error message (page data is mocked/empty here).
-        const errMsg = (test.results ?? []).flatMap(result => result.errors ?? []).map(error => String(error.message ?? '')).join(' ¶ ').replace(/\s+/g, ' ').slice(0, 700);
-        const details = `${errMsg ? `; err: ${errMsg}` : ''}${locations.length ? `; source line: ${locations[0]}` : ''}${contexts.length ? `; last typography route: ${contexts.at(-1)}` : ''}${axeIds.length ? `; axe rules: ${axeIds.join(', ')}` : ''}${contrast.length ? `; contrast (tag, foreground, background, ratio): ${contrast.slice(0, 10).join(' | ')}` : ''}${contract.length ? `; contract stages: ${contract.join(', ')}` : ''}${loanStages.length ? `; last loan stage: ${loanStages.at(-1)}` : ''}`;
+        const details = `${locations.length ? `; source line: ${locations[0]}` : ''}${contexts.length ? `; last typography route: ${contexts.at(-1)}` : ''}${axeIds.length ? `; axe rules: ${axeIds.join(', ')}` : ''}${contrast.length ? `; contrast (tag, foreground, background, ratio): ${contrast.slice(0, 10).join(' | ')}` : ''}${contract.length ? `; contract stages: ${contract.join(', ')}` : ''}${loanStages.length ? `; last loan stage: ${loanStages.at(-1)}` : ''}`;
         console.log(`::error title=Playwright failure::${escape(`${spec.file ?? suite.file ?? ''}: ${prefix} › ${spec.title} [${test.projectName ?? ''}]${details}`)}`);
       }
     }
