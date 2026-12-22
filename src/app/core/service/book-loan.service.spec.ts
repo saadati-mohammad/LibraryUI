@@ -62,4 +62,13 @@ describe('BookLoanService', () => {
     expect(req.request.method).toBe('PUT');
     req.flush({} as BookLoanModel);
   });
+
+  it('renews a loan via PUT /{id}/renew with an empty JSON body', () => {
+    service.renewLoan(7).subscribe();
+
+    const req = httpMock.expectOne(`${service.baseUrl}/7/renew`);
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({});
+    req.flush({ id: 7, dueDate: '2025-03-01' } as BookLoanModel);
+  });
 });

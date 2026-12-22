@@ -11,6 +11,7 @@ import { catchError, of, switchMap, timer } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../core/service/auth.service';
 import { ThemeChoice, ThemeService } from '../../../core/service/theme.service';
+import { normalizePersianSearch } from '../../../core/util/persian-text.util';
 
 interface NavLink {
   path: string;
@@ -48,6 +49,8 @@ export class HeaderComponent {
   readonly unread = signal<number | null>(null);
   readonly navigationOpen = signal(false);
   readonly shortcutsOpen = signal(false);
+  /** عبارت کادر جست‌وجوی سراسری هدر. */
+  readonly searchQuery = signal('');
 
   constructor() {
     timer(0, 60000).pipe(
@@ -65,8 +68,22 @@ export class HeaderComponent {
     if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey && !target?.closest('input, textarea, select, [contenteditable="true"]')) { event.preventDefault(); this.shortcutsOpen.update(open => !open); return; }
     if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'k' && this.auth.isAuthenticated()) {
       event.preventDefault();
+      // اگر کادر جست‌وجوی هدر در دسترس است فوکوس به آن می‌رود؛ وگرنه صفحهٔ جست‌وجو باز می‌شود.
+      const searchInput = document.getElementById('header-global-search');
+      if (searchInput instanceof HTMLInputElement) {
+        searchInput.focus();
+        searchInput.select();
+        return;
+      }
       void this.router.navigate(['/search']);
     }
+  }
+
+  /** ارسال کادر جست‌وجوی هدر به صفحهٔ جست‌وجو با `q` در URL. */
+  submitSearch(): void {
+    const q = normalizePersianSearch(this.searchQuery());
+    this.searchQuery.set(q);
+    void this.router.navigate(['/search'], q ? { queryParams: { q } } : {});
   }
 
   /** Signed-in operator name, shown in the toolbar. */

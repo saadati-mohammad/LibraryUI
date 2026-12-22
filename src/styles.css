@@ -509,3 +509,6 @@ html[data-high-contrast] {
 }
 html[data-high-contrast] :focus-visible { outline: 3px solid #00489e; outline-offset: 2px; }
 @media (forced-colors: active) { :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; } }
+
+/* متن فقط برای صفحه‌خوان (اعلام تغییر مسیر و پیام‌های زنده). */
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }

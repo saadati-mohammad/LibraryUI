@@ -52,7 +52,8 @@
             <th mat-header-cell *matHeaderCellDef>
               {{ column.header }}
             </th>
-            <td mat-cell *matCellDef="let element" [attr.data-label]="column.header" [ngClass]="getCellClass(column, element)">
+            <td mat-cell *matCellDef="let element" [attr.data-label]="column.header" [ngClass]="getCellClass(column, element)"
+              [matTooltip]="getCellTooltip(column, element)" matTooltipPosition="above">
               <span [class]="column.badgeClass?.(element) || ''">{{ column.cell(element) }}</span>
             </td>
           }

@@ -28,6 +28,7 @@ export interface TableColumn<T = TableRow> {
   cell(element: T): string; // تابعی برای نمایش محتوای سلول
   badgeClass?(element: T): string; // CSS classes only; cell content is always text
   cellClass?(element: T): string; // برای کلاس‌دهی خاص به سلول‌ها (مثلا برای badge)
+  tooltip?(element: T): string; // متن tooltip سلول؛ اگر نباشد سلول tooltip ندارد
   isSticky?: boolean; // برای ستون‌های چسبان (sticky)
   isStickyEnd?: boolean; // برای ستون‌های چسبان در انتها (مانند عملیات)
   isImageColumn?: boolean; // برای شناسایی ستون تصویر
@@ -141,9 +142,9 @@ export class ListComponent implements OnChanges {
     return column.cellClass ? column.cellClass(element) : '';
   }
 
-  // برای tooltip تاریخ‌ها یا متن‌های طولانی
+  // tooltip سفارشی ستون (مثلاً تاریخ آخرین تمدید)؛ بدون تعریف، سلول tooltip ندارد.
   getCellTooltip(column: TableColumn, element: TableRow): string {
-    return column.cell(element); // به طور پیش‌فرض همان محتوای سلول
+    return column.tooltip ? column.tooltip(element) : '';
   }
 
   isButtonVisible(button: ActionButtonConfig, element: TableRow): boolean {

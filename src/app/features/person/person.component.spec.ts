@@ -1,5 +1,6 @@
 import type { MockedObject } from "vitest";
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -61,6 +62,7 @@ describe('PersonComponent', () => {
         await TestBed.configureTestingModule({
             imports: [PersonComponent],
             providers: [
+                provideRouter([]),
                 provideNoopAnimations(),
                 provideHttpClient(withXhr()),
                 provideHttpClientTesting(),

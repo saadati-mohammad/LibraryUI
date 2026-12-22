@@ -1,5 +1,6 @@
 <!-- صفحه مدیریت کتاب‌ها با استفاده از Tailwind CSS -->
 @if (!isSlaveMode) {
+  <main>
   <div class="container mx-auto px-4 py-6 rtl">
     <!-- کارت اصلی محتوا -->
     <div class="bg-white shadow-lg rounded-lg overflow-hidden">
@@ -199,6 +200,7 @@
       </div>
     </div>
   </div>
+  </main>
 }
 
 <!-- قالب ستون عملیات (بدون تغییر) -->
@@ -307,7 +309,7 @@
           }
           @if (phoneScannerSession) {
             <section class="phone-pairing mt-3 rounded-xl border border-emerald-300 bg-emerald-50 p-3" aria-label="اتصال امن اسکنر گوشی">
-              <h3 class="font-semibold text-emerald-950">اتصال موقت گوشی · تا ۱۰ دقیقه</h3>
+              <h2 class="font-semibold text-emerald-950">اتصال موقت گوشی · تا ۱۰ دقیقه</h2>
               <p class="my-1 text-sm text-emerald-950">QR را با دوربین یا PWA اسکنر بخوانید. برای ثبت پشت‌سرهم، «ثبت پیوسته» را روشن کنید.</p>
               <canvas id="phoneScannerQr" class="mx-auto my-2 max-w-full rounded bg-white" width="240" height="240"
                 role="img" aria-label="QR اتصال یک‌بارمصرف اسکنر گوشی"></canvas>
@@ -330,7 +332,7 @@
           @if (reviewBatchIsbns.length > 0) {
             <section class="mt-3 rounded-lg border border-indigo-300 bg-indigo-50 p-3 text-indigo-950" aria-label="صف اسکن برای بازبینی">
               <div class="flex items-center justify-between gap-2">
-                <h3 class="font-semibold">صف بازبینی ({{reviewBatchIsbns.length}} از ۵۰)</h3>
+                <h2 class="font-semibold">صف بازبینی ({{reviewBatchIsbns.length}} از ۵۰)</h2>
                 <button type="button" class="rounded border border-indigo-700 px-3 py-1 text-sm font-semibold hover:bg-indigo-100"
                   (click)="reviewBatchIsbns.length = 0">پاک‌کردن صف</button>
               </div>
@@ -366,7 +368,7 @@
         </section>
       }
       <section class="rounded-md border border-gray-300 p-3 my-4" aria-labelledby="bookWorkLabel">
-        <h3 id="bookWorkLabel" class="font-semibold">اثر فکری (اختیاری)</h3>
+        <h2 id="bookWorkLabel" class="font-semibold">اثر فکری (اختیاری)</h2>
         <p class="text-sm">بدون انتخاب، برای کتاب جدید یک اثر مستقل ساخته می‌شود. در ویرایش، انتخاب «بدون اثر» پیوند را حذف می‌کند و ذخیرهٔ کتابِ بدون اثر نیز آن را بدون اثر نگه می‌دارد.</p>
         @if (currentFormOperation !== FormOperationEnum.VIEW) {
           <label for="workQuery">جست‌وجوی اثر</label>
@@ -701,7 +703,7 @@
     <div class="space-y-4">
       <!-- راهنمای کاربر -->
       <div>
-        <h3 class="text-lg font-medium text-gray-800">راهنمای بارگذاری</h3>
+        <h2 class="text-lg font-medium text-gray-800">راهنمای بارگذاری</h2>
         <p class="mt-1 text-sm text-gray-600">
           برای بارگذاری گروهی کتاب‌ها، لطفاً فایل اکسل (`.xlsx`) خود را مطابق با الگوی استاندارد آماده و در بخش زیر
           بارگذاری کنید.
@@ -745,7 +747,7 @@
         }
         @if (importPreview) {
           <section class="mt-4 rounded-lg border border-indigo-300 bg-indigo-50 p-4 text-indigo-950" aria-label="پیش‌نمایش واردسازی کتاب‌ها" role="status">
-            <h3 class="font-semibold">پیش‌نمایش فایل · {{importPreview.totalRows ?? 0}} ردیف داده</h3>
+            <h2 class="font-semibold">پیش‌نمایش فایل · {{importPreview.totalRows ?? 0}} ردیف داده</h2>
             <p class="mt-1 text-sm">{{importPreview.eligible ?? 0}} ردیف قابل واردسازی است؛ {{importPreview.skippedDuplicates ?? 0}} ردیف تکراری و {{importPreview.skippedInvalid ?? 0}} ردیف نامعتبر وارد نمی‌شود.</p>
             @if (importPreview.duplicateRows?.length) {
               <p class="mt-2 text-sm">ردیف‌های تکراری: {{importPreview.duplicateRows?.join('، ')}}</p>
