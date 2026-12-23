@@ -1,10 +1,12 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 // Turns the CI build job's tool output (eslint JSON, tsc logs, the unit-test
-// log) into GitHub ::error annotations so lint/typecheck/unit failures are
-// visible in the check UI without downloading artifacts. Emits only file,
-// line and message; never prints raw environment or credentials.
+// log, the production build log) into GitHub ::error annotations so
+// lint/typecheck/unit/build failures are visible in the check UI without
+// downloading artifacts, and appends the same list to the job step summary.
+// Emits only file, line and message; never prints raw environment or
+// credentials. Never throws: parsing problems are ignored per section.
 const dir = process.argv[2] ?? 'ci-logs';
 const MAX_ANNOTATIONS = 40;
 
@@ -13,12 +15,22 @@ const relative = (file) => String(file).replace(/^.*?LibraryUI[\\/]/, '').replac
 
 let emitted = 0;
 const seen = new Set();
+const collected = [];
 function emit(file, line, title, message) {
   const key = `${file}:${line}:${message}`;
   if (seen.has(key) || emitted >= MAX_ANNOTATIONS) return;
   seen.add(key);
   emitted += 1;
+  collected.push({ file: relative(file), line, title, message });
   console.log(`::error file=${relative(file)},line=${line},title=${escape(title)}::${escape(message)}`);
+}
+function emitGlobal(title, message) {
+  const key = `::${title}:${message}`;
+  if (seen.has(key) || emitted >= MAX_ANNOTATIONS) return;
+  seen.add(key);
+  emitted += 1;
+  collected.push({ file: null, line: null, title, message });
+  console.log(`::error title=${escape(title)}::${escape(message)}`);
 }
 
 function readIfExists(name) {
@@ -79,7 +91,58 @@ if (unitText) {
   }
 }
 
+// 4) Production build log (Angular/esbuild): `✘ [ERROR] NGxxxx: message`
+//    followed within a few lines by the `path:line:col` location, plus the
+//    classic `path(line,col): error TSxxxx:` shape for compiler output.
+const buildText = readIfExists('build.log');
+if (buildText) {
+  const lines = buildText.split('\n');
+  let buildErrorsParsed = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const classic = lines[i].match(/^(.*?)\((\d+),(\d+)\): error (TS\d+): (.+)$/);
+    if (classic) {
+      emit(classic[1], Number(classic[2]), classic[4], classic[5]);
+      buildErrorsParsed += 1;
+      continue;
+    }
+    const esbuild = lines[i].match(/^\s*(?:✘\s*)?\[ERROR\]\s+((?:NG|TS)\d+):\s*(.+)$/);
+    if (!esbuild) continue;
+    const code = esbuild[1];
+    const message = esbuild[2].replace(/\s*\[plugin [^\]]+\]\s*$/, '').trim().substring(0, 300);
+    let location = null;
+    for (let j = i + 1; j < Math.min(i + 9, lines.length); j++) {
+      const found = lines[j].match(/^\s+(?:at\s+)?((?:src|e2e|scripts)\/[^:\s]+):(\d+):(\d+)\s*$/);
+      if (found) {
+        location = { file: found[1], line: Number(found[2]) };
+        break;
+      }
+    }
+    if (location) emit(location.file, location.line, `Build (${code})`, message);
+    else emitGlobal(`Build (${code})`, `${message} — see build.log in the ci-tool-logs artifact.`);
+    buildErrorsParsed += 1;
+  }
+  if (buildErrorsParsed === 0 && /(?:✘\s*\[ERROR\]|build failed|error during build|Application bundle generation failed)/i.test(buildText)) {
+    emitGlobal('Production build', 'Build failed — see build.log in the ci-tool-logs artifact.');
+  }
+}
+
 if (emitted > 0) {
   console.log(`::notice title=CI failure annotations::${emitted} annotation(s) generated from ${dir}`);
+}
+
+// Same list on the job's step summary page so failures are readable without
+// opening the raw log or downloading the artifact.
+const summaryPath = process.env['GITHUB_STEP_SUMMARY'];
+if (summaryPath && collected.length > 0) {
+  try {
+    const lines = ['### CI failure annotations', ''];
+    for (const entry of collected.slice(0, 40)) {
+      const where = entry.file ? `\`${entry.file}${entry.line ? `:${entry.line}` : ''}\`` : '(build)';
+      const text = String(entry.message).replace(/`/g, "'").replace(/\s+/g, ' ').substring(0, 240);
+      lines.push(`- ${where} — **${entry.title}**: ${text}`);
+    }
+    lines.push('', 'Raw tool output: `ci-tool-logs` artifact on this run.', '');
+    appendFileSync(summaryPath, lines.join('\n'));
+  } catch { /* summary is best-effort */ }
 }
 process.exit(0);
