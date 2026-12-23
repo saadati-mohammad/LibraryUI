@@ -5,6 +5,9 @@ on:
     branches: [ master, main, feature/system-overhaul ]
   pull_request:
     branches: [ master, main ]
+  # Run the whole suite on demand from the Actions tab without a push,
+  # so heavy tests always execute on GitHub instead of local machines.
+  workflow_dispatch:
 
 jobs:
   build:
@@ -25,22 +28,50 @@ jobs:
         run: npm ci --omit=peer
 
       - name: Lint (fails on errors)
-        run: npm run lint
+        shell: bash
+        run: |
+          mkdir -p ci-logs
+          npm run lint 2>&1 | tee ci-logs/lint.log
 
       - name: Type check application and browser tests
-        run: npm run typecheck
+        shell: bash
+        run: npm run typecheck 2>&1 | tee ci-logs/typecheck.log
 
       - name: Deployment metadata tests
-        run: node --test scripts/release-info.test.cjs
+        shell: bash
+        run: node --test scripts/release-info.test.cjs 2>&1 | tee ci-logs/metadata.log
 
       - name: Unit tests (headless)
-        run: npm run test:ci
+        shell: bash
+        run: npm run test:ci 2>&1 | tee ci-logs/unit.log
 
       - name: Production build
         run: npm run build
 
       - name: Dependency audit (skip optional peer dependencies)
         run: npm audit --omit=peer --audit-level=high
+
+      # Surface lint / typecheck / unit failures as check annotations so they are
+      # readable in the PR UI without downloading logs, then keep the raw tool
+      # output as an artifact for deeper debugging.
+      - name: Annotate build-job failures
+        if: failure()
+        shell: bash
+        run: |
+          mkdir -p ci-logs
+          npx eslint "src/**/*.ts" "src/**/*.html" -f json -o ci-logs/eslint.json || true
+          npx tsc --noEmit -p tsconfig.json --pretty false > ci-logs/tsc.log 2>&1 || true
+          npx tsc --noEmit -p tsconfig.e2e.json --pretty false > ci-logs/tsc-e2e.log 2>&1 || true
+          node scripts/report-ci-failures.mjs ci-logs || true
+
+      - name: Upload CI tool logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-tool-logs
+          path: ci-logs/
+          if-no-files-found: ignore
+          retention-days: 7
 
   integration:
     name: Full-stack browser tests

@@ -54,4 +54,53 @@ describe('MemberAccountComponent loan pagination', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('کتاب دوم');
   });
+
+  it('renews a loan, reports the new due date and reloads the current page', () => {
+    loansRequest(0).flush(page(0, 'کتاب اول'));
+    const loan = {
+      id: 11,
+      title: 'کتاب اول',
+      author: 'نویسنده',
+      loanDate: '2026-01-01',
+      dueDate: '2026-02-01',
+      returnDate: null,
+      status: 'ON_LOAN' as const,
+    };
+    fixture.componentInstance.renew(loan);
+    // Re-entry guard: a second call while one is in flight must not add a request.
+    fixture.componentInstance.renew(loan);
+    const renew = http.expectOne(`${url}/loans/11/renew`);
+    expect(renew.request.method).toBe('POST');
+    expect(renew.request.body).toEqual({});
+    renew.flush({ ...loan, dueDate: '2026-03-01' });
+    expect(fixture.componentInstance.renewingId()).toBeNull();
+    expect(fixture.componentInstance.error()).toBeNull();
+    expect(fixture.componentInstance.message()).toContain('امانت تمدید شد');
+    expect(fixture.componentInstance.message()).toContain('2026-03-01');
+    loansRequest(0).flush(page(0, 'کتاب اول'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('تمدید');
+  });
+
+  it('surfaces a failed renew and reloads without leaving the button stuck', () => {
+    loansRequest(0).flush(page(0, 'کتاب اول'));
+    const loan = {
+      id: 12,
+      title: 'کتاب اول',
+      author: 'نویسنده',
+      loanDate: '2026-01-01',
+      dueDate: '2026-02-01',
+      returnDate: null,
+      status: 'ON_LOAN' as const,
+    };
+    fixture.componentInstance.renew(loan);
+    const renew = http.expectOne(`${url}/loans/12/renew`);
+    renew.flush('Conflict', { status: 409, statusText: 'Conflict' });
+    expect(fixture.componentInstance.renewingId()).toBeNull();
+    expect(fixture.componentInstance.message()).toBeNull();
+    expect(fixture.componentInstance.error()).toBeTruthy();
+    loansRequest(0).flush(page(0, 'کتاب اول'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('تمدید');
+  });
 });

@@ -1,6 +1,35 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, APIRequestContext } from '@playwright/test';
+import { Buffer } from 'node:buffer';
 
-test('member registers, reserves a real catalog title, manages the reservation, and is kept out of staff routes', async ({ page }) => {
+async function createMultipart(
+  request: APIRequestContext,
+  path: string,
+  partName: string,
+  entity: Record<string, unknown>,
+  token: string,
+): Promise<Record<string, unknown>> {
+  const response = await request.post(path, {
+    headers: { Authorization: `Bearer ${token}` },
+    multipart: {
+      [partName]: {
+        name: `${partName}.json`,
+        mimeType: 'application/json',
+        buffer: Buffer.from(JSON.stringify(entity)),
+      },
+    },
+  });
+  expect(response.status()).toBe(201);
+  return response.json();
+}
+
+function uniqueIsbn10(seed: string): string {
+  const body = seed.replace(/\D/g, '').slice(-9).padStart(9, '0');
+  const sum = [...body].reduce((total, digit, index) => total + Number(digit) * (10 - index), 0);
+  const check = (11 - (sum % 11)) % 11;
+  return `${body}${check === 10 ? 'X' : check}`;
+}
+
+test('member registers, reserves a real catalog title, manages the reservation, and is kept out of staff routes', async ({ page, request }) => {
   const suffix = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
   const title = `کتاب عضو ${suffix}`;
 
@@ -51,6 +80,38 @@ test('member registers, reserves a real catalog title, manages the reservation, 
   await page.getByRole('button', { name: 'صفحهٔ قبلی' }).click();
   await expect(page.getByRole('heading', { name: 'امانت صفحه اول' })).toBeVisible();
   await page.unroute(isLoansRequest);
+
+  // Real end-to-end renewal against the backend (checklist row 10): look up the
+  // registered member's person by the known national id, lend a freshly created
+  // book to them through the staff API, then renew it from the member UI.
+  const adminLogin = await request.post('/api/auth/login', { data: { username: 'admin', password: 'admin' } });
+  expect(adminLogin.ok()).toBe(true);
+  const adminToken = ((await adminLogin.json()) as { token: string }).token;
+  const personResponse = await request.get(`/api/person?nationalId=${nationalId}&page=0&size=10`, {
+    headers: { Authorization: `Bearer ${adminToken}` },
+  });
+  expect(personResponse.ok()).toBe(true);
+  const persons = (await personResponse.json()) as { content: Array<{ id: number }> };
+  expect(persons.content.length).toBeGreaterThan(0);
+  const personId = persons.content[0].id;
+  const loanBook = await createMultipart(request, '/api/book', 'book', {
+    title: `کتاب تمدید عضو ${suffix}`,
+    author: 'نویسنده عضو',
+    subject: 'کتاب‌های اعضا',
+    isbn10: uniqueIsbn10(suffix),
+    active: true,
+  }, adminToken);
+  const loanCreate = await request.post('/api/loan', {
+    headers: { Authorization: `Bearer ${adminToken}` },
+    data: { personId, bookId: loanBook['id'] },
+  });
+  expect(loanCreate.status()).toBe(201);
+
+  await page.goto('/account');
+  const loanArticle = page.getByRole('article').filter({ hasText: `کتاب تمدید عضو ${suffix}` });
+  await expect(loanArticle).toBeVisible();
+  await loanArticle.getByRole('button', { name: 'تمدید' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'امانت تمدید شد' })).toBeVisible();
 
   await page.goto(`/catalog?q=${encodeURIComponent(title)}`);
   await page.getByRole('link', { name: new RegExp(title) }).click();
