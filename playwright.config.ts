@@ -24,7 +24,10 @@ export default defineConfig({
   testDir: './e2e',
   timeout: 60_000,
   fullyParallel: false,
-  retries: 0,
+  // One retry on CI only: a one-off flake must not burn a full ~11-minute run,
+  // but flakiness stays visible — report-playwright-failures.mjs turns any test
+  // that failed before passing into a ::warning annotation on a green run.
+  retries: process.env['CI'] ? 1 : 0,
   reporter: [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]],
   use: {
     baseURL: 'http://localhost:4200',
