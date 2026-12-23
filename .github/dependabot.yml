@@ -10,6 +10,16 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: 'chore(deps)'
+    # Framework packages must move in lockstep: one grouped Angular PR instead
+    # of five single-package PRs, same for the FullCalendar pair.
+    groups:
+      angular-framework:
+        patterns:
+          - '@angular/*'
+      fullcalendar:
+        patterns:
+          - 'fullcalendar'
+          - '@fullcalendar/*'
 
   # Keep GitHub Actions (checkout, setup-node, cache, upload-artifact, …)
   # current so CI never runs on deprecated action majors.

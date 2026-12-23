@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [ master, main, feature/system-overhaul ]
+    branches: [ master, main ]
   pull_request:
     branches: [ master, main ]
   # Run the whole suite on demand from the Actions tab without a push,
