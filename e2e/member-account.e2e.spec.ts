@@ -137,7 +137,10 @@ test('member registers, reserves a real catalog title, manages the reservation, 
   // account page, which carries its own logout control.
   await page.goto('/account');
   await page.getByRole('button', { name: 'خروج' }).click();
-  await expect(page).toHaveURL(/\/login/);
+  // The member account page signs out to the public home with a cleared token.
+  await expect(page).toHaveURL('/');
+  const token = await page.evaluate(() => localStorage.getItem('library.auth.token'));
+  expect(token).toBeFalsy();
   await page.goto('/account');
   await expect(page).toHaveURL(/\/login\?returnUrl=/);
 });
