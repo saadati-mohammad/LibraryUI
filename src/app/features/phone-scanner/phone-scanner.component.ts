@@ -26,10 +26,18 @@ import { CameraBarcodeScannerService } from '../../core/service/camera-barcode-s
           <p class="connected" role="status">{{registeredDeviceId !== null ? 'گوشی ثبت‌شده و مجاز' : 'گوشی موقت'}} به فرم کتاب در رایانه وصل است. بارکد ISBN را اسکن کنید.</p>
           <div class="camera-frame" [hidden]="!cameraActive && !cameraStarting">
             <video #video autoplay muted playsinline aria-label="نمای زندهٔ دوربین گوشی"></video>
-            <div class="viewfinder" aria-hidden="true"><span></span></div>
+            <div class="viewfinder" aria-hidden="true">
+              <span class="vf-mask"></span>
+              <span class="vf-corner vf-tl"></span>
+              <span class="vf-corner vf-tr"></span>
+              <span class="vf-corner vf-bl"></span>
+              <span class="vf-corner vf-br"></span>
+              <span class="vf-line"></span>
+            </div>
+            @if(cameraFlash){<div class="vf-flash" aria-hidden="true"></div>}
             @if(cameraStarting){<div class="camera-loading" role="status">در حال آماده‌سازی دوربین…</div>}
           </div>
-          @if(cameraActive){<p class="muted">کادر راهنمای قرارگیری است؛ خواندن از کل تصویر انجام می‌شود.</p>}
+          @if(cameraActive){<p class="muted">کادر راهنمای قرارگیری است؛ خواندن فقط از داخل کادر انجام می‌شود.</p>}
           @if (cameraActive && cameraDevices.length > 1) {
             <label class="camera-select" for="phoneCameraSelect">انتخاب دوربین
               <select id="phoneCameraSelect" [value]="selectedCameraId" (change)="selectCamera($any($event.target).value)">
@@ -89,6 +97,8 @@ export class PhoneScannerComponent implements OnInit, OnDestroy {
   statusMessage = 'دوربین را روشن کنید یا بارکدخوان را به‌صورت صفحه‌کلید وصل کنید.';
   cameraStarting = false;
   cameraActive = false;
+  cameraFlash = false;
+  private cameraFlashTimer: ReturnType<typeof setTimeout> | null = null;
   cameraDevices: MediaDeviceInfo[] = [];
   selectedCameraId = '';
   torchSupported = false;
@@ -150,7 +160,10 @@ export class PhoneScannerComponent implements OnInit, OnDestroy {
       const video = this.video?.nativeElement;
       if (!video) throw new Error('Camera preview is unavailable');
       const session = await this.cameraScanner.start(video, this.selectedCameraId, value => {
-        if (value && this.cameraActive && generation === this.cameraGeneration) this.submitBarcode(value, false);
+        if (value && this.cameraActive && generation === this.cameraGeneration) {
+          this.flashCameraSuccess();
+          this.submitBarcode(value, false);
+        }
       });
       if (generation !== this.cameraGeneration) return;
       this.cameraActive = true;
@@ -177,11 +190,22 @@ export class PhoneScannerComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** ردیف ۵۱ — فلش سبز کوتاه روی کادر پس از خواندن موفق بارکد. */
+  private flashCameraSuccess(): void {
+    this.cameraFlash = true;
+    if (this.cameraFlashTimer !== null) clearTimeout(this.cameraFlashTimer);
+    this.cameraFlashTimer = setTimeout(() => {
+      this.cameraFlash = false;
+      this.cameraFlashTimer = null;
+    }, 450);
+  }
+
   stopCamera(): void {
     this.cameraGeneration++;
     this.cameraScanner.stop();
     this.cameraStarting = false;
     this.cameraActive = false;
+    this.cameraFlash = false;
     this.torchEnabled = false;
   }
 

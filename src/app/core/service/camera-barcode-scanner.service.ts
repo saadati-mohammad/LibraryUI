@@ -31,12 +31,61 @@ export class CameraBarcodeScannerService {
     const videoConstraints: MediaTrackConstraints = preferredDeviceId
       ? { deviceId: { exact: preferredDeviceId } }
       : { facingMode: { ideal: 'environment' } };
-    const controls = await reader.decodeFromConstraints(
-      { audio: false, video: videoConstraints }, video,
-      result => {
+
+    // ردیف ۵۲ — stream را خودمان می‌گیریم تا هر فریم پیش از decode به اندازهٔ کادر
+    // راهنما بریده شود و فقط محتوای داخل کادر خوانده شود.
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: videoConstraints });
+    if (generation !== this.generation) {
+      stream.getTracks().forEach(track => track.stop());
+      throw new DOMException('Camera startup was cancelled.', 'AbortError');
+    }
+    video.srcObject = stream;
+    try { await video.play(); } catch { /* muted autoplay is allowed; a stalled play is surfaced below */ }
+    // ردیف ۵۳ — نشانگر «در حال آماده‌سازی» تا اولین فریم واقعی ویدیو ادامه می‌یابد.
+    await waitForFirstFrame(video);
+    if (generation !== this.generation) {
+      stream.getTracks().forEach(track => track.stop());
+      throw new DOMException('Camera startup was cancelled.', 'AbortError');
+    }
+
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    let frameRequest = 0;
+    let lastDecodeAt = 0;
+    const decodeLoop = (now: number): void => {
+      if (generation !== this.generation) return;
+      frameRequest = requestAnimationFrame(decodeLoop);
+      if (now - lastDecodeAt < DECODE_INTERVAL_MS) return;
+      lastDecodeAt = now;
+      if (!context || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !video.videoWidth) return;
+      const crop = computeGuideCropRect(video.videoWidth, video.videoHeight);
+      if (canvas.width !== crop.w || canvas.height !== crop.h) { canvas.width = crop.w; canvas.height = crop.h; }
+      try {
+        context.drawImage(video, crop.x, crop.y, crop.w, crop.h, 0, 0, crop.w, crop.h);
+        const result = reader.decodeFromCanvas(canvas);
         if (generation === this.generation) onFrame(result?.getText() ?? null);
+      } catch {
+        if (generation === this.generation) onFrame(null);
+      }
+    };
+    frameRequest = requestAnimationFrame(decodeLoop);
+
+    const track = stream.getVideoTracks()[0];
+    const capabilities = (track?.getCapabilities?.() ?? {}) as MediaTrackCapabilities & { torch?: boolean };
+    const torchSupported = 'torch' in capabilities;
+    const controls: IScannerControls = {
+      stop: () => {
+        cancelAnimationFrame(frameRequest);
+        stream.getTracks().forEach(mediaTrack => mediaTrack.stop());
+        if (video.srcObject === stream) video.srcObject = null;
       },
-    );
+      ...(torchSupported && track
+        ? { switchTorch: async (enabled: boolean): Promise<void> => {
+            const constraints = { advanced: [{ torch: enabled }] } as unknown as MediaTrackConstraints;
+            await track.applyConstraints(constraints);
+          } }
+        : {}),
+    };
     if (generation !== this.generation) {
       controls.stop();
       throw new DOMException('Camera startup was cancelled.', 'AbortError');
@@ -45,12 +94,8 @@ export class CameraBarcodeScannerService {
 
     const [devices, activeDeviceId] = await Promise.all([
       BrowserMultiFormatReader.listVideoInputDevices().catch(() => []),
-      Promise.resolve(typeof MediaStream !== 'undefined' && video.srcObject instanceof MediaStream
-        ? video.srcObject.getVideoTracks()[0]?.getSettings().deviceId : undefined),
+      Promise.resolve(track?.getSettings().deviceId),
     ]);
-    if (generation !== this.generation) throw new DOMException('Camera startup was cancelled.', 'AbortError');
-    // ردیف ۵۳ — نشانگر «در حال آماده‌سازی» تا اولین فریم واقعی ویدیو ادامه می‌یابد.
-    await waitForFirstFrame(video);
     if (generation !== this.generation) {
       controls.stop();
       throw new DOMException('Camera startup was cancelled.', 'AbortError');
@@ -98,4 +143,43 @@ export function waitForFirstFrame(
     video.addEventListener('playing', done);
     video.addEventListener('loadeddata', done);
   });
+}
+
+/** Minimum gap between decode attempts — zxing is CPU-bound on low-end phones. */
+const DECODE_INTERVAL_MS = 90;
+
+/**
+ * The on-screen guide rectangle as fractions of the displayed (object-fit: cover)
+ * preview. Keep these numbers in sync with the `.vf-mask` inset in the components.
+ */
+export const GUIDE_VIEWFINDER = { x: 0.12, y: 0.25, w: 0.76, h: 0.5 } as const;
+
+/**
+ * Source-pixel rectangle that matches the visible guide: first mirror the
+ * 4:3 cover-crop the preview applies, then take the guide fractions of it.
+ * Exported for unit tests (row 52).
+ */
+export function computeGuideCropRect(
+  videoWidth: number,
+  videoHeight: number,
+  guide: { x: number; y: number; w: number; h: number } = GUIDE_VIEWFINDER,
+): { x: number; y: number; w: number; h: number } {
+  const targetRatio = 4 / 3;
+  let sourceX = 0;
+  let sourceY = 0;
+  let sourceWidth = videoWidth;
+  let sourceHeight = videoHeight;
+  if (videoWidth / videoHeight > targetRatio) {
+    sourceWidth = Math.round(videoHeight * targetRatio);
+    sourceX = Math.round((videoWidth - sourceWidth) / 2);
+  } else {
+    sourceHeight = Math.round(videoWidth / targetRatio);
+    sourceY = Math.round((videoHeight - sourceHeight) / 2);
+  }
+  return {
+    x: sourceX + Math.round(guide.x * sourceWidth),
+    y: sourceY + Math.round(guide.y * sourceHeight),
+    w: Math.max(8, Math.round(guide.w * sourceWidth)),
+    h: Math.max(8, Math.round(guide.h * sourceHeight)),
+  };
 }

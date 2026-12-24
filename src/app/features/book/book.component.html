@@ -297,8 +297,23 @@
               <span>در حال آماده‌سازی دوربین… تا رسیدن اولین فریم صبر کنید.</span>
             </div>
           }
-          <video #barcodeVideo class="barcode-camera-preview mt-3" [hidden]="!isCameraScanning && !isStartingCamera"
-            autoplay muted playsinline aria-label="پیش‌نمایش زنده دوربین برای اسکن بارکد"></video>
+          <div class="camera-viewport mt-3" [hidden]="!isCameraScanning && !isStartingCamera">
+            <video #barcodeVideo class="barcode-camera-preview"
+              autoplay muted playsinline aria-label="پیش‌نمایش زنده دوربین برای اسکن بارکد"></video>
+            @if (isCameraScanning || isStartingCamera) {
+              <div class="viewfinder" aria-hidden="true">
+                <span class="vf-mask"></span>
+                <span class="vf-corner vf-tl"></span>
+                <span class="vf-corner vf-tr"></span>
+                <span class="vf-corner vf-bl"></span>
+                <span class="vf-corner vf-br"></span>
+                <span class="vf-line"></span>
+              </div>
+            }
+            @if (cameraFlashSuccess) {
+              <div class="vf-flash" aria-hidden="true"></div>
+            }
+          </div>
           @if (isCameraScanning && cameraDevices.length > 1) {
             <label class="mt-2 block text-sm font-semibold" for="barcodeCameraSelect">دوربین اسکن
               <select id="barcodeCameraSelect" class="mt-1 min-h-11 w-full rounded-md border border-indigo-300 bg-white px-3 py-2 text-slate-900"

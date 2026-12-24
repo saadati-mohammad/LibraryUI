@@ -12,18 +12,28 @@ import { MemberAccountService } from '../../core/service/member-account.service'
 import { apiErrorMessage } from '../../core/util/api-error.util';
 import { coverColor } from '../../core/util/cover-color.util';
 
-@Component({ selector:'app-public-book-detail', imports:[RouterLink,PublicNavComponent], template:`
+@Component({ selector:'app-public-book-detail', imports:[RouterLink,PublicNavComponent], host:{'document:keydown.escape':'closeZoom()'}, template:`
   <app-public-nav/><main class="detail-page">@if(loading()){<p role="status">در حال دریافت اطلاعات کتاب…</p>}@else if(error()){<section class="not-found" role="alert"><h1>دریافت اطلاعات کتاب ناموفق بود</h1><p>اتصال را بررسی کنید و دوباره تلاش کنید.</p><button type="button" (click)="retry()">تلاش دوباره</button></section>}@else if(!book()){<section class="not-found"><h1>کتاب پیدا نشد</h1><p>این عنوان در فهرست فعال کتابخانه موجود نیست.</p><a routerLink="/catalog">بازگشت به فهرست</a></section>}@else{@let item=book()!;
     <nav class="breadcrumb" aria-label="مسیر صفحه"><a routerLink="/">خانه</a><span aria-hidden="true">/</span><a routerLink="/catalog">فهرست کتاب‌ها</a><span aria-hidden="true">/</span><span>{{item.title}}</span></nav>
-    <article class="book-detail"><div class="cover">@if(item.hasCover && !coverFailed()){<img [src]="cover(item.id)" [alt]="'جلد کتاب '+item.title" (error)="coverFailed.set(true)">}@else{<span aria-hidden="true" [style.background-color]="item.hasCover && !coverFailed() ? null : coverColor(item.title)" [style.color]="item.hasCover && !coverFailed() ? null : '#fff'">{{initials(item.title)}}</span><small>کتابخانه</small>}</div><div class="description"><p class="eyebrow">{{item.subject||'کتاب'}}</p><h1>{{item.title}}</h1><p class="author">{{item.author}}</p>@if(item.summary||item.description){<p class="summary">{{item.summary||item.description}}</p>}<dl>@if(item.workTitle || (item.workId ?? null) !== null){<div><dt>اثر</dt><dd>{{item.workTitle || 'بدون عنوان'}} @if((item.workId ?? null) !== null){ · شناسه {{item.workId}} }</dd></div>}@if(item.publisher){<div><dt>ناشر</dt><dd>{{item.publisher}}</dd></div>}@if(item.publicationDate){<div><dt>تاریخ انتشار</dt><dd>{{item.publicationDate}}</dd></div>}@if(item.isbn13){<div><dt>شابک</dt><dd dir="ltr">{{item.isbn13}}</dd></div>}@if(item.language){<div><dt>زبان</dt><dd>{{item.language}}</dd></div>}@if(item.pageCount){<div><dt>تعداد صفحه</dt><dd>{{item.pageCount}}</dd></div>}</dl>@if(message()){<p class="message" role="status">{{message()}}</p>}<div class="actions">@if(isMember()){<button type="button" (click)="reserve(item.id)" [disabled]="reserving()">{{reserving()?'در حال ثبت…':'رزرو این کتاب'}}</button>}@else{<a routerLink="/login" [queryParams]="{returnUrl:'/account?reserve='+item.id}">ورود برای رزرو کتاب</a>}<button class="secondary" type="button" (click)="copyLink(item.id)">کپی پیوند کتاب</button><button class="secondary" type="button" (click)="copyCitation(item)">کپی مشخصات کتاب</button><button class="secondary" type="button" (click)="copyRis(item)">کپی ارجاع RIS</button><button class="secondary" type="button" [disabled]="qrLoading()" (click)="showQr(item.id)">نمایش کد QR پیوند</button><a class="secondary" routerLink="/catalog">بازگشت به فهرست</a></div>@if(qrUrl();as qr){<div class="qr"><img [src]="qr" alt="کد QR پیوند این کتاب"><button type="button" (click)="qrUrl.set(null)">بستن کد</button></div>}</div></article>
+    <article class="book-detail"><div class="cover"><button type="button" class="cover-zoom-btn" (click)="zoomCover.set(true)" [attr.aria-label]="'بزرگ‌نمایی جلد '+item.title">بزرگ‌نمایی جلد</button>@if(item.hasCover && !coverFailed()){<img [src]="cover(item.id)" [alt]="'جلد کتاب '+item.title" (error)="coverFailed.set(true)">}@else{<span aria-hidden="true" [style.background-color]="item.hasCover && !coverFailed() ? null : coverColor(item.title)" [style.color]="item.hasCover && !coverFailed() ? null : '#fff'">{{initials(item.title)}}</span><small>کتابخانه</small>}</div><div class="description"><p class="eyebrow">{{item.subject||'کتاب'}}</p><h1>{{item.title}}</h1><p class="author">{{item.author}}</p>@if(item.summary||item.description){<p class="summary">{{item.summary||item.description}}</p>}<dl>@if(item.workTitle || (item.workId ?? null) !== null){<div><dt>اثر</dt><dd>{{item.workTitle || 'بدون عنوان'}} @if((item.workId ?? null) !== null){ · شناسه {{item.workId}} }</dd></div>}@if(item.publisher){<div><dt>ناشر</dt><dd>{{item.publisher}}</dd></div>}@if(item.publicationDate){<div><dt>تاریخ انتشار</dt><dd>{{item.publicationDate}}</dd></div>}@if(item.isbn13){<div><dt>شابک</dt><dd dir="ltr">{{item.isbn13}}</dd></div>}@if(item.language){<div><dt>زبان</dt><dd>{{item.language}}</dd></div>}@if(item.pageCount){<div><dt>تعداد صفحه</dt><dd>{{item.pageCount}}</dd></div>}</dl>@if(message()){<p class="message" role="status">{{message()}}</p>}<div class="actions">@if(isMember()){<button type="button" (click)="reserve(item.id)" [disabled]="reserving()">{{reserving()?'در حال ثبت…':'رزرو این کتاب'}}</button>}@else{<a routerLink="/login" [queryParams]="{returnUrl:'/account?reserve='+item.id}">ورود برای رزرو کتاب</a>}<button class="secondary" type="button" (click)="copyLink(item.id)">کپی پیوند کتاب</button><button class="secondary" type="button" (click)="copyCitation(item)">کپی مشخصات کتاب</button><button class="secondary" type="button" (click)="copyRis(item)">کپی ارجاع RIS</button><button class="secondary" type="button" (click)="copyBibtex(item)">کپی BibTeX</button><button class="secondary" type="button" (click)="share(item)">اشتراک کتاب</button><button class="secondary" type="button" [disabled]="qrLoading()" (click)="showQr(item.id)">نمایش کد QR پیوند</button><a class="secondary" routerLink="/catalog">بازگشت به فهرست</a></div>@if(qrUrl();as qr){<div class="qr"><img [src]="qr" alt="کد QR پیوند این کتاب"><button type="button" (click)="qrUrl.set(null)">بستن کد</button></div>}</div></article>
+    <div class="sticky-cta">@if(isMember()){<button type="button" (click)="reserve(item.id)" [disabled]="reserving()">{{reserving()?'در حال ثبت…':'رزرو این کتاب'}}</button>}@else{<a routerLink="/login" [queryParams]="{returnUrl:'/account?reserve='+item.id}">ورود برای رزرو کتاب</a>}</div>
+    @if(zoomCover()){<div class="cover-zoom" role="dialog" aria-modal="true" tabindex="-1" [attr.aria-label]="'جلد بزرگ‌شدهٔ '+item.title" (click)="onZoomBackdrop($event)" (keydown.escape)="closeZoom()"><div class="cover-zoom-inner">@if(item.hasCover && !coverFailed()){<img [src]="cover(item.id)" [alt]="'جلد کتاب '+item.title">}@else{<span class="zoom-initials" [style.background-color]="coverColor(item.title)">{{initials(item.title)}}</span>}<button type="button" (click)="closeZoom()">بستن بزرگ‌نمایی</button></div></div>}
   }</main>
-`, styles:[`:host{display:block;min-height:100vh;background:#f8faf7;color:#183c33}.detail-page{width:min(1080px,calc(100% - 40px));margin:auto;padding:30px 0 80px}.breadcrumb{display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:#718078;font-size:.9rem;margin-bottom:28px}.breadcrumb a{color:#34745f;text-decoration:none}.book-detail{display:grid;grid-template-columns:minmax(240px,350px) 1fr;gap:clamp(26px,6vw,70px);padding:clamp(20px,5vw,56px);background:#fff;border:1px solid #e0e8e2;border-radius:22px}.cover{height:430px;border-radius:15px;background:linear-gradient(145deg,#d6e5d9,#edf1df);display:flex;align-items:center;justify-content:center;flex-direction:column;color:#346451;font-size:5rem;overflow:hidden;position:relative;box-shadow:0 12px 28px #15382a14}.cover img{position:absolute;width:100%;height:100%;object-fit:cover}.cover>span{flex:1;width:100%;display:flex;align-items:center;justify-content:center;border-radius:12px;font-weight:800}.cover small{font-size:1rem}.eyebrow{color:#34745f;font-weight:bold}.description h1{font-size:clamp(2rem,5vw,3.4rem);line-height:1.4;margin:0}.author{font-size:1.25rem;color:#61756b}.summary{line-height:2;color:#344e43;white-space:pre-line;margin:26px 0}.description dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;margin:24px 0}.description dl div{border-top:1px solid #e6ece8;padding-top:10px}.description dt{font-size:.85rem;color:#718078}.description dd{margin:5px 0 0;font-weight:600;overflow-wrap:anywhere}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}.actions a,.actions button,.not-found>a,.not-found>button{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:10px 18px;border:0;border-radius:11px;background:#155e4b;color:#fff;text-decoration:none;font:inherit;font-weight:bold;cursor:pointer}.actions button:disabled{opacity:.65;cursor:wait}.actions .secondary{background:#e8f1eb;color:#155e4b}.qr{margin-top:1rem;display:flex;gap:1rem;align-items:center;flex-wrap:wrap}.qr img{width:180px;height:180px;background:#fff}.qr button{min-height:44px;padding:.5rem 1rem}.message{padding:12px;background:#e6f1e9;border-radius:10px;color:#235c44}.not-found{padding:44px;background:white;border-radius:16px}.not-found p{color:#66796f;line-height:1.8}@media(max-width:700px){.detail-page{width:calc(100% - 32px);padding-top:22px}.book-detail{grid-template-columns:1fr;padding:18px;gap:24px}.cover{height:min(90vw,360px);max-width:300px;width:100%;margin:auto}.description dl{grid-template-columns:1fr 1fr}.actions a,.actions button{flex:1}}`],
+`, styles:[`:host{display:block;min-height:100vh;background:#f8faf7;color:#183c33}.detail-page{width:min(1080px,calc(100% - 40px));margin:auto;padding:30px 0 80px}.breadcrumb{display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:#718078;font-size:.9rem;margin-bottom:28px}.breadcrumb a{color:#34745f;text-decoration:none}.book-detail{display:grid;grid-template-columns:minmax(240px,350px) 1fr;gap:clamp(26px,6vw,70px);padding:clamp(20px,5vw,56px);background:#fff;border:1px solid #e0e8e2;border-radius:22px}.cover{height:430px;border-radius:15px;background:linear-gradient(145deg,#d6e5d9,#edf1df);display:flex;align-items:center;justify-content:center;flex-direction:column;color:#346451;font-size:5rem;overflow:hidden;position:relative;box-shadow:0 12px 28px #15382a14}.cover img{position:absolute;width:100%;height:100%;object-fit:cover}.cover>span{flex:1;width:100%;display:flex;align-items:center;justify-content:center;border-radius:12px;font-weight:800}.cover small{font-size:1rem}.eyebrow{color:#34745f;font-weight:bold}.description h1{font-size:clamp(2rem,5vw,3.4rem);line-height:1.4;margin:0}.author{font-size:1.25rem;color:#61756b}.summary{line-height:2;color:#344e43;white-space:pre-line;margin:26px 0}.description dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;margin:24px 0}.description dl div{border-top:1px solid #e6ece8;padding-top:10px}.description dt{font-size:.85rem;color:#718078}.description dd{margin:5px 0 0;font-weight:600;overflow-wrap:anywhere}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}.actions a,.actions button,.not-found>a,.not-found>button{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:10px 18px;border:0;border-radius:11px;background:#155e4b;color:#fff;text-decoration:none;font:inherit;font-weight:bold;cursor:pointer}.actions button:disabled{opacity:.65;cursor:wait}.actions .secondary{background:#e8f1eb;color:#155e4b}.qr{margin-top:1rem;display:flex;gap:1rem;align-items:center;flex-wrap:wrap}.qr img{width:180px;height:180px;background:#fff}.qr button{min-height:44px;padding:.5rem 1rem}.message{padding:12px;background:#e6f1e9;border-radius:10px;color:#235c44}.cover-zoom-btn{position:absolute;inset-inline-start:10px;bottom:10px;z-index:2;min-height:36px;padding:6px 12px;border:0;border-radius:9px;background:rgb(255 255 255 / .92);color:#155e4b;font:inherit;font-weight:700;cursor:pointer}
+.cover-zoom{position:fixed;inset:0;z-index:100;background:rgb(6 18 14 / .82);display:flex;align-items:center;justify-content:center;padding:24px;cursor:zoom-out}
+.cover-zoom-inner{position:relative;background:#fff;border-radius:16px;padding:16px;max-width:min(92vw,560px);display:flex;flex-direction:column;gap:12px;align-items:center}
+.cover-zoom-inner img{max-width:100%;max-height:70vh;object-fit:contain;border-radius:10px}
+.cover-zoom-inner .zoom-initials{display:flex;align-items:center;justify-content:center;width:min(70vw,320px);aspect-ratio:3/4;border-radius:12px;color:#fff;font-size:4rem;font-weight:800}
+.cover-zoom-inner button{min-height:44px;padding:.5rem 1.2rem;border:0;border-radius:10px;background:#155e4b;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.sticky-cta{display:none}
+.not-found{padding:44px;background:white;border-radius:16px}.not-found p{color:#66796f;line-height:1.8}@media(max-width:700px){.detail-page{width:calc(100% - 32px);padding-top:22px;padding-bottom:96px}.sticky-cta{display:flex;position:fixed;inset-inline:0;bottom:0;z-index:30;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e0e8e2;box-shadow:0 -6px 18px rgb(21 56 42 / .12)}.sticky-cta button,.sticky-cta a{flex:1;display:inline-flex;align-items:center;justify-content:center;min-height:46px;border:0;border-radius:11px;background:#155e4b;color:#fff;text-decoration:none;font:inherit;font-weight:700;cursor:pointer}.book-detail{grid-template-columns:1fr;padding:18px;gap:24px}.cover{height:min(90vw,360px);max-width:300px;width:100%;margin:auto}.description dl{grid-template-columns:1fr 1fr}.actions a,.actions button{flex:1}}`],
  changeDetection:ChangeDetectionStrategy.OnPush })
 export class PublicBookDetailComponent implements OnInit {
  private readonly destroyRef=inject(DestroyRef);private readonly route=inject(ActivatedRoute);private readonly service=inject(PublicCatalogService);private readonly title=inject(Title);private readonly meta=inject(Meta);private readonly auth=inject(AuthService);private readonly memberApi=inject(MemberAccountService);
  private readonly retryRequests = new Subject<void>();
- readonly error=signal(false);readonly coverFailed=signal(false);readonly qrUrl=signal<string|null>(null);readonly qrLoading=signal(false);readonly book=signal<PublicBook|null>(null);readonly loading=signal(true);readonly reserving=signal(false);readonly message=signal<string|null>(null);readonly isMember=()=>this.auth.isAuthenticated()&&this.auth.role()?.toUpperCase()==='MEMBER';
+ readonly error=signal(false);readonly zoomCover=signal(false);readonly coverFailed=signal(false);readonly qrUrl=signal<string|null>(null);readonly qrLoading=signal(false);readonly book=signal<PublicBook|null>(null);readonly loading=signal(true);readonly reserving=signal(false);readonly message=signal<string|null>(null);readonly isMember=()=>this.auth.isAuthenticated()&&this.auth.role()?.toUpperCase()==='MEMBER';
  ngOnInit():void {
+  this.destroyRef.onDestroy(() => this.clearJsonLd());
   this.route.paramMap.pipe(switchMap(params => merge(of(undefined), this.retryRequests).pipe(switchMap(() => {
     const id = Number(params.get('id'));
     this.loading.set(true); this.book.set(null); this.message.set(null); this.error.set(false); this.coverFailed.set(false); this.qrUrl.set(null);
@@ -33,7 +43,7 @@ export class PublicBookDetailComponent implements OnInit {
       return of(null);
     }));
   }))), takeUntilDestroyed(this.destroyRef)).subscribe(item => {
-    this.book.set(item); this.loading.set(false);
+    this.book.set(item); this.setJsonLd(item); this.loading.set(false);
     if (item) { this.title.setTitle(`${item.title} | فهرست کتابخانه`); this.meta.updateTag({property:'og:title',content:`${item.title} | فهرست کتابخانه`}); this.meta.updateTag({name:'description',content:item.summary||item.description||`${item.title}، نوشتهٔ ${item.author}`}); }
     else { const fallback = this.error() ? 'خطا در دریافت کتاب | کتابخانه' : 'کتاب پیدا نشد | کتابخانه'; this.title.setTitle(fallback); this.meta.updateTag({property:'og:title',content:fallback}); }
   });
@@ -60,7 +70,58 @@ export class PublicBookDetailComponent implements OnInit {
   if(item.isbn13)lines.push(`SN  - ${clean(item.isbn13)}`);
   lines.push('ER  - ');await this.copyText(lines.join('\r\n'),'ارجاع RIS کپی شد.');
  }
- async copyCitation(item:PublicBook):Promise<void>{const citation=[item.author,item.title,item.publisher,item.publicationDate,item.isbn13?`شابک ${item.isbn13}`:null].filter(Boolean).join('، ');await this.copyText(citation,'مشخصات کتاب کپی شد.');}
+ async copyCitation(item:PublicBook):Promise<void>{
+  // ردیف ۱۳۵ — خروجی ارجاع به سبک APA.
+  const year=item.publicationDate?.slice(0,4);
+  const apa=[`${item.author||'بدون نویسنده'}${year?` (${year})`:''}.`,`${item.title}.`,item.publisher?`${item.publisher}.`:null].filter(Boolean).join(' ');
+  await this.copyText(apa,'ارجاع APA کپی شد.');
+ }
+ async copyBibtex(item:PublicBook):Promise<void>{
+  // ردیف ۱۳۵ — خروجی ارجاع BibTeX.
+  const clean=(value:string):string=>value.replace(/[{}\\]/g,'').replace(/[\r\n]+/g,' ').trim();
+  const key=`${(item.author||'book').split(/\s+/u)[0]}${item.publicationDate?.slice(0,4)||''}${item.id??''}`;
+  const fields=[`  title={${clean(item.title)}}`];
+  if(item.author)fields.push(`  author={${clean(item.author)}}`);
+  if(item.publisher)fields.push(`  publisher={${clean(item.publisher)}}`);
+  if(item.publicationDate)fields.push(`  year={${item.publicationDate.slice(0,4)}}`);
+  if(item.isbn13)fields.push(`  isbn={${item.isbn13}}`);
+  await this.copyText(`@book{${key},\n${fields.join(',\n')}\n}`,'ارجاع BibTeX کپی شد.');
+ }
+ async share(item:PublicBook):Promise<void>{
+  // ردیف ۱۳۵ — اشتراک با Web Share و پشتیبان کپی پیوند.
+  if(typeof navigator==='undefined')return;
+  const url=new URL(`/books/${item.id}`,window.location.origin).href;
+  try{
+   if(typeof navigator.share==='function'){
+    await navigator.share({title:`${item.title} | کتابخانه`,text:`${item.title} — ${item.author||''}`.trim(),url});
+    if(!this.destroyRef.destroyed)this.message.set('اشتراک انجام شد.');
+   }else{
+    await this.copyText(url,'پیوند اشتراک کپی شد.');
+   }
+  }catch{ /* کاربر اشتراک را لغو کرده باشد پیامی لازم نیست */ }
+ }
+ closeZoom():void{this.zoomCover.set(false);}
+ onZoomBackdrop(event:MouseEvent):void{if(event.target===event.currentTarget)this.closeZoom();}
+ private jsonLd:HTMLScriptElement|null=null;
+ private clearJsonLd():void{if(this.jsonLd){this.jsonLd.remove();this.jsonLd=null;}}
+ private setJsonLd(item:PublicBook|null):void{
+  // ردیف ۱۳۵ — دادهٔ ساخت‌یافته schema.org/Book برای موتورهای جستجو.
+  if(typeof document==='undefined')return;
+  this.clearJsonLd();
+  if(!item)return;
+  const data:Record<string,unknown>={'@context':'https://schema.org','@type':'Book','name':item.title,'url':new URL(`/books/${item.id}`,window.location.origin).href};
+  if(item.author)data['author']={'@type':'Person',name:item.author};
+  if(item.publisher)data['publisher']={'@type':'Organization',name:item.publisher};
+  if(item.isbn13)data['isbn']=item.isbn13;
+  if(item.publicationDate)data['datePublished']=item.publicationDate;
+  if(item.language)data['inLanguage']=item.language;
+  const script=document.createElement('script');
+  script.type='application/ld+json';
+  script.setAttribute('data-book-jsonld','');
+  script.textContent=JSON.stringify(data);
+  document.head.appendChild(script);
+  this.jsonLd=script;
+ }
  private async copyText(value:string,success:string):Promise<void>{try{if(typeof navigator==='undefined'||!navigator.clipboard)throw new Error('Clipboard unavailable');await navigator.clipboard.writeText(value);if(!this.destroyRef.destroyed)this.message.set(success);}catch{if(!this.destroyRef.destroyed)this.message.set('کپی ممکن نشد؛ دسترسی مرورگر به کلیپ‌بورد را بررسی کنید.');}}
 
 }
