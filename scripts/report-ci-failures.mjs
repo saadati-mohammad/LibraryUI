@@ -93,9 +93,17 @@ if (unitText) {
     }
   }
   if (unitFailures === 0 && /(?:failed|FAIL)/.test(unitText)) {
-    // Failure without a parseable frame: still surface a file-level marker.
+    // Failure without a parseable frame: surface a file-level marker AND the
+    // raw tail of the log inside the annotation, so the actual vitest output
+    // (load errors, hook failures) is readable without downloading artifacts.
     const header = unitText.match(/((?:src|e2e)\/[^\s:()'"]+\.spec\.ts)/);
-    if (header) emit(header[1], 1, 'Unit test', 'Failed — see the unit.log artifact for details.');
+    const tail = unitText
+      .split('\n')
+      .filter((l) => l.trim())
+      .slice(-25)
+      .join('\n')
+      .slice(0, 3500);
+    if (header) emit(header[1], 1, 'Unit test', `Failed — raw unit.log tail follows.\n${tail}`);
   }
 }
 
