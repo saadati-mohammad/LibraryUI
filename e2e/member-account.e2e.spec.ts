@@ -115,7 +115,8 @@ test('member registers, reserves a real catalog title, manages the reservation, 
 
   await page.goto(`/catalog?q=${encodeURIComponent(title)}`);
   await page.getByRole('link', { name: new RegExp(title) }).click();
-  await page.getByRole('button', { name: 'رزرو این کتاب' }).click();
+  // The sticky mobile CTA renders a second copy of the same action; scope to the article.
+  await page.getByRole('article').getByRole('button', { name: 'رزرو این کتاب' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'رزرو ثبت شد' })).toBeVisible();
   await page.goto('/account');
   const reservation = page.getByRole('article').filter({ hasText: title });
