@@ -82,6 +82,38 @@ describe('MemberAccountComponent loan pagination', () => {
     expect(fixture.nativeElement.textContent).toContain('تمدید');
   });
 
+  it('row 121: busy actions show their reason on the disabled button', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const component = fixture.componentInstance;
+    loansRequest(0).flush(page(0, 'کتاب اول'));
+    component.reservations.set([{
+      id: 9, bookId: 1, title: 'کتاب', author: 'نویسنده',
+      reservationDate: '2026-01-01', expiryDate: null, status: 'ACTIVE',
+      workId: null, workTitle: null,
+    }]);
+    fixture.detectChanges();
+
+    component.saving.set(true);
+    fixture.detectChanges();
+    const saveBtn = [...el.querySelectorAll('form button')].find((b) => b.textContent?.includes('ذخیره')) as HTMLButtonElement;
+    expect(saveBtn.disabled).toBe(true);
+    expect(saveBtn.textContent).toContain('در حال ذخیره…');
+    component.saving.set(false);
+
+    component.renewingId.set(1);
+    fixture.detectChanges();
+    const renewBtn = [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('در حال تمدید')) as HTMLButtonElement;
+    expect(renewBtn.disabled).toBe(true);
+    component.renewingId.set(null);
+
+    component.reservationBusy.set(true);
+    fixture.detectChanges();
+    const cancelBtn = [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('لغو')) as HTMLButtonElement;
+    expect(cancelBtn.disabled).toBe(true);
+    expect(cancelBtn.textContent).toContain('در حال لغو…');
+    component.reservationBusy.set(false);
+  });
+
   it('surfaces a failed renew and reloads without leaving the button stuck', () => {
     loansRequest(0).flush(page(0, 'کتاب اول'));
     const loan = {

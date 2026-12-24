@@ -44,6 +44,25 @@ describe('BookItemsComponent', () => {
     fixture.componentInstance.update({ ...available, status: 'ON_LOAN' });
     expect(items.updateStatus).not.toHaveBeenCalled();
   });
+  it('row 121: disabled main buttons carry a visible reason', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    // No copy selected yet → the label button is disabled with its reason shown.
+    const labelBtn = [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('آماده‌سازی برچسب‌ها'))!;
+    expect(labelBtn.disabled).toBe(true);
+    expect(el.textContent).toContain('دست‌کم یک نسخه انتخاب کنید');
+    // An unchanged status draft explains why its save button stays disabled.
+    expect(el.textContent).toContain('تغییری انتخاب نشده است.');
+    // Busy state swaps the submit label so the reason is on the button itself.
+    fixture.componentInstance.saving = true;
+    fixture.detectChanges();
+    const submit = el.querySelector('button[type="submit"]') as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);
+    expect(submit.textContent).toContain('در حال ذخیره…');
+    fixture.componentInstance.saving = false;
+    fixture.detectChanges();
+    expect(submit.textContent).toContain('ثبت نسخه');
+  });
+
   it('offers retry when loading fails without pretending the list is empty', () => {
     items.list.mockReturnValueOnce(throwError(() => new Error('offline')));
     fixture.componentInstance.load(); fixture.detectChanges();

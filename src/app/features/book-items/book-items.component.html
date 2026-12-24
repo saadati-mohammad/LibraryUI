@@ -12,7 +12,7 @@
       <h2 id="book-items-title">{{ book.title || 'کتاب بدون عنوان' }}</h2>
       <p>شناسهٔ کتاب: {{ bookId }} · تعداد ثبت‌شده برای عنوان: {{ book.copyCount ?? 'نامشخص' }}</p>
       <p>تکمیل نسخه‌ها فقط ردیف‌های کمبود را طبق تعداد ثبت‌شده برای عنوان می‌سازد؛ ردیف‌های موجود، حتی خارج از گردش، در شمارش لحاظ می‌شوند. امانت‌های قدیمی به نسخه‌ای اختصاص داده نمی‌شوند؛ برای جلوگیری از تداخل، پیش از امانت نسخه، امانت‌های سطح عنوان را نیز بررسی کنید.</p>
-      <button type="button" [disabled]="saving || loading" (click)="reconcile()">تکمیل نسخه‌های کمبود</button>
+      <button type="button" [disabled]="saving || loading" (click)="reconcile()">{{ saving || loading ? 'در حال پردازش…' : 'تکمیل نسخه‌های کمبود' }}</button>
     </section>
 
     @if (message) { <p class="notice" role="status">{{ message }}</p> }
@@ -24,12 +24,12 @@
         <label for="item-barcode">بارکد نسخه <input id="item-barcode" name="barcode" [(ngModel)]="barcode" maxlength="64" required autocomplete="off" dir="ltr"></label>
         <label for="item-location">محل نگهداری (اختیاری) <input id="item-location" name="locationCode" [(ngModel)]="locationCode" maxlength="120" autocomplete="off"></label>
         <label for="item-condition">یادداشت وضعیت (اختیاری) <input id="item-condition" name="conditionNote" [(ngModel)]="conditionNote" maxlength="1000" autocomplete="off"></label>
-        <button type="submit" [disabled]="saving || loading">ثبت نسخه</button>
+        <button type="submit" [disabled]="saving || loading">{{ saving || loading ? 'در حال ذخیره…' : 'ثبت نسخه' }}</button>
       </form>
     </section>
 
     <section class="surface" aria-labelledby="items-title">
-      <h2 id="items-title">فهرست نسخه‌ها</h2><p>برای چاپ QR حداکثر ۵۰ نسخه انتخاب کنید.</p><button type="button" [disabled]="!selectedLabelIds.size || loading" (click)="showLabels()">آماده‌سازی برچسب‌ها</button>@if(labelItems.length){<app-print-labels [items]="labelItems"></app-print-labels>}
+      <h2 id="items-title">فهرست نسخه‌ها</h2><p>برای چاپ QR حداکثر ۵۰ نسخه انتخاب کنید.</p><button type="button" [disabled]="!selectedLabelIds.size || loading" (click)="showLabels()">آماده‌سازی برچسب‌ها</button>@if (!selectedLabelIds.size) { <small> برای فعال شدن این دکمه دست‌کم یک نسخه انتخاب کنید.</small> }@if(labelItems.length){<app-print-labels [items]="labelItems"></app-print-labels>}
       <button type="button" [disabled]="saving || loading" (click)="load()">بازخوانی</button>
       @if (!loading && items.length === 0) { <p>برای این کتاب نسخه‌ای ثبت نشده است. نسخه اضافه کنید یا نسخه‌های کمبود را تکمیل کنید.</p> }
       @for (item of items; track item.id) {
@@ -47,7 +47,7 @@
                   @for (status of editableStatuses; track status) { <option [value]="status">{{ labels[status] }}</option> }
                 </select>
               </label>
-              <button type="button" [disabled]="saving || loading || drafts[item.id] === item.status" (click)="update(item)">ثبت وضعیت</button>
+              <button type="button" [disabled]="saving || loading || drafts[item.id] === item.status" (click)="update(item)">ثبت وضعیت</button>@if (drafts[item.id] === item.status) { <small> تغییری انتخاب نشده است.</small> }
             </div>
           }
         </article>

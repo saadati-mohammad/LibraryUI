@@ -2,15 +2,23 @@
 
 > **Current audit baseline:** Frontend merge `ad28d114f93142b32a92c5904bfbfb97f2c6fbbd`, backend source `30c516e10bf6d2bcfdfc3360330bf11a1a5bb8e7`; frontend CI pins backend `acf4ca5574178cbe87d3adfaacad7fb2b662b199`. Deployed Render version is unverified. [Cross-repository contract audit](cross-repo-contract-audit.md) records scope and limitations; [the checklist](../CHECKLIST.md) is the authoritative open-work list.
 
-> **Release blocker:** [merge CI run 49480475349](https://github.com/saadati-mohammad/LibraryUI/actions/runs/49480475349) failed unit tests and focused browser regressions; production build and full browser suite were skipped. The complete unit error log was unavailable (EOF), so its root cause is unknown. [Earlier PR #7 CI](https://github.com/saadati-mohammad/LibraryUI/actions/runs/49385568446) passed on a different revision and does not clear this blocker. No tests, build, lint, typecheck, app execution or mutation were performed during the present documentation audit.
+> **Historical (superseded):** the release blocker from [merge CI run 49480475349](https://github.com/saadati-mohammad/LibraryUI/actions/runs/49480475349) (PR #8 era, unit + focused regressions failed, unit log EOF) is **not** the current state; it is kept only as history. Current status is the block below.
+
+## Current status (2026-12-24)
+
+- **CI is green on the current line:** lint, typecheck, checklist verification, logical-CSS, UI-text and static-asset checks, unit tests, production build and the full desktop+mobile browser suite all passed in [run 51607969616](https://github.com/saadati-mohammad/LibraryUI/actions/runs/51607969616) for `01986ba` (merged as PR #31/#32 into `0ea129e`).
+- **Bundle:** `initial ≈ 466 kB` (budget 600 kB). CommonJS dependencies `qrcode`, `dijkstrajs` and `sockjs-client` are explicitly allowlisted in `angular.json`; the current build emits **zero** CommonJS warnings (row 165).
+- **Karma advisory:** Karma survives only as an optional transitive peer inside the lockfile; it is not a direct dependency and `npm audit --omit=peer --audit-level=high` (run in CI) ignores it by design. Tracked here as the follow-up for row 165.
+- **Checklist:** `docs/CHECKLIST.md` is the single source of truth; its summary line is machine-verified in CI (`verify-checklist-counts.mjs`).
+- **Backend pin:** CI still pins backend `acf4ca5…`, not the audited `30c516e`; deployed Render version remains unverified (rows 3–5 stay open).
 
 ## Historical notes (not current status)
 
 This is a scoped engineering update against frontend base `ba0ff0d621287f515e1eff269077244ad0fad00c` and backend `985c52e69ec6c90827fe230e6defa5ced5d22c91`, not a production certification. Historical assessments in this directory describe earlier snapshots and should not be treated as the current inventory.
 
-## Verified in this change
+## Verified in the original audit change (historical)
 
-- Frontend lint, typecheck, 207 unit tests, and production build passed; `npm audit --omit=peer --audit-level=high` reported zero vulnerabilities after the lockfile update. The build still reports CommonJS optimization warnings for `qrcode` and `dijkstrajs`.
+- Frontend lint, typecheck, 207 unit tests, and production build passed; `npm audit --omit=peer --audit-level=high` reported zero vulnerabilities after the lockfile update. At that time the build reported CommonJS optimization warnings for `qrcode` and `dijkstrajs` (since allowlisted — see Current status).
 - Table cell strings are text, not trusted HTML; badge classes are specified separately. Blob image URLs are not converted into base64 data URLs. Regression tests exercise hostile text and a cached blob URL (not actual image decoding).
 - Member import confirmation is tied to the exact previewed `File`, stale preview callbacks are ignored, and the picker is disabled in flight. A reversed-file regression test covers the race.
 - Public detail, public catalog, and staff book-list loads cancel superseded subscriptions; a detail navigation test sends responses in reverse order. Loan/reservation autocompletes recover after errors; the loan case has a regression test.

@@ -2,6 +2,7 @@ import { Component, ChangeDetectionStrategy, HostListener, inject } from '@angul
 import { RouterModule } from '@angular/router';
 import { BaseLayoutComponent } from './layout/base-layout/base-layout.component';
 import { ConnectivityService } from './core/service/connectivity.service';
+import { RouteMetaService } from './core/service/route-meta.service';
 
 @Component({
   selector: 'app-root',
@@ -11,6 +12,8 @@ import { ConnectivityService } from './core/service/connectivity.service';
 })
 export class AppComponent {
   private readonly connectivity = inject(ConnectivityService);
+  /** ردیف ۲۹: og:title/og:url/canonical بعد از هر ناوبری. */
+  private readonly routeMeta = inject(RouteMetaService);
 
   /** ردیف ۱۲۹: قطع اتصال → صفحهٔ برند آفلاین؛ برقراری اتصال → بازگشت به مسیر قبلی. */
   @HostListener('window:offline')
