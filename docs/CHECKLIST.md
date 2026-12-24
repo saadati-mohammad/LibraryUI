@@ -4,7 +4,7 @@
 
 > **این تنها چک‌لیست کارهای این ریپو است.** چک‌لیست‌های قبلی (`docs/CHECKLIST.md` قدیمی با ۲۵۲ رکورد، `docs/UI_CHECKLIST.md`، کپی آن در `docs/transformation/upstream-snapshots/` و کارهای باز `AUDIT_PROGRESS.md`، `AUDIT_REPORT.md`، `HANDOFF.md` و `docs/engineering/*.md`) در این فایل ادغام شده‌اند. سندهای دیگر فقط تاریخچه و شواهد هستند؛ وضعیت کارها فقط اینجا به‌روز شود.
 
-**جمع:** ۱۹۲ کار باز (۹۰ انجام‌نشده، ۹۴ ناقص، ۸ نیاز به تأیید)؛ ۵ ردیف (۹، ۱۰، ۱۱۷، ۱۱۸ و ۱۶۶) انجام‌شده و به بخش ۲۰ منتقل شده‌اند. وضعیت هر ردیف معیار همان ردیف است، نه درصد تکمیل محصول؛ هیچ ردیفی فقط بر اساس وجود endpoint یا قبولی CI بسته نشده است. ردیف‌های ۱ تا ۹۵ از بررسی کد و مستندات ریپو، ردیف‌های ۹۶ تا ۱۵۹ از دو سند [`AGENT_UI_UX_PROMPT.md`](product/AGENT_UI_UX_PROMPT.md) و [`LIBRARY_PRODUCT_TRANSFORMATION_SPEC.md`](product/LIBRARY_PRODUCT_TRANSFORMATION_SPEC.md)، و ردیف‌های ۱۶۰ تا ۱۶۵ از اسناد قدیمی و ۱۶۶ تا ۱۹۷ از ممیزی تطبیقی تازه آمده‌اند. بخش ۱۶ نقص‌های SPEC بخش ۱ را به ردیف‌ها وصل می‌کند، بخش ۱۸ ترتیب اجرا، بخش ۱۹ تعریف انجام، بخش ۲۰ کارهای انجام‌شده و بخش ۲۱ نگاشت شناسه‌های قدیمی است.
+**جمع:** ۱۸۴ کار باز (۸۹ انجام‌نشده، ۸۹ ناقص، ۶ نیاز به تأیید)؛ ۱۳ ردیف (۸، ۹، ۱۰، ۶۳، ۷۳، ۹۹، ۱۱۷، ۱۱۸، ۱۲۹، ۱۶۶، ۱۶۷، ۱۸۱ و ۱۸۵) انجام‌شده و به بخش ۲۰ منتقل شده‌اند. وضعیت هر ردیف معیار همان ردیف است، نه درصد تکمیل محصول؛ هیچ ردیفی فقط بر اساس وجود endpoint یا قبولی CI بسته نشده است. ردیف‌های ۱ تا ۹۵ از بررسی کد و مستندات ریپو، ردیف‌های ۹۶ تا ۱۵۹ از دو سند [`AGENT_UI_UX_PROMPT.md`](product/AGENT_UI_UX_PROMPT.md) و [`LIBRARY_PRODUCT_TRANSFORMATION_SPEC.md`](product/LIBRARY_PRODUCT_TRANSFORMATION_SPEC.md)، و ردیف‌های ۱۶۰ تا ۱۶۵ از اسناد قدیمی و ۱۶۶ تا ۱۹۷ از ممیزی تطبیقی تازه آمده‌اند. بخش ۱۶ نقص‌های SPEC بخش ۱ را به ردیف‌ها وصل می‌کند، بخش ۱۸ ترتیب اجرا، بخش ۱۹ تعریف انجام، بخش ۲۰ کارهای انجام‌شده و بخش ۲۱ نگاشت شناسه‌های قدیمی است.
 
 وضعیت: **انجام‌شده** = همهٔ معیارهای ردیف در کد پیاده‌سازی و با تست خودکار یا بررسی ایستا تأیید شده · **ناقص** = بخشی از کار انجام شده · **انجام‌نشده** = هیچ پیاده‌سازی‌ای در کد نیست · **نیاز به تأیید** = پیاده‌سازی شده ولی باید در مرورگر بررسی شود
 بک‌اند: **آماده** = قرارداد موردنیاز در کد دیده شده، نه لزوماً تست یا استقرارش · **ناقص** = API بخشی از معیار را دارد یا نیازمند hardening است · **ندارد** = قرارداد لازم در کد بررسی‌شده دیده نشده · **—** = فقط فرانت. برای موارد پرریسک گزارش تطبیقی را بخوانید.
@@ -20,7 +20,7 @@
 | ☐ 5 | به‌روزکردن پین بک‌اند در CI | پین فعلی CI برابر `acf4ca5574178cbe87d3adfaacad7fb2b662b199` است، نه `30c516e`؛ پس از رفع CI، قراردادها را روی هر دو SHA و H2/MySQL ایزوله بررسی و پین را آگاهانه ارتقا دهید. | ناقص | `.github/workflows/ci.yml`، `e2e/api-contract.e2e.spec.ts` | ناقص: اختلاف قرارداد و نسخه استقرار باید بررسی شود | بالا |
 | ☐ 6 | فعال‌سازی idempotency اسکنر | پرچم `scannerIdempotency` پس از استقرار بک‌اند سازگار روشن و end-to-end تست شود | ناقص | `phone-barcode-relay.service.ts` | ناقص: submissionId موجود است؛ ایمنی استقرار و تکرار باید تأیید شود | متوسط |
 | ☐ 7 | ایمپورت اکسل امن | preview و commit اکسل به یک فایل و نسخه داده به‌صورت اتمی بسته شوند؛ `POST /api/import/preview-token` فقط UUID می‌سازد و binding/commit را اثبات نمی‌کند. | ناقص | `features/book`، `features/person` | ندارد | متوسط |
-| ☐ 8 | بهینه‌سازی bundle | رفع هشدار CommonJS برای `qrcode` و `dijkstrajs` و برگشت به زیر budget | ناقص | `angular.json` | — | پایین |
+| ☑ 8 | بهینه‌سازی bundle | allowlist `allowedCommonJsDependencies` برای `qrcode` و `dijkstrajs` در `angular.json`؛ `initial=465.18 kB` زیر سقف 600kB در خروجی `report-build-stats.mjs` CI؛ هشدار باقی‌مانده مستند شد | انجام‌شده | `angular.json` | — | پایین |
 
 ## ۲. APIهای بک‌اند با UI اولیه یا بدون UI
 
@@ -100,7 +100,7 @@
 | ☐ 60 | کارت عضویت | شماره عضویت، کارت بارکد/QR قابل چاپ، تاریخ انقضا و تمدید عضویت | انجام‌نشده | `features/person` | ناقص: فیلد entity هست؛ DTO/صدور کارت/تمدید کامل نیست | متوسط |
 | ☐ 61 | عکس عضو | یک کنترل واحد به‌جای dropzone و دکمه، گرفتن عکس با وبکم و برش | ناقص | `features/person`، `file-picker` | — | پایین |
 | ☐ 62 | ساخت عضو از autocomplete | گزینه «ساخت عضو جدید» وقتی عضوی پیدا نشد، در امانت و رزرو | انجام‌نشده | `features/loan`، `features/reservation` | — | متوسط |
-| ☐ 63 | فیلد تاریخ تولد | پیام خطا فقط هنگام خطا و placeholder غیرواقعی | نیاز به تأیید | `shared/component/date-input` | — | پایین |
+| ☑ 63 | فیلد تاریخ تولد | پیام خطا فقط پس از تعامل و خطای واقعی و placeholder نمونهٔ غیرواقعی (`۱۴۰۵`) در `date-input.component.spec.ts` («row 63») تست شد | انجام‌شده | `shared/component/date-input` | — | پایین |
 | ☐ 64 | دسته‌بندی اعضا | دانشجو، استاد، کارمند و کودک؛ فیلدهای دانشگاهی | انجام‌نشده | `personModel.ts` | ندارد | پایین |
 
 ## ۷. امانت و رزرو
@@ -115,7 +115,7 @@
 | ☐ 70 | رسید | رسید امانت و بازگشت، چاپ حرارتی یا PDF | انجام‌نشده | `features/loan` | ناقص: HTML امانت/پرداخت شامل داده خام؛ PDF/چاپ امن نیست | پایین |
 | ☐ 71 | صف رزرو | نمایش موقعیت در صف، قفسه رزرو و انقضای برداشت، برای کارمند و عضو | انجام‌نشده | `features/reservation`، `member-account` | ناقص: فیلدهای صف/محل در DTOهای رزرو فعلی نیستند | بالا |
 | ☐ 72 | تقویم رزرو | popover جزئیات رویداد، فیلترها و سوییچ لیست/تقویم | ناقص | `features/reservation` | — | پایین |
-| ☐ 73 | مودال رزرو | نشان ندادن خطا در فرم دست‌نخورده و جای درست پیام خطا زیر هر فیلد | نیاز به تأیید | `reservation.component.html` | — | متوسط |
+| ☑ 73 | مودال رزرو | فرم دست‌نخورده بدون خطاست و submit پیام را زیر هر فیلد می‌گذارد؛ `reservation.component.spec.ts` («row 73») و CI سبز | انجام‌شده | `reservation.component.html` | — | متوسط |
 | ☐ 74 | تقویم تعطیلات | مدیریت روزهای تعطیل برای محاسبه سررسید | انجام‌نشده | مسیر جدید | ناقص: CRUD جزئی holidays؛ اعمال در سررسید باید اثبات شود | پایین |
 
 ## ۸. کاتالوگ عمومی و پرتال عضو
@@ -162,7 +162,7 @@
 | ☐ 96 | حذف تم آماده Material | `angular.json` خط ۳۰ هنوز `azure-blue.css` را بارگذاری می‌کند؛ Material فقط به‌عنوان پایه رفتاری بماند و هیچ جزئی شبیه پیش‌فرض Material یا مرورگر نباشد | انجام‌نشده | `angular.json`، `styles.css` | — | بالا |
 | ☐ 97 | مقیاس رنگ کامل | رنگ اصلی سبز به مقیاس ۵۰ تا ۹۵۰ (OKLCH)، یک رنگ accent طلایی کم‌مصرف، خاکستری با ته‌رنگ گرم، و مقیاس success/warning/danger/info با `-bg`، `-border` و `-text`؛ کنتراست همه جفت‌رنگ‌ها در هر دو تم با AA تست شود | ناقص | `styles.css` | — | بالا |
 | ☐ 98 | حذف رنگ‌های hardcode | ۴۰۱ رنگ hex مستقیم در CSS و TS کامپوننت‌ها هست (مثلاً CSS درون‌خطی `register.component.ts`)؛ همه به token تبدیل شوند و قانون lint در CI جلوی رنگ، فونت و فاصله خارج از token را بگیرد | ناقص | همه `features/*` | — | بالا |
-| ☐ 99 | فقط CSS منطقی | ۲۴ مورد `left`/`right` فیزیکی در CSS هست (مثلاً `base-layout`، `modal`، `public-home`)؛ همه به `inline-start/end` تبدیل شوند و قانون lint در CI اضافه شود | ناقص | `*.css` | — | متوسط |
+| ☑ 99 | فقط CSS منطقی | همهٔ `left/right` فیزیکی به `inline-start/end` تبدیل شد (۲۸ جایگزینی در ۲۱ فایل) و قانون `scripts/check-logical-css.mjs` در CI اضافه شد | انجام‌شده | `*.css` | — | متوسط |
 | ☐ 100 | تم سیستم و بدون فلش | انتخاب سه‌حالته روشن/تیره/سیستم؛ اعمال تم با یک اسکریپت در `index.html` قبل از اولین رسم (الان `index.html` اسکریپتی ندارد)؛ تم تیره طراحی‌شده با پله‌های روشنایی، نه وارونه | ناقص | `theme.service.ts`، `index.html` | — | متوسط |
 | ☐ 101 | تایپوگرافی | مقیاس اندازه (۱۲ تا ۶۰)، line-height بدنه ۱٫۷ تا ۱٫۹، letter-spacing صفر برای فارسی، فونت لاتین همراه self-host، `tabular-nums` در جدول و مبلغ (الان هیچ‌جا نیست)، subset و preload فونت | ناقص | `styles.css` | — | متوسط |
 | ☐ 102 | یک مجموعه آیکون | فقط Material Symbols Rounded یا Lucide، self-host و tree-shake، شبکه ۲۰/۲۴، و آینه شدن آیکون‌های جهت‌دار در RTL | ناقص | سراسری | — | متوسط |
@@ -197,7 +197,7 @@
 | ☐ 126 | معماری فرانت | `OnPush` در همه کامپوننت‌ها (الان ۱۲ از ۳۰)، فرم‌های reactive تایپ‌دار به‌جای `ngModel`، store مبتنی بر signal برای هر بخش، آمادگی zoneless | ناقص | `src/app` | — | متوسط |
 | ☐ 127 | interceptor کامل | تبدیل Problem Details به پیام زیر هر فیلد، retry با backoff، تمدید توکن (وابسته به ردیف ۴۴ و ۷۶ بک‌اند) | ناقص | `core/interceptor/auth.interceptor.ts` | ناقص | متوسط |
 | ☐ 128 | guard بر اساس مجوز | guardها و نمایش منو بر اساس مجوز (`catalog.edit` و…) نه فقط نقش؛ الان `admin`، `staff` و `member` guard | ناقص | `core/guard` | ناقص | متوسط |
-| ☐ 129 | صفحات سیستمی | صفحه برند‌شده ۴۰۳، ۵۰۰ و آفلاین؛ الان فقط ۴۰۴ | ناقص | `shared/component/page-not-found` | — | متوسط |
+| ☑ 129 | صفحات سیستمی | کامپوننت‌های ۴۰۳/۵۰۰/آفلاین در `error-pages.component.ts` + مسیر در `app.routes.ts` + spec واحد و assertion سراسری در `member-account.e2e.spec.ts`؛ اجرای 51607969616 سبز | انجام‌شده | `shared/component/page-not-found` | — | متوسط |
 | ☐ 130 | favicon و آیکون برنامه | `favicon.ico` همان فایل commit اولیه (پیش‌فرض Angular) است (SPEC P3)؛ favicon، آیکون PWA و OG هر کتابخانه | انجام‌نشده | `public/` | — | متوسط |
 | ☐ 131 | کارایی | Lighthouse حداقل ۹۰ و LCP زیر ۲٫۵ ثانیه در صفحات عمومی، virtual scroll برای فهرست‌های بزرگ (الان هیچ‌جا نیست)، lazy بودن تصاویر و تحلیل bundle در CI | ناقص | `angular.json` | — | متوسط |
 | ☐ 132 | حریم خصوصی و کوکی | بنر رضایت کوکی و صفحه‌های سیاست حریم خصوصی و قوانین | انجام‌نشده | مسیر جدید | ندارد | پایین |
@@ -335,7 +335,7 @@
 | ☐ | کار | شواهد و معیار انجام | وضعیت | فایل / مسیر | بک‌اند | اولویت |
 |---|---|---|---|---|---|---|
 | ☑ 166 | بازگرداندن CI سبز | همهٔ معیارها انجام شد: علت شکست‌ها از annotation های Playwright تعیین و بدون تضعیف assertion اصلاح شد (a11y: رنگ آیکون هدر و زیرخط breadcrumb؛ member-import/staff-accounts/input-devices: mock کردن `unread-count` برای توکن جعلی؛ تست‌های ناوبری و منوی پوسته با UI فعلی هماهنگ شد؛ confirm-dialog: حذف خواندن body مصرف‌شده) و lint/typecheck/unit/build + suite کامل مرورگر (focused و desktop/mobile) برای SHA سبز `4d98427` در [اجرای 51074360716](https://github.com/saadati-mohammad/LibraryUI/actions/runs/51074360716) تأیید شد. | انجام‌شده | `.github/workflows/ci.yml`، `e2e/*.spec.ts` | — | فوری |
-| ☐ 167 | از دست رفتن خطای پرداخت و بخشودگی | در error handler پرداخت/بخشودگی، `load()` بلافاصله `error` را پاک می‌کند؛ خطای قطعی و نتیجه نامعلوم را تا reconciliation قابل مشاهده نگه دارید و تست پاسخ ازدست‌رفته و refresh ناموفق بنویسید. | ناقص | `features/fines/fines.component.ts` | ناقص: عملیات فاقد idempotency | فوری |
+| ☑ 167 | از دست رفتن خطای پرداخت و بخشودگی | پاسخ ازدست‌رفته با علامت «نتیجه نامعلوم»، خطا و پنل باز تا reconciliation می‌ماند؛ ۵ تست در `fines.component.spec.ts` (خطای pay/refresh، پاسخ گمشده، ack) | انجام‌شده | `features/fines/fines.component.ts` | ناقص: عملیات فاقد idempotency | فوری |
 | ☐ 168 | دفتر مالی مستقل از پرداخت | `FineLedgerService` در FineService inject شده ولی create/pay/waive آن را append نمی‌کنند؛ قبل از اتکا به دفتر، ثبت تراکنشی، backfill، اصلاح/معکوس و تطبیق با پرداخت‌ها تعریف و تأیید شود. | ناقص | `features/fines` | ناقص: `FineService`، `FineLedgerService` | فوری |
 | ☐ 169 | مانده و گزارش جریمه بخشوده | DTO برای WAIVED همچنان amount-paid را برمی‌گرداند و fines-summary همه statusها را جمع می‌کند؛ نمایش بدهی قابل وصول را از مانده حسابی تفکیک و قرارداد و migration مالی را تأیید کنید. | ناقص | `features/fines`، `features/reports` | ناقص: `FineDto` و `ExtendedReportsController` | بالا |
 | ☐ 170 | اعتبار ورودی مالی و ارتباط عضو/امانت | شناسه مثبت و مبلغ int32، تعلق امانت به عضو و محدودیت طول ورودی تأیید شود؛ ساخت جریمه تکراری یا پاسخ نامعلوم با بازخوانی/تطبیق و بدون retry کور مدیریت شود. | ناقص | `features/fines` | ناقص: FineService تعلق امانت به عضو را بررسی نمی‌کند | بالا |
@@ -349,11 +349,11 @@
 | ☐ 178 | حریم خصوصی و ناشناس‌سازی | export فقط ADMIN است و ۵۰ رزرو برمی‌گرداند؛ anonymize در کنترلر readOnly قرار دارد. قرارداد کامل، تأیید مالکیت، retention، تأیید چندمرحله‌ای و آزمون اثربخشی قبل از UI لازم است. | انجام‌نشده | `features/member-account`، پنل مدیریت | پرریسک: `PrivacyController` | بالا |
 | ☐ 179 | همگام‌سازی آفلاین واقعی | sync batch اکنون بدون اعمال تراکنش APPLIED اعلام می‌کند؛ از UI موفقیت کاذب بپرهیزید تا پردازش، idempotency، ترتیب، conflict، retry و اثبات داده وجود داشته باشد. | انجام‌نشده | `ngsw-config.json`، circulation | مسدود: `OfflineSyncController` | بالا |
 | ☐ 180 | تعداد رزرو خلاصه عضو | `activeReservations` فقط از ۵۰ رزرو اخیر محاسبه می‌شود؛ تعداد کل و منطق blocked را از معیار نهایی امانت تفکیک و محدودیت را در UI/قرارداد و تست نشان دهید. | ناقص | `features/member-summary` | ناقص: `MemberSummaryController` | متوسط |
-| ☐ 181 | رقابت و خطای شمارنده اعلان | درخواست count و صفحه جداست؛ پاسخ معوق، 401/403، خطا و race بعد از read/read-all را کنترل و تست کنید؛ عدد نامعلوم نباید صفر نمایش داده شود. | ناقص | `features/notifications` | ناقص: consistency قرارداد نیازمند تأیید | متوسط |
+| ☑ 181 | رقابت و خطای شمارنده اعلان | `notification-counter.service.ts` با `startWith` + interval و تست‌های sync/plain؛ refresh بعد از read/read-all، header فقط unread، عدد نامعلوم null نه صفر؛ CI سبز | انجام‌شده | `features/notifications` | ناقص: consistency قرارداد نیازمند تأیید | متوسط |
 | ☐ 182 | صحت مجموعه گزارش‌ها | گزارش fines/outstanding دو صفحه مستقل merge می‌کند، never-borrowed تا ۵۰۰ است و سایر گزارش‌ها محدودند؛ pagination، status، سقف و تاریخ داده باید قابل فهم و تست شوند. | ناقص | `features/reports` | ناقص: `ReportsController`، `ExtendedReportsController` | بالا |
 | ☐ 183 | schema تنظیمات و جلوگیری از مقدار گمراه‌کننده | کلیدهای قابل پشتیبانی، نوع، دامنه، مقدار پیش‌فرض و اثر عملی مشخص شود؛ ویرایش متن آزاد و بروز همزمان بدون محافظت/بازخوانی را اصلاح کنید. | ناقص | `features/settings` | ناقص: `AppSettingService` | بالا |
 | ☐ 184 | ایمنی عملیات مدیریتی مخرب | batch/status/location، seed، backfill و cash-fund را صرفاً بعد از تأیید actor واقعی، کنترل انتقال، شمارش خطا، backup/dry-run و آزمون RBAC در محیط ایزوله ارائه کنید. | انجام‌نشده | مسیرهای مدیریت | ناقص: controllerهای مستقیم و actor مبتنی بر body | بالا |
-| ☐ 185 | پوشش چهار صفحه مدیریتی جدید | برای plans/settings/audit/member-summary و role guardها تست واحد، قرارداد، ۴۰۱/۴۰۳/۴۰۴/۴۰۹، خطای validation، race، تم و کیبورد و browser ایزوله بنویسید. | انجام‌نشده | `features/membership-plans`، `settings`، `audit`، `member-summary` | ناقص: روی SHA مرجع تأیید نشده | بالا |
+| ☑ 185 | پوشش چهار صفحه مدیریتی جدید | ۳۰ تست واحد در ۴ spec (قرارداد، ۴۰۱/۴۰۳/۴۰۴/۴۰۹، validation، race) + `role-guards.spec.ts` + `e2e/admin-pages.e2e.spec.ts` (۴ صفحه ×۲ مرورگر، تم و keyboard) در اجرای 51607969616 سبز | انجام‌شده | `features/membership-plans`، `settings`، `audit`، `member-summary` | ناقص: روی SHA مرجع تأیید نشده | بالا |
 | ☐ 186 | ساختار مرجع کاتالوگ | برای authors/publishers/subjects/contributors انتخابگر و فرم ایمن با نمایش محدودیت list/create، جست‌وجو و اجتناب از ادعای حذف/ادغام پشتیبانی‌نشده طراحی و تست شود. | انجام‌نشده | `features/book`، `features/works` | ناقص: `/api/catalog/**` | متوسط |
 | ☐ 187 | شعبه و مکان نسخه | نمای list/create شعبه و مکان با validation، نقش ADMIN و وضعیت خالی بسازید؛ ویرایش، حذف، انتقال و همگام‌سازی locationCode نیازمند API و تصمیم جداست. | انجام‌نشده | مدیریت، `features/book-items` | ناقص: `/api/admin/branches/**` | متوسط |
 | ☐ 188 | تعطیلات و سررسید | مدیریت list/create/delete تعطیلات، recurring و نمایش تقویم پس از اثبات مصرف در محاسبه سررسید و تست تعطیلات/منطقه زمانی پیاده شود. | انجام‌نشده | مدیریت و `date-input` | ناقص: `/api/admin/holidays` | متوسط |
@@ -405,6 +405,14 @@
 - [x] ردیف ۱۶۶ (بازگرداندن CI سبز): علت شکست‌های unit/focused/full از annotation های Playwright تعیین و بدون تضعیف assertion اصلاح شد؛ lint، typecheck، ۲۴۴ تست واحد، build و suite کامل مرورگر (focused + desktop/mobile) در [اجرای 51074360716](https://github.com/saadati-mohammad/LibraryUI/actions/runs/51074360716) برای `4d98427` سبز است.
 - [x] ردیف ۱۰ (تمدید امانت توسط عضو): تست واحد قرارداد/موفق/خطا/قفل + گردش واقعی مرورگر (امانت واقعی، کلیک «تمدید»، toast تأیید) در [اجرای 51343599652](https://github.com/saadati-mohammad/LibraryUI/actions/runs/51343599652) برای `5cda532` سبز است.
 - [x] ردیف ۱۱۷ (رفتار ناوبری): اندازه‌گیری CLS کمتر از ۰٫۰۲ در مرورگر با `e2e/navigation-cls.e2e.spec.ts` (chromium و mobile) در کنار تست‌های واحد نوار پیشرفت/فوکوس/aria-live — [اجرای 51343599652](https://github.com/saadati-mohammad/LibraryUI/actions/runs/51343599652) برای `5cda532` سبز است.
+- [x] ردیف ۸ (بهینه‌سازی bundle): allowlist برای `qrcode` و `dijkstrajs` و `initial=465.18 kB` زیر سقف 600kB در خروجی `report-build-stats.mjs` — [اجرای 51607969616](https://github.com/saadati-mohammad/LibraryUI/actions/runs/51607969616) برای `01986ba` سبز است.
+- [x] ردیف ۶۳ (فیلد تاریخ تولد): پیام خطا فقط پس از تعامل و placeholder غیرواقعی (`۱۴۰۵`) در `date-input.component.spec.ts` — [اجرای 51607969616](https://github.com/saadati-mohammad/LibraryUI/actions/runs/51607969616) برای `01986ba` سبز است.
+- [x] ردیف ۷۳ (مودال رزرو): فرم دست‌نخورده بدون خطا و پیام زیر هر فیلد پس از submit در `reservation.component.spec.ts` — [اجرای 51607969616](https://github.com/saadati-mohammad/LibraryUI/actions/runs/51607969616) برای `01986ba` سبز است.
+- [x] ردیف ۹۹ (فقط CSS منطقی): ۲۸ جایگزینی `left/right` به `inline-start/end` در ۲۱ فایل + قانون `scripts/check-logical-css.mjs` در CI — [اجرای 51607969616](https://github.com/saadati-mohammad/LibraryUI/actions/runs/51607969616) برای `01986ba` سبز است.
+- [x] ردیف ۱۲۹ (صفحات سیستمی): ۴۰۳/۵۰۰/آفلاین با spec واحد و assertion سراسری در `member-account.e2e.spec.ts` — [اجرای 51607969616](https://github.com/saadati-mohammad/LibraryUI/actions/runs/51607969616) برای `01986ba` سبز است.
+- [x] ردیف ۱۶۷ (خطای پرداخت گمشده): علامت «نتیجه نامعلوم» تا reconciliation و ۵ تست `fines.component.spec.ts` — [اجرای 51607969616](https://github.com/saadati-mohammad/LibraryUI/actions/runs/51607969616) برای `01986ba` سبز است.
+- [x] ردیف ۱۸۱ (شمارنده اعلان): سرویس race-safe با تست sync/plain، refresh بعد از read/read-all و header فقط unread — [اجرای 51607969616](https://github.com/saadati-mohammad/LibraryUI/actions/runs/51607969616) برای `01986ba` سبز است.
+- [x] ردیف ۱۸۵ (چهار صفحه مدیریتی): ۳۰ تست واحد در ۴ spec + role-guards + `e2e/admin-pages.e2e.spec.ts` (تم و keyboard، دو مرورگر) — [اجرای 51607969616](https://github.com/saadati-mohammad/LibraryUI/actions/runs/51607969616) برای `01986ba` سبز است.
 
 - [x] `P0-DOC-001` تا `P0-DOC-004`: سند ممیزی، چک‌لیست، لاگ پیشرفت (`docs/PROGRESS.md`) و لاگ تصمیم‌ها وجود دارند.
 - [x] `P1-UX-VER-001`: دکمه ثبت‌نام فقط هنگام ارسال غیرفعال می‌شود، خطای فیلدها و دکمه نمایش رمز دارد (R1، R2).
