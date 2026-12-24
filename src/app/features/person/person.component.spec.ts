@@ -1,12 +1,12 @@
 import type { MockedObject } from "vitest";
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, convertToParamMap } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { of, Subject, throwError } from 'rxjs';
 
-import { PersonComponent } from './person.component';
+import { FormOperation, PersonComponent } from './person.component';
 import { PersonService } from '../../core/service/person.service';
 import { PersonModel } from '../../core/model/personModel';
 import { ConfirmationService } from '../../shared/service/confirmation.service';
@@ -83,6 +83,15 @@ describe('PersonComponent', () => {
             active: boolean;
         };
         expect(filters.active).toBe(true);
+    });
+
+    it('row 62: opens the create-member modal when redirected with create=member', () => {
+        (component as unknown as { route: unknown }).route = {
+            snapshot: { queryParamMap: convertToParamMap({ create: 'member' }) },
+        };
+        component.ngOnInit();
+        expect(component.isPersonModalVisible).toBe(true);
+        expect(component.currentFormOperation).toBe(FormOperation.ADD);
     });
 
     it('still offers فعال / غیرفعال / همه in the status select', () => {

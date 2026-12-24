@@ -291,6 +291,12 @@
             }
             }
           </div>
+          @if (isStartingCamera) {
+            <div class="camera-starting" role="status">
+              <mat-spinner diameter="24" aria-label="در حال آماده‌سازی دوربین"></mat-spinner>
+              <span>در حال آماده‌سازی دوربین… تا رسیدن اولین فریم صبر کنید.</span>
+            </div>
+          }
           <video #barcodeVideo class="barcode-camera-preview mt-3" [hidden]="!isCameraScanning && !isStartingCamera"
             autoplay muted playsinline aria-label="پیش‌نمایش زنده دوربین برای اسکن بارکد"></video>
           @if (isCameraScanning && cameraDevices.length > 1) {

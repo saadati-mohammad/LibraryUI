@@ -169,6 +169,7 @@
         }
         @if (!personSearchError() && !isSearchingPersons() && personOptions().length === 0) {
           <mat-option disabled>عضوی یافت نشد.</mat-option>
+          <mat-option [value]="null" (click)="goCreateMember()">ساخت عضو جدید…</mat-option>
         }
       </mat-autocomplete>
           @if (personSearchError()) {

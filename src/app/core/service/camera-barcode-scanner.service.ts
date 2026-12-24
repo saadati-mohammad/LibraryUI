@@ -49,6 +49,12 @@ export class CameraBarcodeScannerService {
         ? video.srcObject.getVideoTracks()[0]?.getSettings().deviceId : undefined),
     ]);
     if (generation !== this.generation) throw new DOMException('Camera startup was cancelled.', 'AbortError');
+    // ردیف ۵۳ — نشانگر «در حال آماده‌سازی» تا اولین فریم واقعی ویدیو ادامه می‌یابد.
+    await waitForFirstFrame(video);
+    if (generation !== this.generation) {
+      controls.stop();
+      throw new DOMException('Camera startup was cancelled.', 'AbortError');
+    }
     return {
       devices,
       selectedDeviceId: activeDeviceId ?? preferredDeviceId,
@@ -67,4 +73,29 @@ export class CameraBarcodeScannerService {
     await this.controls.switchTorch(enabled);
     return true;
   }
+}
+
+/**
+ * Resolves once the video has current frame data (or when a frame event fires).
+ * Exported for unit tests; a safety timeout keeps startup from hanging forever
+ * when a browser attaches the stream but never reports `playing`.
+ */
+export function waitForFirstFrame(
+  video: HTMLVideoElement,
+  timeoutMs = 3000,
+): Promise<void> {
+  if (typeof video.readyState === 'number' && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+    return Promise.resolve();
+  }
+  return new Promise<void>((resolve) => {
+    const done = (): void => {
+      clearTimeout(timer);
+      video.removeEventListener('playing', done);
+      video.removeEventListener('loadeddata', done);
+      resolve();
+    };
+    const timer = setTimeout(done, timeoutMs);
+    video.addEventListener('playing', done);
+    video.addEventListener('loadeddata', done);
+  });
 }

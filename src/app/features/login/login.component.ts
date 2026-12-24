@@ -95,6 +95,9 @@ export class LoginComponent {
         this.loading.set(false);
         if (err instanceof HttpErrorResponse && err.status === 401) {
           this.error.set('نام کاربری یا رمز عبور نادرست است');
+        } else if (err instanceof HttpErrorResponse && (err.status === 423 || err.status === 429)) {
+          // ردیف ۱۳۶ — قفل شدن حساب پس از تلاش‌های ناموفق باید پیام روشن و ثابت داشته باشد.
+          this.error.set('حساب به دلیل تلاش‌های ناموفق قفل شده است؛ پس از پایان مهلت تعیین‌شده دوباره تلاش کنید.');
         } else if (err instanceof HttpErrorResponse && err.status === 0) {
           this.error.set('ارتباط با سرور برقرار نشد. اتصال شبکه را بررسی کنید.');
         } else {

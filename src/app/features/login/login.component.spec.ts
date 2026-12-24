@@ -117,6 +117,26 @@ describe('LoginComponent', () => {
         expect(component.loading()).toBe(false);
     });
 
+    it('row 136: explains a locked account with a clear message', async () => {
+        await create();
+        auth.login.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 423, statusText: 'Locked' })));
+        component.username = ' admin ';
+        component.password = 'secret';
+        component.onSubmit();
+        fixture.detectChanges();
+        expect(component.error()).toContain('قفل شده');
+        expect(router.navigateByUrl).not.toHaveBeenCalled();
+    });
+
+    it('row 136: renders the desktop visual panel and the brand submit button', async () => {
+        await create();
+        const el = fixture.nativeElement as HTMLElement;
+        expect(el.querySelector('.login-visual img')?.getAttribute('src')).toBe('login-panel.jpg');
+        const submit = el.querySelector('button.submit-button') as HTMLButtonElement;
+        expect(submit).toBeTruthy();
+        expect(submit.textContent).toContain('ورود');
+    });
+
     it('falls back to the books route when no returnUrl is supplied', async () => {
         await create();
         component.username = 'admin';

@@ -1,3 +1,4 @@
+import { Router } from '@angular/router';
 import { isPlatformBrowser } from '@angular/common';
 import { Component, DestroyRef, inject, OnInit, PLATFORM_ID, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -120,6 +121,7 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
   filtersForm: FormGroup;
 
   private readonly destroyRef = inject(DestroyRef);
+  private readonly router = inject(Router);
   private readonly personSearch$ = new Subject<string>();
   private readonly bookSearch$ = new Subject<string>();
 
@@ -367,6 +369,11 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
       },
       error: () => { this.returnScanStatus = 'جست‌وجوی امانت انجام نشد؛ اتصال شبکه را بررسی کنید یا از فهرست استفاده کنید.'; },
     });
+  }
+
+  /** ردیف ۶۲ — وقتی عضوی پیدا نشد، ساخت عضو جدید از همان جستجو. */
+  goCreateMember(): void {
+    void this.router.navigate(['/person'], { queryParams: { create: 'member' } });
   }
 
   formatPerson = (value: number | string | null): string => {
