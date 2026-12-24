@@ -1,4 +1,4 @@
-import { TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
+import { TestBed, discardPeriodicTasks, fakeAsync } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { NotificationCounterService } from './notification-counter.service';
@@ -24,12 +24,17 @@ describe('NotificationCounterService', () => {
   });
 
   afterEach(() => {
-    http.verify();
+    // try/finally: even when a verification fails, the module is reset so the
+    // next test starts clean (prevents cascading "already instantiated" errors).
+    try {
+      http.verify();
+    } finally {
+      TestBed.resetTestingModule();
+    }
   });
 
-  it('loads the count on the first tick and exposes it', fakeAsync(() => {
+  it('loads the count synchronously on construction and exposes it', fakeAsync(() => {
     const service = setup();
-    tick(0);
     http.expectOne(url).flush({ count: 5 });
     expect(service.unread()).toBe(5);
     discardPeriodicTasks();
@@ -37,7 +42,6 @@ describe('NotificationCounterService', () => {
 
   it('treats 401/403/network errors as unknown (null), never as zero', fakeAsync(() => {
     const service = setup();
-    tick(0);
     http.expectOne(url).flush('boom', { status: 401, statusText: 'Unauthorized' });
     expect(service.unread()).toBeNull();
 
@@ -50,7 +54,6 @@ describe('NotificationCounterService', () => {
 
   it('refresh() after read/read-all fetches again and applies only the newest answer', fakeAsync(() => {
     const service = setup();
-    tick(0);
     http.expectOne(url).flush({ count: 5 });
     expect(service.unread()).toBe(5);
 
@@ -62,7 +65,6 @@ describe('NotificationCounterService', () => {
 
   it('cancels a stale in-flight response when a newer refresh arrives (race guard)', fakeAsync(() => {
     const service = setup();
-    tick(0);
     const first = http.expectOne(url); // spliced out of the open list
 
     // A newer trigger must supersede the in-flight request instead of racing it.
@@ -79,7 +81,6 @@ describe('NotificationCounterService', () => {
   it('never hits the API while logged out and shows unknown', fakeAsync(() => {
     authenticated = false;
     const service = setup();
-    tick(0);
     http.expectNone(url);
     expect(service.unread()).toBeNull();
     discardPeriodicTasks();

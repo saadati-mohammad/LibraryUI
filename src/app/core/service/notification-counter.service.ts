@@ -1,18 +1,20 @@
 import { HttpClient } from '@angular/common/http';
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, mergeWith, of, switchMap, timer, Subject } from 'rxjs';
+import { catchError, interval, of, startWith, switchMap, Subject } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthService } from './auth.service';
 
 /**
  * Single source of truth for the header's unread-notification badge.
  *
- * - Polls every 60s and can be nudged manually (`refresh()` after read/read-all),
- *   with all triggers merged into ONE stream so `switchMap` cancels stale
- *   in-flight responses: a delayed answer can never overwrite a newer count
- *   (the "race after read/read-all" from checklist row 181).
+ * - The count loads synchronously on construction (via `startWith`) and is
+ *   re-fetched every 60s; `refresh()` nudges the same stream after
+ *   read/read-all. All triggers share ONE `switchMap`, so a stale in-flight
+ *   response is cancelled instead of racing a newer one (checklist row 181).
  * - 401/403/network errors resolve to `null` (unknown) — never a fake `0`.
+ * - No `timer(0, …)`: the deterministic sync-start keeps the unit tests free
+ *   of scheduler/tick ambiguity.
  */
 @Injectable({ providedIn: 'root' })
 export class NotificationCounterService {
@@ -30,9 +32,9 @@ export class NotificationCounterService {
   }
 
   constructor() {
-    timer(0, 60_000)
+    this.refreshTrigger
       .pipe(
-        mergeWith(this.refreshTrigger),
+        startWith(undefined),
         switchMap(() =>
           this.auth.isAuthenticated()
             ? this.http
@@ -43,5 +45,9 @@ export class NotificationCounterService {
         takeUntilDestroyed(this.destroy),
       )
       .subscribe((result) => this.unread.set(result?.count ?? null));
+
+    interval(60_000)
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe(() => this.refresh());
   }
 }

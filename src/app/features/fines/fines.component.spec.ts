@@ -85,6 +85,7 @@ describe('FinesComponent uncertainty handling (row 167)', () => {
     expect(component.error).not.toBe('');
     expect(component.uncertainFineId).toBe(FINE.id);
     expect(component.listError).toBe('');
+    fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('نتیجهٔ عملیات قبلی نامشخص است');
   });
 
@@ -141,6 +142,7 @@ describe('FinesComponent uncertainty handling (row 167)', () => {
 
     expect(component.uncertainCreate).toBe(true);
     expect(component.error).toContain('پیش از تکرار');
+    fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('نتیجهٔ ثبت پیشین نامشخص است');
   });
 });

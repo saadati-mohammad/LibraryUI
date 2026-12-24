@@ -131,29 +131,42 @@ describe('ReservationComponent', () => {
     });
 
     // ردیف ۷۳: فرم دست‌نخورده هیچ خطایی نشان نمی‌دهد؛ خطاها بعد از ارسال و زیر هر فیلد ظاهر می‌شوند.
+    // هر گام جداگانه wrap می‌شود تا شکست احتمالی در annotation با همان گام گزارش شود.
     it('row 73: pristine form shows no field errors; submit reveals them under each field', () => {
         const host = fixture.nativeElement as HTMLElement;
-        component.openReservationModal();
-        fixture.detectChanges();
+        let step = 'open-modal';
+        try {
+            component.openReservationModal();
+            fixture.detectChanges();
 
-        expect(host.querySelector('#reservationPersonError')).toBeNull();
-        expect(host.querySelector('#reservationBookError')).toBeNull();
+            step = 'pristine-assertions';
+            expect(host.querySelector('#reservationPersonError')).toBeNull();
+            expect(host.querySelector('#reservationBookError')).toBeNull();
 
-        component.onSubmit();
-        fixture.detectChanges();
+            step = 'submit-invalid';
+            component.onSubmit();
+            fixture.detectChanges();
 
-        const personError = host.querySelector('#reservationPersonError') as HTMLElement | null;
-        const bookError = host.querySelector('#reservationBookError') as HTMLElement | null;
-        expect(personError).not.toBeNull();
-        expect(bookError).not.toBeNull();
-        expect(personError!.textContent!.trim()).not.toBe('');
-        expect(bookError!.textContent!.trim()).not.toBe('');
+            step = 'locate-field-errors';
+            const personError = host.querySelector('#reservationPersonError') as HTMLElement | null;
+            const bookError = host.querySelector('#reservationBookError') as HTMLElement | null;
+            expect(personError, 'personId field error should render after submit').not.toBeNull();
+            expect(bookError, 'bookId field error should render after submit').not.toBeNull();
 
-        // هر پیام داخل همان فرم و بلافاصله بعد از فیلد خودش است (زیر هر فیلد، نه یک خطای سراسری).
-        const form = host.querySelector('#reservationFormInternal') as HTMLElement;
-        expect(form.contains(personError!)).toBe(true);
-        expect(form.contains(bookError!)).toBe(true);
-        expect(reservations.createReservation).not.toHaveBeenCalled();
+            step = 'field-error-content';
+            expect(personError!.textContent!.trim()).not.toBe('');
+            expect(bookError!.textContent!.trim()).not.toBe('');
+
+            // هر پیام داخل همان فرم است (زیر هر فیلد، نه یک خطای سراسری).
+            step = 'field-error-placement';
+            const form = host.querySelector('#reservationFormInternal') as HTMLElement;
+            expect(form, 'reservation form should be rendered inside the open modal').not.toBeNull();
+            expect(form.contains(personError!)).toBe(true);
+            expect(form.contains(bookError!)).toBe(true);
+            expect(reservations.createReservation).not.toHaveBeenCalled();
+        } catch (error) {
+            throw new Error(`row73 failed at [${step}]: ${(error as Error).message}`, { cause: error });
+        }
     });
 
     it('submits the selected ids and the ISO expiry date, then reloads', () => {
