@@ -3,6 +3,9 @@ import { PLATFORM_ID } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideRouter, Router } from '@angular/router';
+import { By } from '@angular/platform-browser';
+import { MatAutocompleteTrigger } from '@angular/material/autocomplete';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { of, Subject, throwError } from 'rxjs';
 
@@ -90,6 +93,7 @@ describe('LoanComponent', () => {
                 { provide: BookItemService, useValue: items },
                 { provide: InputDeviceService, useValue: inputDevices },
                 { provide: ConfirmationService, useValue: confirmation },
+                provideRouter([]),
             ],
         }).compileComponents();
 
@@ -126,6 +130,25 @@ describe('LoanComponent', () => {
         expect((fixture.nativeElement as HTMLElement).querySelector('select')).toBeNull();
         expect((fixture.nativeElement as HTMLElement).querySelector('mat-select')).not.toBeNull();
     });
+
+    it('row 62: offers creating a member when the search finds nobody', fakeAsync(() => {
+        component.openLoanModal();
+        fixture.detectChanges();
+        const trigger = fixture.debugElement.query(By.directive(MatAutocompleteTrigger))?.injector.get(MatAutocompleteTrigger);
+        trigger?.openPanel();
+        fixture.detectChanges();
+        tick();
+        expect(trigger).toBeTruthy();
+        const option = [...document.querySelectorAll('mat-option')].find((o) => o.textContent?.includes('ساخت عضو جدید'));
+        expect(option).toBeTruthy();
+        const router = TestBed.inject(Router);
+        const spy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+        (option as HTMLElement).click();
+        fixture.detectChanges();
+        expect(spy).toHaveBeenCalledWith(['/person'], { queryParams: { create: 'member' } });
+        trigger?.closePanel();
+        tick();
+    }));
 
     it('sends the selected status as a query param', fakeAsync(() => {
         component.filtersForm.get('status')?.setValue('OVERDUE');

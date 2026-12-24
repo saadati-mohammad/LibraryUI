@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
 import { normalizePersianSearch } from '../../core/util/persian-text.util';
+import { coverColor } from '../../core/util/cover-color.util';
 import { PublicBook, PublicCategory } from '../../core/model/public-catalog.model';
 import { PublicCatalogService } from '../../core/service/public-catalog.service';
 import { PublicNavComponent } from '../../shared/component/public-nav/public-nav.component';
@@ -56,6 +57,7 @@ export class PublicCatalogComponent implements OnInit {
   retry(): void { this.load(); }
   clearFilters(): void { this.router.navigate([], { relativeTo: this.route, queryParams: { q: null, subject: null, page: null, sort: null }, queryParamsHandling: 'merge' }); }
   markCoverFailed(id: number): void { this.failedCovers.update(ids => new Set([...ids, id])); }
+  readonly coverColor = coverColor;
   initials(title: string): string { return (title.trim().split(/\s+/u).filter(Boolean).slice(0, 2).map(word => Array.from(word)[0]).join('') || 'ک'); }
   cover(id: number): string { return this.service.coverUrl(id); }
 

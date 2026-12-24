@@ -3,6 +3,7 @@ import { Component, DestroyRef, computed, inject, input, signal, ChangeDetection
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { MatIconModule } from '@angular/material/icon';
 import { catchError, distinctUntilChanged, map, of, switchMap } from 'rxjs';
+import { coverColor, coverInitials } from '../../../core/util/cover-color.util';
 import {
   ImageKind,
   ImageLoaderService,
@@ -36,6 +37,17 @@ import {
         decoding="async"
         (error)="onImageError()"
       />
+    } @else if (initialsText(); as label) {
+      <span
+        class="stored-image-initials"
+        [style.width.px]="width()"
+        [style.height.px]="height()"
+        [style.background-color]="initialsColor()"
+        role="img"
+        [attr.aria-label]="alt() || placeholderLabel()"
+      >
+        <bdi aria-hidden="true">{{ initialsLetters() }}</bdi>
+      </span>
     } @else {
       <span
         class="stored-image-placeholder"
@@ -71,6 +83,11 @@ export class StoredImageComponent {
    * the operator just picked). Takes precedence over anything fetched.
    */
   readonly overrideUrl = input<string | null>(null);
+  /**
+   * ردیف ۴۹ — کاور جایگزین: وقتی تصویری نیست و متنی (مثلاً عنوان کتاب) داده
+   * شده، به‌جای آیکون خالی، حروف اول با رنگ قطعی از همان متن نمایش داده می‌شود.
+   */
+  readonly initialsText = input('');
 
   private readonly images = inject(ImageLoaderService);
   private readonly destroyRef = inject(DestroyRef);
@@ -120,6 +137,9 @@ export class StoredImageComponent {
         this.remoteUrl.set(url);
       });
   }
+
+  protected readonly initialsLetters = computed(() => coverInitials(this.initialsText()));
+  protected readonly initialsColor = computed(() => coverColor(this.initialsText()));
 
   protected onImageError(): void {
     // The bytes arrived but are not a decodable image: show the placeholder until the

@@ -145,6 +145,49 @@ describe('BookComponent', () => {
         );
     });
 
+    it('row 53: camera failures are explained with clear Persian messages', () => {
+        const internal = component as unknown as { cameraErrorMessage(error: unknown): string };
+        expect(internal.cameraErrorMessage({ name: 'NotAllowedError' })).toContain('اجازه');
+        expect(internal.cameraErrorMessage({ name: 'NotFoundError' })).toContain('پیدا نشد');
+        expect(internal.cameraErrorMessage({ name: 'NotReadableError' })).toContain('برنامهٔ دیگر');
+        expect(internal.cameraErrorMessage(new Error('boom'))).toContain('ممکن نشد');
+    });
+
+    it('row 53: explains when the camera needs a secure context', async () => {
+        const descriptor = Object.getOwnPropertyDescriptor(window, 'isSecureContext');
+        Object.defineProperty(window, 'isSecureContext', { value: false, configurable: true });
+        try {
+            await component.startCameraScan({} as HTMLVideoElement);
+            expect(component.scanStatus).toContain('HTTPS');
+            expect(component.scanStatus).toContain('امن');
+        } finally {
+            if (descriptor) Object.defineProperty(window, 'isSecureContext', descriptor);
+        }
+    });
+
+    it('row 53: explains when the browser has no camera access at all', async () => {
+        await component.startCameraScan({} as HTMLVideoElement);
+        // jsdom has no mediaDevices, which is exactly the «دوربین نیست» situation.
+        expect(component.scanStatus).toContain('دوربین');
+        expect(component.isStartingCamera).toBe(false);
+    });
+
+    it('row 53: shows a spinner with a status message while the camera starts', () => {
+        component.openBookModal(component.FormOperationEnum.ADD);
+        fixture.detectChanges();
+        const internal = component as unknown as { isStartingCamera: boolean };
+        internal.isStartingCamera = true;
+        fixture.detectChanges();
+        const el = fixture.nativeElement as HTMLElement;
+        const status = el.querySelector('.camera-starting[role="status"]') as HTMLElement;
+        expect(status).toBeTruthy();
+        expect(status.textContent).toContain('در حال آماده‌سازی دوربین');
+        expect(el.querySelector('mat-spinner')).toBeTruthy();
+        internal.isStartingCamera = false;
+        fixture.detectChanges();
+        expect(el.querySelector('.camera-starting')).toBeNull();
+    });
+
     it('toggles the camera torch when supported and reports unsupported torch controls', async () => {
         const cameraScanner = TestBed.inject(CameraBarcodeScannerService);
         const switchTorch = vi.spyOn(cameraScanner, 'switchTorch').mockImplementation(async enabled => enabled);

@@ -1,6 +1,9 @@
 import type { MockedObject } from "vitest";
 import { ComponentFixture, TestBed, fakeAsync, flush, tick } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideRouter, Router } from '@angular/router';
+import { By } from '@angular/platform-browser';
+import { MatAutocompleteTrigger } from '@angular/material/autocomplete';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { of, throwError } from 'rxjs';
@@ -74,6 +77,7 @@ describe('ReservationComponent', () => {
                 { provide: PersonService, useValue: persons },
                 { provide: BookService, useValue: books },
                 { provide: ConfirmationService, useValue: confirmation },
+                provideRouter([]),
             ],
         }).compileComponents();
 
@@ -132,6 +136,25 @@ describe('ReservationComponent', () => {
 
     // ردیف ۷۳: فرم دست‌نخورده هیچ خطایی نشان نمی‌دهد؛ خطاها بعد از ارسال و زیر هر فیلد ظاهر می‌شوند.
     // هر گام جداگانه wrap می‌شود تا شکست احتمالی در annotation با همان گام گزارش شود.
+    it('row 62: offers creating a member when the search finds nobody', fakeAsync(() => {
+        component.openReservationModal();
+        fixture.detectChanges();
+        const trigger = fixture.debugElement.query(By.directive(MatAutocompleteTrigger))?.injector.get(MatAutocompleteTrigger);
+        trigger?.openPanel();
+        fixture.detectChanges();
+        tick();
+        expect(trigger).toBeTruthy();
+        const option = [...document.querySelectorAll('mat-option')].find((o) => o.textContent?.includes('ساخت عضو جدید'));
+        expect(option).toBeTruthy();
+        const router = TestBed.inject(Router);
+        const spy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+        (option as HTMLElement).click();
+        fixture.detectChanges();
+        expect(spy).toHaveBeenCalledWith(['/person'], { queryParams: { create: 'member' } });
+        trigger?.closePanel();
+        tick();
+    }));
+
     it('row 73: pristine form shows no field errors; submit reveals them under each field', () => {
         const host = fixture.nativeElement as HTMLElement;
         let step = 'open-modal';

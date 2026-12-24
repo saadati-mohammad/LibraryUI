@@ -32,3 +32,22 @@
   width: 1.75rem;
   height: 1.75rem;
 }
+
+/* ردیف ۴۹ — کاور جایگزین با حروف اول و رنگ قطعی */
+.stored-image-initials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  color: #f0f5f2;
+  font-weight: 800;
+  font-size: 1.15rem;
+  line-height: 1;
+  overflow: hidden;
+  user-select: none;
+}
+.stored-image-initials bdi {
+  padding: 0 6px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}

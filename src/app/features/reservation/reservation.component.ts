@@ -1,3 +1,4 @@
+import { Router } from '@angular/router';
 import { isPlatformBrowser } from '@angular/common';
 import {
   Component,
@@ -173,6 +174,7 @@ export class ReservationComponent implements OnInit {
   readonly defaultExpiryDays = DEFAULT_RESERVATION_DAYS;
 
   private readonly destroyRef = inject(DestroyRef);
+  private readonly router = inject(Router);
   private readonly personSearch$ = new Subject<string>();
   private readonly bookSearch$ = new Subject<string>();
 
@@ -253,7 +255,13 @@ export class ReservationComponent implements OnInit {
     return book ? `${book.title ?? ''}${book.author ? ` — ${book.author}` : ''}` : '';
   };
 
+  /** ردیف ۶۲ — گزینهٔ «ساخت عضو جدید» وقتی جستجو چیزی پیدا نمی‌کند. */
+  goCreateMember(): void {
+    void this.router.navigate(['/person'], { queryParams: { create: 'member' } });
+  }
+
   onPersonSelected(person: PersonModel): void {
+    if (!person) return; // the create-member sentinel carries no person
     // A confirmed option replaces any free text; the id is already in the control.
     this.personOptions.update((options) =>
       options.some((candidate) => candidate.id === person.id) ? options : [person, ...options],

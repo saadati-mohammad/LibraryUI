@@ -1,5 +1,5 @@
 import type { IScannerControls } from '@zxing/browser';
-import { CameraBarcodeScannerService } from './camera-barcode-scanner.service';
+import { CameraBarcodeScannerService, waitForFirstFrame } from './camera-barcode-scanner.service';
 
 describe('CameraBarcodeScannerService', () => {
   let service: CameraBarcodeScannerService;
@@ -30,5 +30,31 @@ describe('CameraBarcodeScannerService', () => {
 
     await expect(service.switchTorch(true)).resolves.toBe(true);
     expect(switchTorch).toHaveBeenCalledWith(true);
+  });
+});
+
+describe('waitForFirstFrame (row 53)', () => {
+  it('resolves immediately when the video already has frame data', async () => {
+    const video = { readyState: HTMLMediaElement.HAVE_CURRENT_DATA } as HTMLVideoElement;
+    await expect(waitForFirstFrame(video)).resolves.toBeUndefined();
+  });
+
+  it('waits for the first frame event before resolving', async () => {
+    const video = document.createElement('video');
+    const pending = waitForFirstFrame(video, 5000);
+    video.dispatchEvent(new Event('playing'));
+    await expect(pending).resolves.toBeUndefined();
+  });
+
+  it('falls back after the safety timeout so startup can never hang', async () => {
+    vi.useFakeTimers();
+    try {
+      const video = document.createElement('video');
+      const pending = waitForFirstFrame(video, 3000);
+      vi.advanceTimersByTime(3000);
+      await expect(pending).resolves.toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
