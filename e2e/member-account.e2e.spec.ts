@@ -133,7 +133,9 @@ test('member registers, reserves a real catalog title, manages the reservation, 
   const forbiddenHeading = page.locator('main h1');
   await expect(forbiddenHeading).toBeVisible();
   await expect(forbiddenHeading).toHaveText('دسترسی غیرمجاز');
-  await page.getByRole('button', { name: 'خروج' }).click();
+  // Log out through the header's user menu (same two-step pattern as auth.e2e).
+  await page.getByRole('button', { name: 'منوی کاربر' }).click();
+  await page.getByRole('menuitem', { name: 'خروج' }).click();
   await page.goto('/account');
   await expect(page).toHaveURL(/\/login\?returnUrl=/);
 });
