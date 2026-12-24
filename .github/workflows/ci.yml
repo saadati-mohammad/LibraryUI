@@ -63,6 +63,9 @@ jobs:
         # docs/CHECKLIST.md is the single source of truth; fail fast when the
         # summary line drifts from the actual row markers or statuses.
         run: node scripts/verify-checklist-counts.mjs 2>&1 | tee ci-logs/checklist.log
+      # ردیف ۹۹: هیچ خاصیت فیزیکی left/right در CSS نباید بماند.
+      - name: CSS uses logical properties only
+        run: node scripts/check-logical-css.mjs
 
       - name: Unit tests (headless)
         run: npm run test:ci 2>&1 | tee ci-logs/unit.log
@@ -71,6 +74,13 @@ jobs:
         run: |
           mkdir -p ci-logs
           npm run build 2>&1 | tee ci-logs/build.log
+      # اندازهٔ باندل اولیه و هشدارهای CommonJS/budget را annotation می‌کند (ردیف‌های ۸/۱۶۵).
+      - name: Report build stats
+        if: always()
+        run: |
+          if [ -f ci-logs/build.log ]; then
+            node scripts/report-build-stats.mjs ci-logs/build.log
+          fi
 
       - name: Dependency audit (skip optional peer dependencies)
         run: npm audit --omit=peer --audit-level=high

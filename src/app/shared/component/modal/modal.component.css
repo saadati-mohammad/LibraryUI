@@ -121,8 +121,8 @@
 }
 
 .modal-footer .modal-submit-btn.mat-mdc-raised-button .mat-icon {
-  margin-right: -6px; /* Adjust icon spacing for RTL */
-  margin-left: 6px;
+  margin-inline-end: -6px; /* Adjust icon spacing for RTL */
+  margin-inline-start: 6px;
 }
 /* Spinner color is handled by Material if inside a themed button, or use ::ng-deep if needed */
 

@@ -121,6 +121,18 @@ export const routes: Routes = [
       import('./features/reservation/reservation.component').then(m => m.ReservationComponent),
   },
   {
+    path: '403', title: 'دسترسی غیرمجاز — کتابخانه',
+    loadComponent: () => import('./shared/component/error-pages/error-pages.component').then(m => m.ForbiddenComponent),
+  },
+  {
+    path: '500', title: 'خطای غیرمنتظره — کتابخانه',
+    loadComponent: () => import('./shared/component/error-pages/error-pages.component').then(m => m.ServerErrorComponent),
+  },
+  {
+    path: 'offline', title: 'اتصال برقرار نیست — کتابخانه',
+    loadComponent: () => import('./shared/component/error-pages/error-pages.component').then(m => m.OfflineComponent),
+  },
+  {
     path: '**', title: 'صفحه پیدا نشد — کتابخانه',
     loadComponent: () => import('./shared/component/page-not-found/page-not-found.component').then(m => m.PageNotFoundComponent),
   },

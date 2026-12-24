@@ -7,5 +7,6 @@ export const memberGuard: CanActivateFn = (_route, state) => {
   const auth = inject(AuthService);
   const router = inject(Router);
   if (!auth.isAuthenticated()) return router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
-  return auth.role()?.toUpperCase() === 'MEMBER' ? true : router.createUrlTree(['/dashboard']);
+  // نقش ناکافی (ورودشده) → صفحهٔ برند ۴۰۳؛ لاگین‌نشده → /login (بالا).
+  return auth.role()?.toUpperCase() === 'MEMBER' ? true : router.createUrlTree(['/403']);
 };

@@ -36,4 +36,21 @@ describe('Jalali date input', () => {
     fixture.componentInstance.max = '2027-12-31'; fixture.detectChanges();
     expect(fixture.componentInstance.date.valid).toBe(true);
   });
+  // ردیف ۶۳: پیام خطا فقط پس از تعامل و خطا؛ placeholder نمونه و غیرواقعی است.
+  it('row 63: no error before interaction, error only after a real mistake', () => {
+    const input = fixture.nativeElement.querySelector('input') as HTMLInputElement;
+
+    // حالت دست‌نخورده: هیچ پیام خطا یا aria-invalid نمایش داده نمی‌شود.
+    expect(fixture.nativeElement.querySelector('[role=alert]')).toBeNull();
+    expect(input.getAttribute('aria-invalid')).toBeNull();
+    // placeholder یک نمونهٔ آشکارا غیرواقعی است، نه تاریخ واقعی.
+    expect(input.placeholder).toContain('۱۴۰۵');
+
+    type('1403/13/45');
+    expect(fixture.nativeElement.querySelector('[role=alert]')).not.toBeNull();
+
+    type('1404/01/01');
+    expect(fixture.nativeElement.querySelector('[role=alert]')).toBeNull();
+    expect(fixture.componentInstance.date.valid).toBe(true);
+  });
 });

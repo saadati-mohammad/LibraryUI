@@ -126,8 +126,21 @@ test('member registers, reserves a real catalog title, manages the reservation, 
   await expect(page.getByRole('status').filter({ hasText: 'رزرو لغو شد' })).toBeVisible();
 
   await page.goto('/book');
-  await expect(page).toHaveURL('/account');
+  // staff-only route + member session → branded 403 page (checklist row 129).
+  await expect(page).toHaveURL('/403');
+  // Diagnostic split: first prove something rendered, then check the exact text —
+  // a timeout on the second line then reports the actual heading (e.g. /500).
+  const forbiddenHeading = page.locator('main h1');
+  await expect(forbiddenHeading).toBeVisible();
+  await expect(forbiddenHeading).toHaveText('دسترسی غیرمجاز');
+  // The staff header is hidden on error pages — sign out from the member
+  // account page, which carries its own logout control.
+  await page.goto('/account');
   await page.getByRole('button', { name: 'خروج' }).click();
+  // The member account page signs out to the public home with a cleared token.
+  await expect(page).toHaveURL('/');
+  const token = await page.evaluate(() => localStorage.getItem('library.auth.token'));
+  expect(token).toBeFalsy();
   await page.goto('/account');
   await expect(page).toHaveURL(/\/login\?returnUrl=/);
 });

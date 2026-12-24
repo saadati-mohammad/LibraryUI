@@ -21,11 +21,11 @@
   .logo-container {
     display: flex;
     align-items: center;
-    margin-left: 24px;
+    margin-inline-start: 24px;
 
     .app-logo {
       height: 40px;
-      margin-left: 12px;
+      margin-inline-start: 12px;
     }
 
     .app-title {
@@ -50,7 +50,7 @@
       line-height: normal;
 
       mat-icon {
-        margin-left: 8px;
+        margin-inline-start: 8px;
         font-size: 20px;
         vertical-align: middle;
       }
@@ -99,7 +99,7 @@
       display: flex;
       flex-direction: column;
       align-items: flex-start;
-      margin-right: 12px;
+      margin-inline-end: 12px;
 
       .user-name {
         font-size: 0.95rem;
@@ -124,7 +124,7 @@
 
     .mat-icon {
       color: #ffffff !important;
-      margin-left: 10px !important;
+      margin-inline-start: 10px !important;
     }
 
     &:hover {

@@ -9,5 +9,6 @@ export const staffGuard: CanActivateFn = (_route, state) => {
   if (!auth.isAuthenticated()) return router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
   const role = auth.role()?.toUpperCase();
   if (role === 'ADMIN' || role === 'LIBRARIAN') return true;
-  return router.createUrlTree(['/account']);
+  // نقش ناکافی (ورودشده) → صفحهٔ برند ۴۰۳؛ لاگین‌نشده → /login (بالا).
+  return router.createUrlTree(['/403']);
 };

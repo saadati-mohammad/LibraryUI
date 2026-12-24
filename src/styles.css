@@ -340,7 +340,7 @@ body {
 
 .form-group label .required-star {
   color: var(--app-light-status-overdue-color);
-  margin-right: 3px;
+  margin-inline-end: 3px;
   font-weight: bold;
 }
 
@@ -390,7 +390,7 @@ body {
 }
 
 select.form-control {
-  padding-right: 2.5rem;
+  padding-inline-end: 2.5rem;
   background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
   background-repeat: no-repeat;
   background-position: left 0.75rem center;
@@ -431,7 +431,7 @@ input[type="file"].form-control-file-input {
   width: 100%;
   height: 100%;
   top: 0;
-  left: 0;
+  inset-inline-start: 0;
   opacity: 0;
   cursor: pointer;
   z-index: 2;
@@ -442,7 +442,7 @@ input[type="file"].form-control-file-input {
   background-color: var(--app-light-bg-tertiary);
   /* Button part can be slightly different */
   color: var(--app-light-text-primary);
-  border-left: 1px solid var(--app-light-border-color);
+  border-inline-start: 1px solid var(--app-light-border-color);
   white-space: nowrap;
   font-size: 0.875rem;
   line-height: 1.6;
