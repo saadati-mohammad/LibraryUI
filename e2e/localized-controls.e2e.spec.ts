@@ -10,14 +10,20 @@ async function loginAndSeedBook(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'ورود' }).click();
   const response = await loginResponse;
   expect(response.ok()).toBe(true);
-  const session = await response.json() as { token: string };
+  // Do not re-read the response body: the app's HttpClient already consumed it
+  // and the renderer can evict it before response.json() resolves ("navigated
+  // away from"). Sign-in writes the token to localStorage, so wait for the
+  // landing route and read it there instead.
+  await expect(page).toHaveURL(/\/book/, { timeout: 15_000 });
+  const token = await page.evaluate(() => localStorage.getItem('library.auth.token'));
+  expect(token).toBeTruthy();
 
   // Each test owns its fixture so it can run alone against a clean H2 database.
   const isbnPrefix = `979${Date.now().toString().slice(-9)}`;
   const weightedSum = [...isbnPrefix].reduce((sum, digit, index) => sum + Number(digit) * (index % 2 === 0 ? 1 : 3), 0);
   const isbn13 = `${isbnPrefix}${(10 - (weightedSum % 10)) % 10}`;
   const seedResponse = await page.request.post('/api/book', {
-    headers: { Authorization: `Bearer ${session.token}` },
+    headers: { Authorization: `Bearer ${token!}` },
     multipart: {
       book: {
         name: 'book',

@@ -1,16 +1,15 @@
-import { Component, computed, inject, ChangeDetectionStrategy, DestroyRef, HostListener, signal } from '@angular/core';
+import { Component, computed, inject, ChangeDetectionStrategy, HostListener, signal } from '@angular/core';
 import { Router, RouterModule } from '@angular/router';
-import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { HttpClient } from '@angular/common/http';
-import { catchError, of, switchMap, timer } from 'rxjs';
-import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../core/service/auth.service';
+import { NotificationCounterService } from '../../../core/service/notification-counter.service';
 import { ThemeChoice, ThemeService } from '../../../core/service/theme.service';
+import { normalizePersianSearch } from '../../../core/util/persian-text.util';
 
 interface NavLink {
   path: string;
@@ -43,20 +42,15 @@ export class HeaderComponent {
   private readonly auth = inject(AuthService);
   private readonly themeService = inject(ThemeService);
   private readonly router = inject(Router);
-  private readonly http = inject(HttpClient);
-  private readonly destroy = inject(DestroyRef);
-  readonly unread = signal<number | null>(null);
+  /**
+   * شمارندهٔ اعلان‌ها اکنون در `NotificationCounterService` می‌نشیند (ردیف ۱۸۱):
+   * پاسخ‌های معوق لغو می‌شوند و خطا/۴۰۱ هرگز به‌جای «نامشخص»، صفر نمایش داده نمی‌شود.
+   */
+  readonly unread = inject(NotificationCounterService).unread;
   readonly navigationOpen = signal(false);
   readonly shortcutsOpen = signal(false);
-
-  constructor() {
-    timer(0, 60000).pipe(
-      switchMap(() => this.auth.isAuthenticated()
-        ? this.http.get<{ count: number }>(`${environment.apiUrl}/notifications/unread-count`).pipe(catchError(() => of(null)))
-        : of(null)),
-      takeUntilDestroyed(this.destroy),
-    ).subscribe(result => this.unread.set(result?.count ?? null));
-  }
+  /** عبارت کادر جست‌وجوی سراسری هدر. */
+  readonly searchQuery = signal('');
 
   @HostListener('document:keydown', ['$event'])
   onShortcut(event: KeyboardEvent): void {
@@ -65,8 +59,22 @@ export class HeaderComponent {
     if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey && !target?.closest('input, textarea, select, [contenteditable="true"]')) { event.preventDefault(); this.shortcutsOpen.update(open => !open); return; }
     if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'k' && this.auth.isAuthenticated()) {
       event.preventDefault();
+      // اگر کادر جست‌وجوی هدر در دسترس است فوکوس به آن می‌رود؛ وگرنه صفحهٔ جست‌وجو باز می‌شود.
+      const searchInput = document.getElementById('header-global-search');
+      if (searchInput instanceof HTMLInputElement) {
+        searchInput.focus();
+        searchInput.select();
+        return;
+      }
       void this.router.navigate(['/search']);
     }
+  }
+
+  /** ارسال کادر جست‌وجوی هدر به صفحهٔ جست‌وجو با `q` در URL. */
+  submitSearch(): void {
+    const q = normalizePersianSearch(this.searchQuery());
+    this.searchQuery.set(q);
+    void this.router.navigate(['/search'], q ? { queryParams: { q } } : {});
   }
 
   /** Signed-in operator name, shown in the toolbar. */

@@ -105,8 +105,8 @@
   text-align: right;
   /* Actions usually on the left in RTL if they are last visually */
   white-space: nowrap;
-  padding-right: 8px;
-  padding-left: 8px;
+  padding-inline-end: 8px;
+  padding-inline-start: 8px;
 }
 
 .lux-table td.action-cell button[mat-icon-button] {
@@ -184,13 +184,13 @@
 /* Adjust first/last cell padding if table-container has its own padding */
 .lux-table .mat-mdc-row .mat-mdc-cell:first-of-type,
 .lux-table .mat-mdc-header-row .mat-mdc-header-cell:first-of-type {
-  padding-right: 18px;
+  padding-inline-end: 18px;
   /* Match general cell padding */
 }
 
 .lux-table .mat-mdc-row .mat-mdc-cell:last-of-type,
 .lux-table .mat-mdc-header-row .mat-mdc-header-cell:last-of-type {
-  padding-left: 18px;
+  padding-inline-start: 18px;
   /* Match general cell padding */
 }
 

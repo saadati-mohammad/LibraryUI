@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.e2e.json",
     "e2e": "playwright test",
     "e2e:headed": "node scripts/run-e2e-headed.mjs",
-    "lint": "ng lint"
+    "lint": "ng lint",
+    "prepare": "husky"
   },
   "private": true,
   "dependencies": {
@@ -58,6 +59,7 @@
     "@vitest/coverage-v8": "^5.0.3",
     "angular-eslint": "^22.5.0",
     "eslint": "^10.12.0",
+    "husky": "^9.1.7",
     "istanbul-lib-instrument": "^6.0.3",
     "jsdom": "^30.1.2",
     "postcss": "^8.5.3",

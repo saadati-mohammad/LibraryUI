@@ -130,6 +130,32 @@ describe('ReservationComponent', () => {
         expect(reservations.createReservation).not.toHaveBeenCalled();
     });
 
+    // ردیف ۷۳: فرم دست‌نخورده هیچ خطایی نشان نمی‌دهد؛ خطاها بعد از ارسال و زیر هر فیلد ظاهر می‌شوند.
+    it('row 73: pristine form shows no field errors; submit reveals them under each field', () => {
+        const host = fixture.nativeElement as HTMLElement;
+        component.openReservationModal();
+        fixture.detectChanges();
+
+        expect(host.querySelector('#reservationPersonError')).toBeNull();
+        expect(host.querySelector('#reservationBookError')).toBeNull();
+
+        component.onSubmit();
+        fixture.detectChanges();
+
+        const personError = host.querySelector('#reservationPersonError') as HTMLElement | null;
+        const bookError = host.querySelector('#reservationBookError') as HTMLElement | null;
+        expect(personError).not.toBeNull();
+        expect(bookError).not.toBeNull();
+        expect(personError!.textContent!.trim()).not.toBe('');
+        expect(bookError!.textContent!.trim()).not.toBe('');
+
+        // هر پیام داخل همان فرم و بلافاصله بعد از فیلد خودش است (زیر هر فیلد، نه یک خطای سراسری).
+        const form = host.querySelector('#reservationFormInternal') as HTMLElement;
+        expect(form.contains(personError!)).toBe(true);
+        expect(form.contains(bookError!)).toBe(true);
+        expect(reservations.createReservation).not.toHaveBeenCalled();
+    });
+
     it('submits the selected ids and the ISO expiry date, then reloads', () => {
         reservations.createReservation.mockReturnValue(of(RESERVATION));
         const reloadsBefore = vi.mocked(reservations.getActiveReservations).mock.calls.length;

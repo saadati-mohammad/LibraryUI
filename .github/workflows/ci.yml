@@ -2,14 +2,38 @@ name: CI
 
 on:
   push:
-    branches: [ master, main, feature/system-overhaul ]
+    branches: [ master, main ]
   pull_request:
     branches: [ master, main ]
+  # Run the whole suite on demand from the Actions tab without a push,
+  # so heavy tests always execute on GitHub instead of local machines.
+  workflow_dispatch:
+  # Weekly canary: catch environment or dependency drift on master even when
+  # nobody pushes (Actions image updates, deprecated runtimes, lockfile rot).
+  schedule:
+    - cron: '0 4 * * 1'
+
+# A newer push to the same ref supersedes the in-flight run. master is excluded
+# so post-merge validation runs are never cancelled half-way.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
+# Least privilege: every step here only reads the repository.
+permissions:
+  contents: read
+
+# Explicit bash everywhere: -eo pipefail, so `cmd | tee log` can never hide a
+# failing command behind tee's exit code.
+defaults:
+  run:
+    shell: bash
 
 jobs:
   build:
     name: Build & Test (Node 22)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout
@@ -25,26 +49,110 @@ jobs:
         run: npm ci --omit=peer
 
       - name: Lint (fails on errors)
-        run: npm run lint
+        run: |
+          mkdir -p ci-logs
+          npm run lint 2>&1 | tee ci-logs/lint.log
 
       - name: Type check application and browser tests
-        run: npm run typecheck
+        run: npm run typecheck 2>&1 | tee ci-logs/typecheck.log
 
       - name: Deployment metadata tests
-        run: node --test scripts/release-info.test.cjs
+        run: node --test scripts/release-info.test.cjs 2>&1 | tee ci-logs/metadata.log
+
+      - name: Checklist summary matches checklist rows
+        # docs/CHECKLIST.md is the single source of truth; fail fast when the
+        # summary line drifts from the actual row markers or statuses.
+        run: node scripts/verify-checklist-counts.mjs 2>&1 | tee ci-logs/checklist.log
+      # ردیف ۹۹: هیچ خاصیت فیزیکی left/right در CSS نباید بماند.
+      - name: CSS uses logical properties only
+        run: node scripts/check-logical-css.mjs
 
       - name: Unit tests (headless)
-        run: npm run test:ci
+        run: npm run test:ci 2>&1 | tee ci-logs/unit.log
 
       - name: Production build
-        run: npm run build
+        run: |
+          mkdir -p ci-logs
+          npm run build 2>&1 | tee ci-logs/build.log
+      # اندازهٔ باندل اولیه و هشدارهای CommonJS/budget را annotation می‌کند (ردیف‌های ۸/۱۶۵).
+      - name: Report build stats
+        if: always()
+        run: |
+          if [ -f ci-logs/build.log ]; then
+            node scripts/report-build-stats.mjs ci-logs/build.log
+          fi
 
       - name: Dependency audit (skip optional peer dependencies)
         run: npm audit --omit=peer --audit-level=high
 
+      # Surface lint / typecheck / checklist / unit / build failures as check
+      # annotations so they are readable in the PR UI without downloading logs,
+      # then keep the raw tool output as an artifact for deeper debugging.
+      - name: Annotate build-job failures
+        if: failure()
+        run: |
+          mkdir -p ci-logs
+          npx eslint "src/**/*.ts" "src/**/*.html" -f json -o ci-logs/eslint.json || true
+          npx tsc --noEmit -p tsconfig.json --pretty false > ci-logs/tsc.log 2>&1 || true
+          npx tsc --noEmit -p tsconfig.e2e.json --pretty false > ci-logs/tsc-e2e.log 2>&1 || true
+          node scripts/report-ci-failures.mjs ci-logs || true
+
+      - name: Upload CI tool logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ci-tool-logs
+          path: ci-logs/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  changes:
+    name: Detect code changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code_changed: ${{ steps.detect.outputs.code_changed }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Detect non-documentation changes
+        id: detect
+        run: |
+          if [[ "${{ github.event_name }}" != "pull_request" ]]; then
+            echo "code_changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          base="${{ github.event.pull_request.base.sha }}"
+          head="${{ github.event.pull_request.head.sha }}"
+          # Missing commits (force-push, deleted branch) -> fail open: run everything.
+          if ! git cat-file -e "${base}^{commit}" 2>/dev/null || ! git cat-file -e "${head}^{commit}" 2>/dev/null; then
+            echo "code_changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          changed="$(git diff --name-only "$base" "$head")"
+          echo "Changed paths:"
+          printf '%s\n' "$changed"
+          code=false
+          while IFS= read -r path; do
+            [[ -z "$path" ]] && continue
+            case "$path" in
+              docs/*|*.md) ;;
+              *) code=true ;;
+            esac
+          done <<< "$changed"
+          echo "code_changed=$code" >> "$GITHUB_OUTPUT"
+
   integration:
     name: Full-stack browser tests
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: changes
+    # Documentation-only pull requests skip the heavy browser job; the build
+    # job above still runs and still reports a check for the PR.
+    if: needs.changes.outputs.code_changed == 'true'
     env:
       SERVER_PORT: 8079
       APP_ADMIN_USERNAME: admin
@@ -71,6 +179,18 @@ jobs:
       - name: Install frontend dependencies without unused optional peers
         run: npm ci --omit=peer
 
+      - name: Resolve Playwright version
+        id: pwv
+        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pwv.outputs.version }}
+          restore-keys: |
+            playwright-${{ runner.os }}-
+
       - name: Checkout backend
         # Update this SHA deliberately when the frontend/backend contract changes.
         run: |
@@ -88,7 +208,6 @@ jobs:
           cache-dependency-path: libraryBk/pom.xml
 
       - name: Start backend
-        shell: bash
         run: |
           chmod +x libraryBk/mvnw
           cd libraryBk
@@ -113,23 +232,29 @@ jobs:
         run: npm run e2e -- --workers=1 --reporter=list,json e2e/accessibility.e2e.spec.ts e2e/api-contract.e2e.spec.ts e2e/public-discovery.e2e.spec.ts e2e/localized-controls.e2e.spec.ts e2e/member-import-preview.e2e.spec.ts e2e/phone-scanner.e2e.spec.ts
 
       - name: Report focused failures in check annotations
-        if: failure()
+        # always(): pass/fail of this step mirrors nothing; the annotations and
+        # the flaky-test warnings must surface even when the suite is green.
+        if: always()
         run: node scripts/report-playwright-failures.mjs test-results/focused-results.json
 
       - name: Run desktop and mobile browser workflows
         # These browser specs share the integration H2 database and seeded admin account.
         # Serialize them to avoid cross-worker mutations and make results deterministic.
+        # Phase 1 already ran the focused specs on the pristine backend (their side
+        # effects are part of this phase's starting state, exactly as before);
+        # CI_FOCUSED_PHASE_DONE skips re-running them here — union = full coverage.
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/full-results.json
-        run: npm run e2e -- --workers=1 --reporter=list,json
+          CI_FOCUSED_PHASE_DONE: '1'
+        run: npm run e2e -- --workers=1 --reporter=list,json,html
 
       - name: Report full-suite failures in check annotations
-        if: failure()
+        if: always()
         run: node scripts/report-playwright-failures.mjs test-results/full-results.json
 
       - name: Upload Playwright diagnostics
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-diagnostics
           path: |

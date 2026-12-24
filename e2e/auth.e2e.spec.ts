@@ -36,14 +36,12 @@ test.describe('Authentication', () => {
 
     // Lands on the protected books route.
     await expect(page).toHaveURL(/\/book/, { timeout: 15_000 });
-    if ((page.viewportSize()?.width ?? 1024) < 768) {
-      await page.getByRole('button', { name: 'منوی اصلی' }).click();
-      await expect(page.getByRole('menuitem', { name: 'کتاب‌ها', exact: true })).toBeVisible();
-      await page.getByRole('menuitem', { name: 'کتاب‌ها', exact: true }).click();
-    } else {
-      await expect(page.getByRole('link', { name: 'کتاب‌ها', exact: true })).toBeVisible();
-    }
-    // The authenticated header is present, with mobile links behind the menu trigger.
+    // Section links live behind the header navigation drawer at every breakpoint.
+    await page.locator('#staff-nav-toggle').click();
+    const booksLink = page.locator('#staff-navigation').getByRole('link', { name: 'کتاب‌ها', exact: true });
+    await expect(booksLink).toBeVisible();
+    await booksLink.click();
+    // The authenticated header is present, with section links in the drawer.
     await expect(page.getByRole('heading', { name: /مدیریت کتاب‌ها/ })).toBeVisible();
 
     // Session token was actually stored.

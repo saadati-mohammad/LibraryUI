@@ -72,13 +72,9 @@ test.describe('Shared confirmation dialog', () => {
       data: { personId: person['id'], bookId: book['id'] },
     });
     expect(loanResponse.status()).toBe(201);
-    const loansLink = page.getByRole('link', { name: 'امانت‌ها' }).first();
-    if (await loansLink.isVisible()) {
-      await loansLink.click();
-    } else {
-      await page.getByRole('button', { name: 'منوی اصلی' }).click();
-      await page.getByRole('menuitem', { name: 'امانت‌ها' }).click();
-    }
+    // Loans link lives behind the header navigation drawer.
+    await page.locator('#staff-nav-toggle').click();
+    await page.locator('#staff-navigation').getByRole('link', { name: 'امانت‌ها' }).click();
     await expect(page).toHaveURL(/\/loan/, { timeout: 15_000 });
 
     const loanRow = page.getByRole('row').filter({ hasText: String(book['title']) });
@@ -141,7 +137,8 @@ test.describe('Shared confirmation dialog', () => {
     const created = await createdPromise;
     console.log(`LOAN_STAGE:loan-response-${created.status()}`);
     expect(created.status()).toBe(201);
-    const loan = await created.json() as { id: number };
+    // Do not re-read the response body here: the page has already consumed it
+    // and the renderer can evict it before response.json() resolves.
     await expect(modal).toBeHidden();
 
     const row = page.getByRole('row').filter({ hasText: String(book['title']) });
@@ -154,7 +151,7 @@ test.describe('Shared confirmation dialog', () => {
     console.log('LOAN_STAGE:return-dialog');
     const returnedPromise = page.waitForResponse((response) =>
       response.request().method() === 'PUT'
-      && response.url().includes(`/api/loan/${loan.id}/return`),
+      && /\/api\/loan\/\d+\/return/.test(response.url()),
     );
     await dialog.getByRole('button', { name: 'ثبت بازگشت' }).click();
     expect((await returnedPromise).ok()).toBe(true);

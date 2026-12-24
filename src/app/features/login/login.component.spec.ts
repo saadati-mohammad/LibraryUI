@@ -64,14 +64,24 @@ describe('LoginComponent', () => {
         expect(host.textContent).toContain('رمز عبور');
     });
 
-    it('keeps submit disabled until both credentials are present', async () => {
+    it('keeps submit enabled and explains missing credentials on submit (row 121)', async () => {
         await create();
 
-        expect(component.canSubmit).toBe(false);
-        component.username = 'admin';
-        expect(component.canSubmit).toBe(false);
-        component.password = 'admin';
+        // The main button stays actionable; emptiness is reported, not silently disabled.
         expect(component.canSubmit).toBe(true);
+
+        component.onSubmit();
+        expect(component.error()).toBe('نام کاربری و رمز عبور را وارد کنید.');
+        expect(auth.login).not.toHaveBeenCalled();
+
+        component.username = '  ';
+        component.password = 'admin';
+        component.onSubmit();
+        expect(auth.login).not.toHaveBeenCalled();
+
+        component.username = 'admin';
+        component.onSubmit();
+        expect(auth.login).toHaveBeenCalledTimes(1);
     });
 
     it('toggles password visibility with a labelled, stateful button', async () => {

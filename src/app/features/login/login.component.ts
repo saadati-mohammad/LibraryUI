@@ -61,8 +61,9 @@ export class LoginComponent {
     });
   }
 
+  /** دکمهٔ ورود فقط هنگام ارسال غیرفعال است؛ خالی بودن فیلدها با پیام خطای روی فرم توضیح داده می‌شود (ردیف ۱۲۱). */
   get canSubmit(): boolean {
-    return this.username.trim().length > 0 && this.password.length > 0 && !this.loading();
+    return !this.loading();
   }
 
   togglePasswordVisibility(): void {
@@ -71,6 +72,11 @@ export class LoginComponent {
 
   onSubmit(): void {
     if (!this.canSubmit) {
+      return;
+    }
+    if (!this.username.trim() || !this.password) {
+      this.sessionExpired.set(false);
+      this.error.set('نام کاربری و رمز عبور را وارد کنید.');
       return;
     }
     this.loading.set(true);

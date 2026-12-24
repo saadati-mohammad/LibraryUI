@@ -1,0 +1,7 @@
+# Fast local gate before any push: typecheck + lint only (~30s).
+# Heavy suites (test:ci / build / e2e) stay on GitHub Actions by design.
+if [ ! -d node_modules ]; then
+  echo "pre-push: node_modules missing — run 'npm ci --omit=peer' first (GitHub CI still gates the push)."
+  exit 0
+fi
+npm run typecheck && npm run lint

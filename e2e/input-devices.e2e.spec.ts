@@ -10,6 +10,9 @@ test('admin provisions, edits, disables and revokes a keyboard-wedge scanner', a
   const type = { key: 'KEYBOARD_WEDGE', displayName: 'اسکنر USB / بلوتوث', capabilities: ['keyboard-wedge', 'usb'], configSchema: { type: 'object', properties: { terminator: { type: 'string', enum: ['ENTER', 'TAB', 'NONE'] }, minimumLength: { type: 'integer', minimum: 1, maximum: 128 } } } };
   const phoneType = { key: 'PHONE_CAMERA', displayName: 'دوربین گوشی', capabilities: ['camera', 'pwa'], configSchema: { type: 'object', properties: { cameraFacing: { type: 'string', enum: ['environment', 'user'] } } } };
   await page.route('**/api/auth/login', route => route.fulfill({ status: 200, json: { token: `e30.${payload}.signature`, username: 'admin', role: 'ADMIN', expiresInSeconds: 3600 } }));
+  // The fake token is rejected by the real unread-count endpoint; mock it so the
+  // session-expiry interceptor does not redirect mid-test.
+  await page.route('**/api/notifications/unread-count', route => route.fulfill({ status: 200, json: { count: 0 } }));
   await page.route('**/api/book**', route => route.fulfill({ json: { content: [], totalPages: 0, totalElements: 0, number: 0, size: 10 } }));
   await page.route('**/api/admin/input-devices**', async route => {
     const path = new URL(route.request().url()).pathname;

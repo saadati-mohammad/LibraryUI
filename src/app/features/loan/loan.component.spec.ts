@@ -1,6 +1,9 @@
 import type { MockedObject } from "vitest";
+import { PLATFORM_ID } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { of, Subject, throwError } from 'rxjs';
 
 import { LoanComponent } from './loan.component';
@@ -27,6 +30,8 @@ const LOAN: BookLoanModel = {
     personLastName: 'نوری',
     bookId: 2,
     bookTitle: 'بوف کور',
+    renewalCount: 2,
+    lastRenewedAt: '2025-02-10',
 };
 
 const PERSON = { id: 1, firstName: 'حسن', lastName: 'نوری', nationalId: '0012345678' } as PersonModel;
@@ -50,10 +55,12 @@ describe('LoanComponent', () => {
         loans = {
             getLoanList: vi.fn().mockName("BookLoanService.getLoanList"),
             createLoan: vi.fn().mockName("BookLoanService.createLoan"),
+            renewLoan: vi.fn().mockName("BookLoanService.renewLoan"),
             returnLoan: vi.fn().mockName("BookLoanService.returnLoan")
         } as MockedObject<BookLoanService>;
         loans.getLoanList.mockReturnValue(of(page([LOAN])));
         loans.returnLoan.mockReturnValue(of({ ...LOAN, status: 'RETURNED' }));
+        loans.renewLoan.mockReturnValue(of({ ...LOAN, renewalCount: 3, dueDate: '2025-03-01' }));
         persons = {
             getPersonList: vi.fn().mockName("PersonService.getPersonList")
         } as MockedObject<PersonService>;
@@ -75,6 +82,7 @@ describe('LoanComponent', () => {
         await TestBed.configureTestingModule({
             imports: [LoanComponent],
             providers: [
+                { provide: PLATFORM_ID, useValue: 'browser' },
                 provideNoopAnimations(),
                 { provide: BookLoanService, useValue: loans },
                 { provide: PersonService, useValue: persons },
@@ -265,5 +273,56 @@ describe('LoanComponent', () => {
         await component.returnBook(LOAN);
 
         expect(loans.returnLoan).not.toHaveBeenCalled();
+    });
+
+    it('shows the renewal count column and the last renewal date in its tooltip', () => {
+        const column = component.columns.find(value => value.columnDef === 'renewals')!;
+        expect(column.header).toBe('تعداد تمدید');
+        expect(column.cell(LOAN)).toBe('2');
+        expect(column.tooltip!(LOAN)).toBe('آخرین تمدید: 2025-02-10');
+        expect(column.cell({ ...LOAN, renewalCount: null })).toBe('—');
+        expect(column.tooltip!({ ...LOAN, lastRenewedAt: null })).toBe('بدون تمدید');
+    });
+
+    it('includes the renewal count and last renewal date in the printed receipt', () => {
+        component.showReceipt(LOAN);
+
+        const labels = component.receiptFields!.map(field => field.label);
+        expect(labels).toContain('تعداد تمدید');
+        expect(labels).toContain('آخرین تمدید');
+        expect(component.receiptFields!.find(field => field.label === 'تعداد تمدید')!.value).toBe('2');
+        expect(component.receiptFields!.find(field => field.label === 'آخرین تمدید')!.value).toBe('2025-02-10');
+    });
+
+    it('renews a loan after confirmation and reloads the list', async () => {
+        await component.renewBook(LOAN);
+
+        expect(confirmation.confirm).toHaveBeenCalled();
+        expect(loans.renewLoan).toHaveBeenCalledTimes(1);
+        expect(loans.renewLoan).toHaveBeenCalledWith(3);
+        expect(component.renewingLoanId).toBeNull();
+    });
+
+    it('does nothing when the renewal confirmation is declined', async () => {
+        confirmation.confirm.mockResolvedValue(false);
+
+        await component.renewBook(LOAN);
+
+        expect(loans.renewLoan).not.toHaveBeenCalled();
+        expect(component.renewingLoanId).toBeNull();
+    });
+
+    it('reports the backend message when renewal fails and reloads the list', async () => {
+        loans.renewLoan.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 409, error: { message: 'سقف تمدید تمام شده است' } })));
+        // MatSnackBar در سطح کامپوننت تزریق شده است؛ باید روی همان instance اسپای شود.
+        const snackBar = (component as unknown as { snackBar: MatSnackBar }).snackBar;
+        const openSpy = vi.spyOn(snackBar, 'open');
+
+        await component.renewBook(LOAN);
+
+        expect(component.renewingLoanId).toBeNull();
+        expect(openSpy).toHaveBeenCalledWith('سقف تمدید تمام شده است', 'بستن', expect.objectContaining({ direction: 'rtl' }));
+        // بارگذاری دوبارهٔ فهرست بعد از خطا
+        expect(loans.getLoanList).toHaveBeenCalledTimes(2);
     });
 });
