@@ -230,8 +230,12 @@ jobs:
       - name: Run desktop and mobile browser workflows
         # These browser specs share the integration H2 database and seeded admin account.
         # Serialize them to avoid cross-worker mutations and make results deterministic.
+        # Phase 1 already ran the focused specs on the pristine backend (their side
+        # effects are part of this phase's starting state, exactly as before);
+        # CI_FOCUSED_PHASE_DONE skips re-running them here — union = full coverage.
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/full-results.json
+          CI_FOCUSED_PHASE_DONE: '1'
         run: npm run e2e -- --workers=1 --reporter=list,json,html
 
       - name: Report full-suite failures in check annotations
