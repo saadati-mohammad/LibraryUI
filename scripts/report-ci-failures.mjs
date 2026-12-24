@@ -64,7 +64,10 @@ for (const name of ['tsc.log', 'tsc-e2e.log']) {
 
 // 3) Unit-test log (vitest via `ng test`): track the current spec file from
 //    header/stack lines and attach the nearest error message.
-const unitText = readIfExists('unit.log');
+const rawUnitText = readIfExists('unit.log');
+// Strip ANSI colours first: vitest colourises `AssertionError:` etc., which
+// otherwise defeats the line patterns below and collapses to the generic hint.
+const unitText = rawUnitText ? rawUnitText.replace(/\u001b\[[0-9;]*m/g, '') : null;
 if (unitText) {
   let currentFile = null;
   let pendingMessage = null;
@@ -72,9 +75,14 @@ if (unitText) {
   for (const line of unitText.split('\n')) {
     const specFile = line.match(/(src\/[^\s:()'"]+\.spec\.ts)/);
     if (specFile && !line.trimStart().startsWith('at ')) currentFile = specFile[1];
-    const message = line.match(/^\s*(?:→|Error:|AssertionError:|TypeError:|RangeError:)\s*(.+)$/)
+    const message = line.match(/^\s*(?:→|[A-Za-z]+Error:|AssertionError:|TypeError:|RangeError:)\s*(.+)$/)
       ?? line.match(/^\s*×\s+(.+)$/);
     if (message) pendingMessage = message[1].trim().substring(0, 300);
+    const failHeader = line.match(/^\s*FAIL\s+((?:src|e2e)\/[^\s>]+\.spec\.ts)\s*(?:>\s*(.+))?$/);
+    if (failHeader && !pendingMessage) {
+      pendingMessage = failHeader[2] ? `FAIL: ${failHeader[2]}` : 'test file failed';
+      lastLine = failHeader[1];
+    }
     const stackFrame = line.match(/\(?((?:src|e2e)\/[^\s():]+\.spec\.ts):(\d+)(?::\d+)?\)?/);
     if (stackFrame && pendingMessage) {
       emit(stackFrame[1], Number(stackFrame[2]), 'Unit test', pendingMessage);

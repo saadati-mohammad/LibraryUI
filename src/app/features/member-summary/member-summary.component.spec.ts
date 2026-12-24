@@ -1,5 +1,5 @@
 import { TestBed, ComponentFixture } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, ParamMap, Subject } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, ParamMap, provideRouter, Subject } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { MemberSummaryComponent } from './member-summary.component';
@@ -32,6 +32,9 @@ describe('MemberSummaryComponent (row 185)', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        // RouterLink in the template needs a Router; the ActivatedRoute mock
+        // below only supplies paramMap for the component itself.
+        provideRouter([]),
         { provide: ActivatedRoute, useValue: { paramMap: params } },
       ],
     }).compileComponents();
