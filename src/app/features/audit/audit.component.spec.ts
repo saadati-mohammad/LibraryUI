@@ -73,7 +73,7 @@ describe('AuditComponent (row 185)', () => {
 
   it('requests the requested page and ignores negative pages', () => {
     component.load(1);
-    const req = http.expectOne((r) => listUrl(r) && r.request.params.get('page') === '1');
+    const req = http.expectOne((r) => listUrl(r) && r.params.get('page') === '1');
     req.flush(page([EVENT], 1, 2));
     expect(component.page).toBe(1);
     expect(component.pages).toBe(2);
