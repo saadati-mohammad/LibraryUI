@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { ForbiddenComponent, OfflineComponent, ServerErrorComponent } from './error-pages.component';
 import { ConnectivityService } from '../../../core/service/connectivity.service';
 
@@ -17,19 +18,19 @@ describe('branded error pages (row 129)', () => {
   };
 
   it('renders the 403 heading', () => {
-    TestBed.configureTestingModule({ imports: [ForbiddenComponent] });
+    TestBed.configureTestingModule({ imports: [ForbiddenComponent], providers: [provideRouter([])] });
     expect(render(ForbiddenComponent)).toBe('دسترسی غیرمجاز');
   });
 
   it('renders the 500 heading', () => {
-    TestBed.configureTestingModule({ imports: [ServerErrorComponent] });
+    TestBed.configureTestingModule({ imports: [ServerErrorComponent], providers: [provideRouter([])] });
     expect(render(ServerErrorComponent)).toBe('خطای غیرمنتظره');
   });
 
   it('renders the offline heading and retries through ConnectivityService', () => {
     TestBed.configureTestingModule({
       imports: [OfflineComponent],
-      providers: [{ provide: ConnectivityService, useValue: { retry: vi.fn() } }],
+      providers: [provideRouter([]), { provide: ConnectivityService, useValue: { retry: vi.fn() } }],
     });
     expect(render(OfflineComponent)).toBe('اتصال برقرار نیست');
 
