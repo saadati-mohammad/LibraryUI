@@ -33,8 +33,8 @@ export class PublicBookDetailComponent implements OnInit {
     }));
   }))), takeUntilDestroyed(this.destroyRef)).subscribe(item => {
     this.book.set(item); this.loading.set(false);
-    if (item) { this.title.setTitle(`${item.title} | فهرست کتابخانه`); this.meta.updateTag({name:'description',content:item.summary||item.description||`${item.title}، نوشتهٔ ${item.author}`}); }
-    else this.title.setTitle(this.error() ? 'خطا در دریافت کتاب | کتابخانه' : 'کتاب پیدا نشد | کتابخانه');
+    if (item) { this.title.setTitle(`${item.title} | فهرست کتابخانه`); this.meta.updateTag({property:'og:title',content:`${item.title} | فهرست کتابخانه`}); this.meta.updateTag({name:'description',content:item.summary||item.description||`${item.title}، نوشتهٔ ${item.author}`}); }
+    else { const fallback = this.error() ? 'خطا در دریافت کتاب | کتابخانه' : 'کتاب پیدا نشد | کتابخانه'; this.title.setTitle(fallback); this.meta.updateTag({property:'og:title',content:fallback}); }
   });
  }
 

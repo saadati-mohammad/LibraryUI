@@ -1,6 +1,6 @@
 <main class="device-page" dir="rtl" lang="fa">
   <header class="page-heading"><div><p class="eyebrow">مدیریت ورودی‌ها</p><h1>دستگاه‌ها و روش‌های ورود اطلاعات</h1>
-    <p>اسکنرهای USB، بلوتوث و Wi-Fi که مانند صفحه‌کلید کار می‌کنند را ثبت و مدیریت کنید.</p></div><button type="button" class="secondary" (click)="load()" [disabled]="loading()">به‌روزرسانی</button></header>
+    <p>اسکنرهای USB، بلوتوث و وای‌فای که مانند صفحه‌کلید کار می‌کنند را ثبت و مدیریت کنید.</p></div><button type="button" class="secondary" (click)="load()" [disabled]="loading()">به‌روزرسانی</button></header>
   @if (notice()) { <p class="notice" role="status">{{notice()}}</p> }
   @if (error()) { <p class="error" role="alert">{{error()}}</p> }
   @if (token()) { <section class="token-box" aria-live="polite"><h2>توکن دستگاه — فقط همین یک‌بار نمایش داده می‌شود</h2><p>آن را امن نگه دارید. گوشی را روی همین شبکه باز کنید و QR را با آن اسکن کنید؛ سپس برای هر نوبت، QR اتصال را از فرم رایانه اسکن کنید.</p><code dir="ltr">{{token()}}</code>
@@ -62,7 +62,7 @@
   @if (keyboardWedgeTestProfile(); as scannerProfile) {
     <section class="panel" aria-labelledby="scanner-test-title">
       <h2 id="scanner-test-title">آزمون اسکنر لیزری</h2>
-      <p class="capabilities">این کادر را یک‌بار انتخاب کنید و بارکدخوان USB، Bluetooth یا Wi‑Fi را امتحان کنید. ورود آهستهٔ دستی به‌عنوان اسکن سریع تشخیص داده نمی‌شود.</p>
+      <p class="capabilities">این کادر را یک‌بار انتخاب کنید و بارکدخوان USB، بلوتوث یا وای‌فای را امتحان کنید. ورود آهستهٔ دستی به‌عنوان اسکن سریع تشخیص داده نمی‌شود.</p>
       <label for="keyboardWedgeTest">کادر آزمایش اسکنر</label>
       <input id="keyboardWedgeTest" type="text" autocomplete="off" inputmode="none"
         [appKeyboardWedgeScanner]="scannerProfile" (scanDetected)="recordTestScan($event)"
@@ -73,7 +73,7 @@
   }
   <section class="panel" aria-labelledby="device-list-title"><h2 id="device-list-title">دستگاه‌های ثبت‌شده</h2>
     @if (loading()) { <p role="status">در حال دریافت دستگاه‌ها…</p> }
-    @else if (!devices().length) { <p class="empty">دستگاهی ثبت نشده است. اسکنرهای لیزری USB و Bluetooth معمولاً بدون نصب نرم‌افزار در حالت HID کار می‌کنند.</p> }
+    @else if (!devices().length) { <p class="empty">دستگاهی ثبت نشده است. اسکنرهای لیزری USB و بلوتوث معمولاً بدون نصب نرم‌افزار در حالت HID کار می‌کنند.</p> }
     <div class="device-list">@for (device of devices(); track device.id) {
       <article class="device-row" [class.inactive]="!device.enabled || device.revoked">
         <div class="identity"><h3>{{device.name}}</h3><p>{{types().find(t => t.key === device.typeKey)?.displayName ?? device.typeKey}}</p>
