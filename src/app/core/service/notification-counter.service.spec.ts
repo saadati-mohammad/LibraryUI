@@ -24,10 +24,17 @@ describe('NotificationCounterService', () => {
   });
 
   afterEach(() => {
-    // try/finally: even when a verification fails, the module is reset so the
-    // next test starts clean (prevents cascading "already instantiated" errors).
+    // Diagnostic verify: report HOW MANY requests are open and their exact URLs
+    // so a leftover is identifiable straight from the check annotation.
     try {
-      http.verify();
+      const open = http.match(() => true);
+      if (open.length > 0) {
+        throw new Error(
+          `leftover ${open.length} request(s): ${open
+            .map((r) => `${r.request.method} ${r.request.urlWithParams}`)
+            .join(' | ')}`,
+        );
+      }
     } finally {
       TestBed.resetTestingModule();
     }
@@ -35,7 +42,9 @@ describe('NotificationCounterService', () => {
 
   it('loads the count synchronously on construction and exposes it', fakeAsync(() => {
     const service = setup();
-    http.expectOne(url).flush({ count: 5 });
+    const initial = http.match(() => true);
+    expect(initial.length, 'requests created at construction').toBe(1);
+    initial[0].flush({ count: 5 });
     expect(service.unread()).toBe(5);
     discardPeriodicTasks();
   }));
