@@ -145,6 +145,36 @@ describe('BookComponent', () => {
         );
     });
 
+    it('row 51: shows the viewfinder with mask, corners and scan line while scanning', () => {
+        component.openBookModal(component.FormOperationEnum.ADD);
+        fixture.detectChanges();
+        const internal = component as unknown as { isCameraScanning: boolean };
+        internal.isCameraScanning = true;
+        fixture.detectChanges();
+        const el = fixture.nativeElement as HTMLElement;
+        const viewfinder = el.querySelector('.camera-viewport .viewfinder') as HTMLElement;
+        expect(viewfinder).toBeTruthy();
+        expect(viewfinder.querySelector('.vf-mask')).toBeTruthy();
+        expect(viewfinder.querySelectorAll('.vf-corner').length).toBe(4);
+        expect(viewfinder.querySelector('.vf-line')).toBeTruthy();
+        internal.isCameraScanning = false;
+        fixture.detectChanges();
+        expect(el.querySelector('.camera-viewport .viewfinder')).toBeNull();
+    });
+
+    it('row 51: flashes green briefly after a successful decode', () => {
+        component.openBookModal(component.FormOperationEnum.ADD);
+        fixture.detectChanges();
+        const internal = component as unknown as { cameraFlashSuccess: boolean };
+        internal.cameraFlashSuccess = true;
+        fixture.detectChanges();
+        const el = fixture.nativeElement as HTMLElement;
+        expect(el.querySelector('.camera-viewport .vf-flash')).toBeTruthy();
+        internal.cameraFlashSuccess = false;
+        fixture.detectChanges();
+        expect(el.querySelector('.vf-flash')).toBeNull();
+    });
+
     it('row 53: camera failures are explained with clear Persian messages', () => {
         const internal = component as unknown as { cameraErrorMessage(error: unknown): string };
         expect(internal.cameraErrorMessage({ name: 'NotAllowedError' })).toContain('اجازه');

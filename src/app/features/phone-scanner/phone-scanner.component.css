@@ -26,8 +26,16 @@ input { min-width: 0; flex: 1; min-height: 48px; border: 1px solid #a9beb0; bord
 .footer { max-width: 560px; margin: 12px auto 0; text-align: center; font-size: .8rem; }
 @media (max-width: 420px) { .phone-page { padding: 12px; } .scanner-card { padding: 20px 16px; border-radius: 17px; } .manual-row { flex-direction: column; } }
 
-.viewfinder { position:absolute; inset:25% 12%; border:3px solid white; border-radius:14px; box-shadow:0 0 0 100vmax rgb(0 0 0 / .48); pointer-events:none; }
-.viewfinder span { position:absolute; inset-inline:5%; top:50%; height:2px; background:#ff4c4c; box-shadow:0 0 6px #ff4c4c; animation:scan-line 2s ease-in-out infinite alternate; }
+.viewfinder { position:absolute; inset:0; pointer-events:none; }
+.vf-mask { position:absolute; inset:25% 12%; border:2px solid rgb(255 255 255 / .85); border-radius:12px; box-shadow:0 0 0 100vmax rgb(0 0 0 / .55); }
+.vf-corner { position:absolute; width:26px; height:26px; border:3px solid #7ee0b8; }
+.vf-tl { inset-inline-start:12%; top:25%; border-inline-end:0; border-bottom:0; border-radius:10px 0 0 0; }
+.vf-tr { inset-inline-end:12%; top:25%; border-inline-start:0; border-bottom:0; border-radius:0 10px 0 0; }
+.vf-bl { inset-inline-start:12%; bottom:25%; border-inline-end:0; border-top:0; border-radius:0 0 0 10px; }
+.vf-br { inset-inline-end:12%; bottom:25%; border-inline-start:0; border-top:0; border-radius:0 0 10px 0; }
+.vf-line { position:absolute; inset-inline-start:12%; inset-inline-end:12%; top:25%; height:2px; background:#ff4c4c; box-shadow:0 0 6px #ff4c4c; animation:vf-scan 2.2s ease-in-out infinite alternate; }
+@keyframes vf-scan { to { top: calc(75% - 2px); } }
+.vf-flash { position:absolute; inset:0; background:rgb(52 210 150 / .4); animation:vf-flash .45s ease-out forwards; pointer-events:none; }
+@keyframes vf-flash { from { opacity:1; } to { opacity:0; } }
+@media (prefers-reduced-motion: reduce) { .vf-line { animation:none; top:50%; } .vf-flash { animation-duration:.01ms; } }
 .camera-loading { position:absolute; inset:0; display:grid; place-items:center; background:#0009; color:#fff; }
-@keyframes scan-line { from { transform:translateY(-35px) } to { transform:translateY(35px) } }
-@media (prefers-reduced-motion:reduce) { .viewfinder span { animation:none; } }

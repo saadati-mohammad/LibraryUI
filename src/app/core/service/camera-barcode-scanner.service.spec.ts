@@ -1,5 +1,5 @@
 import type { IScannerControls } from '@zxing/browser';
-import { CameraBarcodeScannerService, waitForFirstFrame } from './camera-barcode-scanner.service';
+import { CameraBarcodeScannerService, computeGuideCropRect, waitForFirstFrame } from './camera-barcode-scanner.service';
 
 describe('CameraBarcodeScannerService', () => {
   let service: CameraBarcodeScannerService;
@@ -56,5 +56,33 @@ describe('waitForFirstFrame (row 53)', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('computeGuideCropRect (row 52)', () => {
+  it('maps the on-screen guide onto a landscape frame after the 4:3 cover crop', () => {
+    // 1920x1080 → cover crop to 4:3 keeps height and trims width to 1440 centered (x=240).
+    const rect = computeGuideCropRect(1920, 1080);
+    expect(rect.x).toBe(240 + Math.round(0.12 * 1440));
+    expect(rect.y).toBe(Math.round(0.25 * 1080));
+    expect(rect.w).toBe(Math.round(0.76 * 1440));
+    expect(rect.h).toBe(Math.round(0.5 * 1080));
+    // Fully inside the source frame.
+    expect(rect.x + rect.w).toBeLessThanOrEqual(1920);
+    expect(rect.y + rect.h).toBeLessThanOrEqual(1080);
+  });
+
+  it('keeps a portrait frame centred when the preview letterboxes to 4:3', () => {
+    // 1080x1920 → cover crop to 4:3 keeps width (1080) and trims height to 810, centred (y=555).
+    const rect = computeGuideCropRect(1080, 1920);
+    expect(rect.x).toBe(Math.round(0.12 * 1080));
+    expect(rect.y).toBe(555 + Math.round(0.25 * 810));
+    expect(rect.y + rect.h).toBeLessThanOrEqual(1920);
+  });
+
+  it('never returns a degenerate crop even on tiny frames', () => {
+    const rect = computeGuideCropRect(16, 12);
+    expect(rect.w).toBeGreaterThanOrEqual(8);
+    expect(rect.h).toBeGreaterThanOrEqual(8);
   });
 });

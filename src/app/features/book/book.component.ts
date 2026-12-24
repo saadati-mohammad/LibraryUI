@@ -161,6 +161,9 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
   inputPolicy: InputFormPolicy | null = null;
   catalogSearchQuery = '';
   scanStatus: string | null = null;
+  /** ردیف ۵۱ — فلش سبز کوتاه هنگام موفقیت اسکن دوربین. */
+  cameraFlashSuccess = false;
+  private cameraFlashTimer: ReturnType<typeof setTimeout> | null = null;
   isLookingUpMetadata = false;
   isStartingCamera = false;
   isCameraScanning = false;
@@ -646,6 +649,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
           if (cameraIsbn && cameraIsbn === this.lastCameraIsbn) return;
           this.lastCameraIsbn = cameraIsbn;
           this.barcodeValue = rawValue;
+          this.flashCameraSuccess();
           if (!this.continuousScanMode) this.stopCameraScan();
           this.lookupScannedIsbn();
         });
@@ -671,6 +675,16 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     this.cameraScanner.stop();
     this.isCameraScanning = false;
     this.torchEnabled = false;
+  }
+
+  /** ردیف ۵۱ — فلش سبز کوتاه روی کادر پس از خواندن موفق بارکد. */
+  private flashCameraSuccess(): void {
+    this.cameraFlashSuccess = true;
+    if (this.cameraFlashTimer !== null) clearTimeout(this.cameraFlashTimer);
+    this.cameraFlashTimer = setTimeout(() => {
+      this.cameraFlashSuccess = false;
+      this.cameraFlashTimer = null;
+    }, 450);
   }
 
   async selectCamera(deviceId: string, video: HTMLVideoElement): Promise<void> {
