@@ -47,15 +47,18 @@ describe('SettingsComponent (row 185)', () => {
   afterEach(() => http.verify());
 
   it('renders the settings list from the contract', () => {
+    // The list shows the key + description (the raw value only appears in the editor).
     expect(host.textContent).toContain('library.name');
-    expect(host.textContent).toContain('کتابخانه مرکزی');
+    expect(host.textContent).toContain('نمایشی');
+    expect(host.textContent).toContain('admin');
   });
 
   it('shows a 401 contract failure as an error, not an empty list', () => {
     component.load();
     http.expectOne(listUrl).flush({ message: 'نشست نامعتبر' }, { status: 401, statusText: 'Unauthorized' });
 
-    expect(component.error).toContain('نشست نامعتبر');
+    // 401 maps to the fixed session message by design (apiErrorMessage).
+    expect(component.error).toContain('نشست شما معتبر نیست');
     expect(component.settings.length).toBe(1); // previous data untouched
   });
 
@@ -93,7 +96,8 @@ describe('SettingsComponent (row 185)', () => {
       .expectOne((req) => req.method === 'PUT' && req.url.endsWith('/admin/settings/library.name'))
       .flush({ message: 'نقش کافی نیست' }, { status: 403, statusText: 'Forbidden' });
 
-    expect(component.error).toContain('نقش کافی نیست');
+    // 403 maps to the fixed permission message by design (apiErrorMessage).
+    expect(component.error).toContain('شما اجازهٔ انجام این عملیات را ندارید');
     expect(component.error).toContain('پیش از تکرار');
     expect(component.saving).toBe(false);
   });

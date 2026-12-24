@@ -60,7 +60,8 @@ describe('MembershipPlansComponent (row 185)', () => {
     component.load();
     http.expectOne(listUrl).flush({ message: 'دسترسی مدیر لازم است' }, { status: 403, statusText: 'Forbidden' });
 
-    expect(component.error).toContain('دسترسی مدیر لازم است');
+    // 403 maps to the fixed permission message by design (apiErrorMessage).
+    expect(component.error).toContain('شما اجازهٔ انجام این عملیات را ندارید');
     expect(component.loading).toBe(false);
   });
 

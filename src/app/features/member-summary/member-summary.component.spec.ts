@@ -84,7 +84,8 @@ describe('MemberSummaryComponent (row 185)', () => {
       .expectOne((r) => summaryUrl(r))
       .flush({ message: 'دسترسی غیرمجاز' }, { status: 403, statusText: 'Forbidden' });
 
-    expect(component.error).toContain('دسترسی غیرمجاز');
+    // 403 maps to the fixed permission message by design (apiErrorMessage).
+    expect(component.error).toContain('شما اجازهٔ انجام این عملیات را ندارید');
   });
 
   it('drops a stale in-flight response when the route id changes (race)', () => {

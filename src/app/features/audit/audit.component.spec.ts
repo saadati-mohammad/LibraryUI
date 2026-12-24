@@ -55,7 +55,7 @@ describe('AuditComponent (row 185)', () => {
     component.entityType = 'BOOK';
     component.search();
 
-    const req = http.expectOne((r) => listUrl(r) && r.url.includes('entityType=BOOK'));
+    const req = http.expectOne((r) => listUrl(r) && r.params.get('entityType') === 'BOOK');
     expect(req.request.params.get('entityType')).toBe('BOOK');
     expect(req.request.params.get('page')).toBe('0');
     req.flush(page([]));
@@ -67,7 +67,8 @@ describe('AuditComponent (row 185)', () => {
       .expectOne(listUrl)
       .flush({ message: 'فقط مدیر می‌تواند ممیزی ببیند' }, { status: 403, statusText: 'Forbidden' });
 
-    expect(component.error).toContain('فقط مدیر');
+    // 403 maps to the fixed permission message by design (apiErrorMessage).
+    expect(component.error).toContain('شما اجازهٔ انجام این عملیات را ندارید');
     expect(component.loading).toBe(false);
   });
 
