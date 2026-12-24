@@ -128,7 +128,11 @@ test('member registers, reserves a real catalog title, manages the reservation, 
   await page.goto('/book');
   // staff-only route + member session → branded 403 page (checklist row 129).
   await expect(page).toHaveURL('/403');
-  await expect(page.getByRole('heading', { name: 'دسترسی غیرمجاز' })).toBeVisible();
+  // Diagnostic split: first prove something rendered, then check the exact text —
+  // a timeout on the second line then reports the actual heading (e.g. /500).
+  const forbiddenHeading = page.locator('main h1');
+  await expect(forbiddenHeading).toBeVisible();
+  await expect(forbiddenHeading).toHaveText('دسترسی غیرمجاز');
   await page.getByRole('button', { name: 'خروج' }).click();
   await page.goto('/account');
   await expect(page).toHaveURL(/\/login\?returnUrl=/);
