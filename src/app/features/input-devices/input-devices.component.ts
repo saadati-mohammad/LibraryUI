@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
+import { toDataURL } from 'qrcode';
 import { InputDevice, InputDeviceAuditEvent, InputConfigProperty, InputDeviceRuntimeProfile, InputSourceType, ProvisionedInputDevice } from '../../core/model/input-device.model';
 import { InputDeviceService } from '../../core/service/input-device.service';
 import { KeyboardWedgeScannerDirective } from '../../shared/directive/keyboard-wedge-scanner.directive';
@@ -188,9 +189,6 @@ export class InputDevicesComponent implements OnInit {
     if (result.device.typeKey !== 'PHONE_CAMERA') return;
     try {
       const enrollmentUrl = `${window.location.origin}/phone-scan#device=${result.device.id}.${result.token}`;
-      // qrcode is only needed when a QR is actually rendered, so it is imported
-      // lazily and moves out of the initial bundle (rows 8/165: CommonJS + budget).
-      const { toDataURL } = await import('qrcode');
       this.enrollmentQr.set(await toDataURL(enrollmentUrl, { width: 220, margin: 1, errorCorrectionLevel: 'M' }));
     } catch { this.error.set('ساخت QR انجام نشد؛ پیوند ثبت گوشی در دسترس نیست.'); }
   }

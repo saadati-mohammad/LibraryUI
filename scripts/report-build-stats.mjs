@@ -15,17 +15,22 @@ if (!logPath || !existsSync(logPath)) {
   process.exit(0);
 }
 
-const text = readFileSync(logPath, 'utf8');
+// Strip ANSI colour codes before matching (the ng CLI colours its tables).
+const text = readFileSync(logPath, 'utf8').replace(/\u001b\[[0-9;]*m/g, '');
 const lines = text.split('\n');
 
-const initial = lines
-  .map((l) => l.match(/Initial total\s+([\d.]+)\s*kB/))
-  .find(Boolean);
+// Angular prints either "Initial total   123.45 kB" or per-chunk tables that
+// include an "Initial total" row; accept both plus the plain largest-KB line.
+let initial = lines.map((l) => l.match(/Initial total\s+([\d.]+)\s*kB/)).find(Boolean);
+if (!initial) {
+  initial = lines.map((l) => l.match(/(?:Initial|initial)[^\d]{0,40}([\d.]+)\s*kB/)).find(Boolean);
+}
+
 const commonJs = lines.filter((l) => l.includes('CommonJS'));
 const budget = lines.filter((l) => /budget/i.test(l) && /warning|error|exceeded/i.test(l));
 
 const parts = [];
-parts.push(initial ? `Initial total ${initial[1]} kB (warn 600 / error 1000)` : 'Initial total not found');
+parts.push(initial ? `Initial total ${initial[1]} kB (warn 600 / error 1000)` : 'Initial total not found in log');
 parts.push(commonJs.length === 0 ? 'CommonJS warnings: none' : `CommonJS warnings: ${commonJs.length}`);
 if (budget.length > 0) parts.push(`budget lines: ${budget.length}`);
 
@@ -34,8 +39,8 @@ console.log(`::notice title=Build stats::${message}`);
 console.log('### Build stats');
 console.log('');
 console.log(`- ${message}`);
-for (const l of commonJs.slice(0, 5)) console.log(`- ⚠ ${l.trim().slice(0, 200)}`);
-for (const l of budget.slice(0, 5)) console.log(`- ⚠ ${l.trim().slice(0, 200)}`);
+for (const l of commonJs.slice(0, 6)) console.log(`- ⚠ ${l.trim().slice(0, 220)}`);
+for (const l of budget.slice(0, 6)) console.log(`- ⚠ ${l.trim().slice(0, 220)}`);
 
 const summaryPath = process.env.GITHUB_STEP_SUMMARY;
 if (summaryPath) {

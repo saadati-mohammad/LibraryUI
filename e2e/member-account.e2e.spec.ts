@@ -126,7 +126,9 @@ test('member registers, reserves a real catalog title, manages the reservation, 
   await expect(page.getByRole('status').filter({ hasText: 'رزرو لغو شد' })).toBeVisible();
 
   await page.goto('/book');
-  await expect(page).toHaveURL('/account');
+  // staff-only route + member session → branded 403 page (checklist row 129).
+  await expect(page).toHaveURL('/403');
+  await expect(page.getByRole('heading', { name: 'دسترسی غیرمجاز' })).toBeVisible();
   await page.getByRole('button', { name: 'خروج' }).click();
   await page.goto('/account');
   await expect(page).toHaveURL(/\/login\?returnUrl=/);
