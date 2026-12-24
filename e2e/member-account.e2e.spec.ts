@@ -133,9 +133,11 @@ test('member registers, reserves a real catalog title, manages the reservation, 
   const forbiddenHeading = page.locator('main h1');
   await expect(forbiddenHeading).toBeVisible();
   await expect(forbiddenHeading).toHaveText('دسترسی غیرمجاز');
-  // Log out through the header's user menu (same two-step pattern as auth.e2e).
-  await page.getByRole('button', { name: 'منوی کاربر' }).click();
-  await page.getByRole('menuitem', { name: 'خروج' }).click();
+  // The staff header is hidden on error pages — sign out from the member
+  // account page, which carries its own logout control.
+  await page.goto('/account');
+  await page.getByRole('button', { name: 'خروج' }).click();
+  await expect(page).toHaveURL(/\/login/);
   await page.goto('/account');
   await expect(page).toHaveURL(/\/login\?returnUrl=/);
 });
