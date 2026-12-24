@@ -81,7 +81,7 @@ if (unitText) {
     const failHeader = line.match(/^\s*FAIL\s+((?:src|e2e)\/[^\s>]+\.spec\.ts)\s*(?:>\s*(.+))?$/);
     if (failHeader && !pendingMessage) {
       pendingMessage = failHeader[2] ? `FAIL: ${failHeader[2]}` : 'test file failed';
-      lastLine = failHeader[1];
+      currentFile = failHeader[1];
     }
     const stackFrame = line.match(/\(?((?:src|e2e)\/[^\s():]+\.spec\.ts):(\d+)(?::\d+)?\)?/);
     if (stackFrame && pendingMessage) {
