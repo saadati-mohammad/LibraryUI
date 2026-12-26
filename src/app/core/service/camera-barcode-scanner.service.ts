@@ -8,7 +8,7 @@ export const NATIVE_BARCODE_FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'cod
 
 export interface DetectedBarcodeLike { rawValue: string; format: string; }
 interface NativeBarcodeDetectorLike { detect(source: HTMLCanvasElement): Promise<DetectedBarcodeLike[]>; }
-export type GuideRect = { x: number; y: number; w: number; h: number };
+export interface GuideRect { x: number; y: number; w: number; h: number }
 
 /** Square-ish guide for QR/DataMatrix pairing screens (row 158); keep in sync with `.vf-mask`. */
 export const SQUARE_GUIDE_VIEWFINDER: GuideRect = { x: 0.2, y: 0.15, w: 0.6, h: 0.7 };

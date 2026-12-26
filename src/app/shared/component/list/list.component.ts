@@ -1,4 +1,6 @@
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, TemplateRef, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, EventEmitter, Input, OnChanges, Output, SimpleChanges, TemplateRef, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
@@ -31,6 +33,9 @@ export interface TableColumn<T = TableRow> {
   tooltip?(element: T): string; // متن tooltip سلول؛ اگر نباشد سلول tooltip ندارد
   isSticky?: boolean; // برای ستون‌های چسبان (sticky)
   isStickyEnd?: boolean; // برای ستون‌های چسبان در انتها (مانند عملیات)
+  sortKey?: string; // نام فیلد سرور برای مرتب‌سازی؛ بدون آن هدر دکمهٔ مرتب‌سازی ندارد (ردیف‌های ۳۱ و ۱۱۹)
+  width?: number; // عرض آغازین ستون (پیکسل)؛ از پنل ستون‌ها قابل تغییر و ذخیره است
+  truncate?: boolean; // نمایش کوتاه‌شده با tooltip متن کامل در سلول
   isImageColumn?: boolean; // برای شناسایی ستون تصویر
   imageSrc?(element: T): string | null; // برای دریافت منبع تصویر
   defaultImage?: string; // مسیر تصویر پیش‌فرض
@@ -56,6 +61,8 @@ export interface TableActionEvent {
   selector: 'app-list',
   imports: [
     CommonModule,
+    FormsModule,
+    RouterLink,
     MatTableModule,
     MatPaginatorModule,
     MatIconModule,
@@ -88,6 +95,33 @@ export class ListComponent implements OnChanges {
   /** Secondary line of the empty state, explaining what to do next. */
   @Input() emptyHint: string | null = null;
   @Output() pageChanged = new EventEmitter<PageEvent>();
+  /** Persist column visibility/order/widths under this key (rows 31, 119). Empty disables the column panel. */
+  @Input() storageKey = '';
+  /** Show a selection checkbox column; accumulated selection is emitted as rows (row 31). */
+  @Input() selectable = false;
+  /** Show the CSV export button for the current page rows (row 31). */
+  @Input() exportable = false;
+  @Input() density: 'comfortable' | 'compact' = 'comfortable';
+  /** Label of the action button inside the empty state (row 30). */
+  @Input() emptyActionLabel = '';
+  /** Route for the empty-state action; when null the button emits `emptyAction`. */
+  @Input() emptyActionRoute: string | string[] | null = null;
+  @Output() sortChange = new EventEmitter<{ columnDef: string; sortKey: string; direction: 'asc' | 'desc' | '' }>();
+  @Output() selectionChange = new EventEmitter<TableRow[]>();
+  @Output() emptyAction = new EventEmitter<void>();
+
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private loadedStorageKey = '';
+  hiddenColumns = new Set<string>();
+  columnOrder: string[] = [];
+  columnWidths: Record<string, number> = {};
+  readonly selectedRows = new Set<TableRow>();
+  sortState: { columnDef: string; direction: 'asc' | 'desc' } | null = null;
+  densityState: 'comfortable' | 'compact' = 'comfortable';
+  showColumnPanel = false;
+  newViewName = '';
+  savedViews: { name: string; hidden: string[]; order: string[]; widths: Record<string, number> }[] = [];
+  focusedRowIndex = 0;
 
   @Output() actionClicked = new EventEmitter<TableActionEvent>();
   dataSource!: MatTableDataSource<TableRow>;
@@ -116,17 +150,240 @@ export class ListComponent implements OnChanges {
   // The table is built in ngOnChanges (not ngOnInit) so that changing `data`, `columns` or
   // `actionsTemplate` re-renders the table instead of requiring a fresh component.
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['data'] || changes['columns'] || changes['actionsTemplate']) {
+    if (changes['storageKey'] && this.storageKey !== this.loadedStorageKey) {
+      this.loadPersistedState();
+    }
+    if (changes['density']) {
+      this.densityState = this.density;
+    }
+    if (changes['data'] || changes['columns'] || changes['actionsTemplate'] || changes['selectable'] || changes['storageKey']) {
       this.setupTable();
     }
   }
 
   setupTable(): void {
-    this.displayedColumns = this.columns.map(c => c.columnDef);
-    if (this.actionsTemplate) {
-      this.displayedColumns.push('actions'); // ستون عملیات
-    }
+    this.displayedColumns = [
+      ...(this.selectable ? ['select'] : []),
+      ...this.visibleColumns.map(c => c.columnDef),
+      ...(this.actionsTemplate ? ['actions'] : []),
+    ];
+    this.focusedRowIndex = 0;
     this.dataSource = new MatTableDataSource(this.data);
+  }
+
+  private orderedColumns(): TableColumn[] {
+    if (!this.columnOrder.length) return this.columns;
+    const byDef = new Map(this.columns.map(c => [c.columnDef, c]));
+    const mapped = this.columnOrder.map(def => byDef.get(def)).filter((c): c is TableColumn => !!c);
+    const rest = this.columns.filter(c => !this.columnOrder.includes(c.columnDef));
+    return [...mapped, ...rest];
+  }
+
+  get visibleColumns(): TableColumn[] {
+    return this.orderedColumns().filter(c => !this.hiddenColumns.has(c.columnDef));
+  }
+
+  get hiddenColumnsList(): string[] {
+    return this.columns.filter(c => this.hiddenColumns.has(c.columnDef)).map(c => c.columnDef);
+  }
+
+  headerFor(def: string): string {
+    return this.columns.find(c => c.columnDef === def)?.header ?? def;
+  }
+
+  columnWidth(def: string): number | null {
+    return this.columnWidths[def] ?? this.columns.find(c => c.columnDef === def)?.width ?? null;
+  }
+
+  widthLabel(def: string): string {
+    const width = this.columnWidth(def);
+    return width == null ? 'خودکار' : width <= 100 ? 'کم' : width <= 170 ? 'متوسط' : 'زیاد';
+  }
+
+  cycleWidth(def: string): void {
+    const current = this.columnWidth(def);
+    const next = current == null ? 90 : current <= 100 ? 150 : current <= 170 ? 220 : null;
+    if (next == null) delete this.columnWidths[def]; else this.columnWidths[def] = next;
+    this.persistState();
+    this.setupTable();
+  }
+
+  hideColumn(def: string): void {
+    this.hiddenColumns.add(def);
+    this.persistState();
+    this.setupTable();
+  }
+
+  showColumn(def: string): void {
+    this.hiddenColumns.delete(def);
+    this.persistState();
+    this.setupTable();
+  }
+
+  moveColumn(def: string, delta: number): void {
+    const order = this.orderedColumns().map(c => c.columnDef);
+    const index = order.indexOf(def);
+    const target = index + delta;
+    if (index < 0 || target < 0 || target >= order.length) return;
+    [order[index], order[target]] = [order[target], order[index]];
+    this.columnOrder = order;
+    this.persistState();
+    this.setupTable();
+  }
+
+  private persistState(): void {
+    if (!this.storageKey) return;
+    try {
+      localStorage.setItem(`library.list.${this.storageKey}`, JSON.stringify({
+        hidden: [...this.hiddenColumns], order: this.columnOrder, widths: this.columnWidths,
+      }));
+    } catch { /* storage may be blocked; the layout simply does not persist */ }
+  }
+
+  private loadPersistedState(): void {
+    this.hiddenColumns = new Set();
+    this.columnOrder = [];
+    this.columnWidths = {};
+    this.loadedStorageKey = this.storageKey;
+    this.loadViews();
+    if (!this.storageKey) return;
+    try {
+      const raw = localStorage.getItem(`library.list.${this.storageKey}`);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as { hidden?: unknown; order?: unknown; widths?: unknown };
+      if (Array.isArray(parsed.hidden)) this.hiddenColumns = new Set(parsed.hidden.filter((v): v is string => typeof v === 'string'));
+      if (Array.isArray(parsed.order)) this.columnOrder = parsed.order.filter((v): v is string => typeof v === 'string');
+      if (parsed.widths && typeof parsed.widths === 'object') this.columnWidths = parsed.widths as Record<string, number>;
+    } catch { /* corrupted state is ignored and rebuilt from column config */ }
+  }
+
+  private loadViews(): void {
+    this.savedViews = [];
+    if (!this.storageKey) return;
+    try {
+      const parsed = JSON.parse(localStorage.getItem(`library.list.${this.storageKey}.views`) ?? '[]') as unknown;
+      if (Array.isArray(parsed)) {
+        this.savedViews = parsed.filter((v): v is { name: string; hidden: string[]; order: string[]; widths: Record<string, number> } =>
+          !!v && typeof v === 'object' && typeof (v as { name?: unknown }).name === 'string');
+      }
+    } catch { /* ignore corrupted views */ }
+  }
+
+  private persistViews(): void {
+    if (!this.storageKey) return;
+    try { localStorage.setItem(`library.list.${this.storageKey}.views`, JSON.stringify(this.savedViews)); } catch { /* ignore */ }
+  }
+
+  saveView(): void {
+    const name = this.newViewName.trim();
+    if (!name || !this.storageKey) return;
+    this.savedViews = [
+      ...this.savedViews.filter(v => v.name !== name),
+      { name, hidden: [...this.hiddenColumns], order: [...this.columnOrder], widths: { ...this.columnWidths } },
+    ];
+    this.persistViews();
+    this.newViewName = '';
+  }
+
+  applyView(view: { name: string; hidden: string[]; order: string[]; widths: Record<string, number> }): void {
+    this.hiddenColumns = new Set(view.hidden ?? []);
+    this.columnOrder = [...(view.order ?? [])];
+    this.columnWidths = { ...(view.widths ?? {}) };
+    this.persistState();
+    this.setupTable();
+  }
+
+  deleteView(name: string): void {
+    this.savedViews = this.savedViews.filter(v => v.name !== name);
+    this.persistViews();
+  }
+
+  cycleSort(column: TableColumn): void {
+    const sortKey = column.sortKey;
+    if (!sortKey) return;
+    if (!this.sortState || this.sortState.columnDef !== column.columnDef) {
+      this.sortState = { columnDef: column.columnDef, direction: 'asc' };
+    } else if (this.sortState.direction === 'asc') {
+      this.sortState.direction = 'desc';
+    } else {
+      this.sortState = null;
+    }
+    this.sortChange.emit({ columnDef: column.columnDef, sortKey, direction: this.sortState?.direction ?? '' });
+  }
+
+  sortAria(column: TableColumn): 'ascending' | 'descending' | 'none' | null {
+    if (!column.sortKey) return null;
+    if (this.sortState?.columnDef === column.columnDef) return this.sortState.direction === 'asc' ? 'ascending' : 'descending';
+    return 'none';
+  }
+
+  sortGlyph(column: TableColumn): string {
+    if (this.sortState?.columnDef !== column.columnDef) return '↕';
+    return this.sortState.direction === 'asc' ? '↑' : '↓';
+  }
+
+  isSelected(row: TableRow): boolean {
+    return this.selectedRows.has(row);
+  }
+
+  allSelected(): boolean {
+    const rows = this.dataSource?.data ?? [];
+    return rows.length > 0 && rows.every(row => this.selectedRows.has(row));
+  }
+
+  someSelected(): boolean {
+    const rows = this.dataSource?.data ?? [];
+    return rows.some(row => this.selectedRows.has(row)) && !this.allSelected();
+  }
+
+  toggleRow(row: TableRow, checked: boolean): void {
+    if (checked) this.selectedRows.add(row); else this.selectedRows.delete(row);
+    this.selectionChange.emit([...this.selectedRows]);
+  }
+
+  toggleAll(checked: boolean): void {
+    for (const row of this.dataSource?.data ?? []) {
+      if (checked) this.selectedRows.add(row); else this.selectedRows.delete(row);
+    }
+    this.selectionChange.emit([...this.selectedRows]);
+  }
+
+  toggleDensity(): void {
+    this.densityState = this.densityState === 'compact' ? 'comfortable' : 'compact';
+  }
+
+  buildCsv(): string {
+    const escape = (value: string): string => `"${value.replace(/"/g, '""')}"`;
+    const cols = this.visibleColumns;
+    const lines = [cols.map(c => escape(c.header)).join(',')];
+    for (const row of this.dataSource?.data ?? []) {
+      lines.push(cols.map(c => escape(c.isImageColumn ? '' : String(c.cell(row) ?? ''))).join(','));
+    }
+    return '\uFEFF' + lines.join('\r\n');
+  }
+
+  exportCsv(): void {
+    const blob = new Blob([this.buildCsv()], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `${this.storageKey || 'table'}.csv`;
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+  }
+
+  onRowKeydown(event: KeyboardEvent, index: number): void {
+    const rows = this.host.nativeElement.querySelectorAll('.data-row');
+    if (!rows.length) return;
+    let target: number | null = null;
+    if (event.key === 'ArrowDown') target = Math.min(rows.length - 1, index + 1);
+    else if (event.key === 'ArrowUp') target = Math.max(0, index - 1);
+    else if (event.key === 'Home') target = 0;
+    else if (event.key === 'End') target = rows.length - 1;
+    if (target == null) return;
+    event.preventDefault();
+    this.focusedRowIndex = target;
+    (rows[target] as HTMLElement).focus();
   }
 
   // Rows are already paged by the server. Do not attach MatPaginator to the

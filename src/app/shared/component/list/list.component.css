@@ -436,3 +436,25 @@
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
   background-color: var(--app-info-bg); /* یک پس‌زمینه روشن برای تصاویر شفاف */
 }
+
+/* Rows 30/31/119: toolbar, column panel, density, sort button, selection, empty action. */
+.list-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-block-end:10px}
+.list-tool-btn{min-height:44px;padding:0 16px;border:1px solid var(--app-brand-300);border-radius:10px;background:var(--app-surface);color:var(--green);font:inherit;font-weight:700;cursor:pointer}
+.list-tool-btn[aria-pressed="true"]{background:var(--green);color:var(--app-surface)}
+.column-panel{border:1px solid var(--line);border-radius:14px;background:var(--app-light-bg-secondary);padding:14px;margin-block-end:12px}
+.column-panel-note{margin:0 0 10px;color:var(--muted);font-size:.9rem}
+.column-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.column-list li{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.column-name{font-weight:700}
+.column-controls{display:flex;gap:6px;flex-wrap:wrap}
+.column-controls button,.view-row button,.view-list button{min-height:44px;padding:0 12px;border:1px solid var(--app-brand-300);border-radius:8px;background:var(--app-surface);font:inherit;cursor:pointer}
+.view-row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.view-row input{min-height:44px;border:1px solid var(--app-brand-300);border-radius:8px;padding:0 10px;font:inherit}
+.view-list{list-style:none;display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0;padding:0}
+.sort-btn{background:none;border:0;font:inherit;font-weight:700;color:inherit;cursor:pointer;min-height:44px;padding:0 4px}
+.truncate-cell{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:16rem}
+.density-compact .lux-table td.mat-mdc-cell{padding-block:4px}
+.density-compact .lux-table .mat-mdc-header-cell{padding-block:6px}
+.empty-state-action{display:inline-grid;place-items:center;min-height:44px;margin-top:12px;padding:0 20px;border-radius:10px;background:var(--green);color:var(--app-surface);font-weight:700;text-decoration:none}
+.empty-state-action:hover{background:var(--app-brand-800)}
+.lux-table input[type="checkbox"]{width:22px;height:22px;accent-color:var(--accent)}

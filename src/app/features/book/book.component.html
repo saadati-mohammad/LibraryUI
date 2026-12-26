@@ -195,7 +195,9 @@
         <app-list [tableTitle]="tableTitle" [columns]="columns" [data]="data" [showPaginator]="true"
           [pageSizeOptions]="pageSizeOptions" [actionsTemplate]="bookActionsTemplate" [isLoading]="isLoadingTable"
           [totalItems]="totalElements" [currentPage]="currentPage" [pageSize]="pageSize"
-          (pageChanged)="handlePageEvent($event)">
+          storageKey="books" [exportable]="true"
+          emptyActionLabel="افزودن کتاب جدید" (emptyAction)="openAddBookModal()"
+          (sortChange)="onListSort($event)" (pageChanged)="handlePageEvent($event)">
         </app-list>
       </div>
     </div>

@@ -3,7 +3,7 @@ import { NumberInputComponent } from './number-input.component';
 describe('NumberInputComponent (row 105)', () => {
   it('parses Persian digits to a number value', () => {
     const component = new NumberInputComponent();
-    const seen: Array<number | null> = [];
+    const seen: (number | null)[] = [];
     component.registerOnChange(value => seen.push(value));
     component.onInput('۴۲');
     expect(seen).toEqual([42]);

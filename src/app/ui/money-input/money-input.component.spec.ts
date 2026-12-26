@@ -3,7 +3,7 @@ import { MoneyInputComponent } from './money-input.component';
 describe('MoneyInputComponent (row 105)', () => {
   it('accepts Persian digits, exposes a numeric amount and groups on format', () => {
     const component = new MoneyInputComponent();
-    const seen: Array<number | null> = [];
+    const seen: (number | null)[] = [];
     component.registerOnChange(value => seen.push(value));
     component.onInput('۱۲۳۴۵۶۷');
     expect(component.amount()).toBe(1234567);

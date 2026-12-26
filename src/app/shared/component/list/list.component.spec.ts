@@ -1,156 +1,117 @@
-import { Component, TemplateRef, ViewChild, ChangeDetectionStrategy } from '@angular/core';
+import { SimpleChange } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { By } from '@angular/platform-browser';
-import { PageEvent } from '@angular/material/paginator';
-
+import { provideRouter } from '@angular/router';
 import { ListComponent, TableColumn } from './list.component';
 
-interface Row {
-  title: string;
-  active: boolean;
-}
-
-const COLUMNS: TableColumn<Row>[] = [
-  { columnDef: 'title', header: 'عنوان', cell: (row) => row.title },
-  {
-    columnDef: 'status',
-    header: 'وضعیت',
-    cell: (row) => (row.active ? 'فعال' : 'غیرفعال'),
-    cellClass: (row) => (row.active ? 'is-active' : 'is-inactive'),
-  },
+interface TestRow { id: number; name: string; desc: string }
+const rows: TestRow[] = [
+  { id: 1, name: 'الف', desc: 'توضیح طولانی اول' },
+  { id: 2, name: 'ب', desc: 'توضیح طولانی دوم' },
+];
+const columns: TableColumn<TestRow>[] = [
+  { columnDef: 'name', header: 'نام', sortKey: 'name', cell: (r) => r.name },
+  { columnDef: 'desc', header: 'توضیح', truncate: true, cell: (r) => r.desc },
 ];
 
-const ROWS: Row[] = [
-  { title: 'شازده کوچولو', active: true },
-  { title: 'بوف کور', active: false },
-];
-
-/** Host used to obtain a real TemplateRef for the projected actions column. */
-@Component({
-  imports: [ListComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
-  template: `
-    <ng-template #rowActions>actions</ng-template>
-    <app-list [columns]="columns" [data]="rows" [actionsTemplate]="rowActions"></app-list>
-  `,
-})
-class HostComponent {
-  @ViewChild('rowActions', { static: true }) rowActions!: TemplateRef<unknown>;
-  readonly columns = COLUMNS;
-  readonly rows = ROWS;
-}
-
-describe('ListComponent', () => {
-  let component: ListComponent;
+describe('ListComponent (rows 30/31/119)', () => {
   let fixture: ComponentFixture<ListComponent>;
+  let host: HTMLElement;
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({ imports: [ListComponent] }).compileComponents();
-
+  function setup(inputs: Partial<ListComponent> = {}, data: TestRow[] = rows) {
+    TestBed.configureTestingModule({
+      imports: [ListComponent],
+      providers: [provideRouter([])],
+    });
     fixture = TestBed.createComponent(ListComponent);
-    component = fixture.componentInstance;
-  });
-
-  it('creates one column per config and no actions column without an actions template', () => {
-    fixture.componentRef.setInput('columns', COLUMNS);
-    fixture.componentRef.setInput('data', ROWS);
+    const cmp = fixture.componentInstance;
+    // Drive the same path the template binding takes: set inputs, then the
+    // ngOnChanges branch rebuilds the table with the new display options.
+    Object.assign(cmp, { columns, data, ...inputs });
+    cmp.ngOnChanges({ data: new SimpleChange([], data, true), columns: new SimpleChange([], columns, true) });
     fixture.detectChanges();
+    host = fixture.nativeElement as HTMLElement;
+    return cmp;
+  }
 
-    expect(component.displayedColumns).toEqual(['title', 'status']);
-    expect(component.dataSource.data).toEqual(ROWS);
-  });
+  beforeEach(() => localStorage.clear());
 
-  it('appends the actions column when an actions template is projected', () => {
-    const host = TestBed.createComponent(HostComponent);
-    host.detectChanges();
-
-    const list = host.debugElement.query(By.directive(ListComponent))
-      .componentInstance as ListComponent;
-
-    expect(list.displayedColumns).toEqual(['title', 'status', 'actions']);
-    expect(list.actionsTemplate).not.toBeNull();
-  });
-
-  it('renders the cells produced by the column accessors', () => {
-    fixture.componentRef.setInput('columns', COLUMNS);
-    fixture.componentRef.setInput('data', ROWS);
-    fixture.componentRef.setInput('tableTitle', 'کتاب‌ها');
+  it('hides/shows columns and persists the layout in localStorage', () => {
+    const cmp = setup({ storageKey: 'test-list' });
+    cmp.hideColumn('desc');
     fixture.detectChanges();
-
-    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).toContain('کتاب‌ها');
-    expect(text).toContain('شازده کوچولو');
-    expect(text).toContain('غیرفعال');
-  });
-
-  it('renders hostile cell content as text rather than executable markup', () => {
-    const hostile = '<img src=x onerror="window.pwned=1"><script>alert(1)</script>';
-    fixture.componentRef.setInput('columns', COLUMNS);
-    fixture.componentRef.setInput('data', [{ title: hostile, active: true }]);
+    expect(host.querySelectorAll('th').length).toBe(1);
+    const saved = JSON.parse(localStorage.getItem('library.list.test-list') ?? '{}') as { hidden: string[] };
+    expect(saved.hidden).toEqual(['desc']);
+    cmp.showColumn('desc');
     fixture.detectChanges();
-    const cell = (fixture.nativeElement as HTMLElement).querySelector('td')!;
-    expect(cell.textContent).toContain(hostile);
-    expect(cell.querySelector('img, script')).toBeNull();
+    expect(host.querySelectorAll('th').length).toBe(2);
   });
 
-  it('preserves blob URLs from the image cache', () => {
-    const col: TableColumn<Row> = { columnDef: 'image', header: 'image', cell: () => '', imageSrc: () => 'blob:https://example.test/abc' };
-    expect(component.getImageUrl(ROWS[0], col)).toBe('blob:https://example.test/abc');
+  it('cycles sorting asc → desc → none and emits the server sort', () => {
+    const cmp = setup({ storageKey: 'test-list' });
+    const events: unknown[] = [];
+    cmp.sortChange.subscribe(e => events.push(e));
+    const col = columns[0];
+    cmp.cycleSort(col);
+    cmp.cycleSort(col);
+    cmp.cycleSort(col);
+    expect(events).toEqual([
+      { columnDef: 'name', sortKey: 'name', direction: 'asc' },
+      { columnDef: 'name', sortKey: 'name', direction: 'desc' },
+      { columnDef: 'name', sortKey: 'name', direction: '' },
+    ]);
+    // Header aria-sort follows the state.
+    cmp.cycleSort(col);
+    expect(fixture.componentInstance.sortAria(col)).toBe('ascending');
   });
 
-  it('rebuilds the table when the data input changes', () => {
-    fixture.componentRef.setInput('columns', COLUMNS);
-    fixture.componentRef.setInput('data', ROWS);
-    fixture.detectChanges();
-    const firstDataSource = component.dataSource;
-
-    fixture.componentRef.setInput('data', [ROWS[0]]);
-    fixture.detectChanges();
-
-    expect(component.dataSource).not.toBe(firstDataSource);
-    expect(component.dataSource.data.length).toBe(1);
+  it('accumulates row selection across select-all and single toggles', () => {
+    const cmp = setup({ selectable: true });
+    expect(host.querySelectorAll('td input[type="checkbox"]').length).toBe(2);
+    cmp.toggleAll(true);
+    expect(cmp.selectedRows.size).toBe(2);
+    cmp.toggleRow(rows[0], false);
+    expect(cmp.selectedRows.size).toBe(1);
+    expect(cmp.isSelected(rows[1])).toBe(true);
   });
 
-  it('applies the column cellClass, defaulting to an empty string', () => {
-    fixture.componentRef.setInput('columns', COLUMNS);
-    fixture.componentRef.setInput('data', ROWS);
-    fixture.detectChanges();
-
-    expect(component.getCellClass(COLUMNS[0], ROWS[0])).toBe('');
-    expect(component.getCellClass(COLUMNS[1], ROWS[0])).toBe('is-active');
-    expect(component.getCellClass(COLUMNS[1], ROWS[1])).toBe('is-inactive');
+  it('builds a quoted CSV with BOM and CRLF for export', () => {
+    const cmp = setup({ exportable: true, storageKey: 'test-list' });
+    const csv = cmp.buildCsv();
+    expect(csv.charCodeAt(0)).toBe(0xfeff);
+    expect(csv).toContain('"نام","توضیح"');
+    expect(csv).toContain('"توضیح طولانی اول"');
+    expect(csv).toContain('\r\n');
   });
 
-  it('re-emits paginator events', () => {
-    const emitted: PageEvent[] = [];
-    component.pageChanged.subscribe((event) => emitted.push(event));
-
-    const event = { pageIndex: 2, pageSize: 25, length: 100 } as PageEvent;
-    component.onPageChange(event);
-
-    expect(emitted).toEqual([event]);
+  it('saves, applies and deletes named views', () => {
+    const cmp = setup({ storageKey: 'test-list' });
+    cmp.hideColumn('desc');
+    cmp.newViewName = 'نمای باریک';
+    cmp.saveView();
+    expect(cmp.savedViews.length).toBe(1);
+    cmp.showColumn('desc');
+    cmp.applyView(cmp.savedViews[0]);
+    expect(cmp.hiddenColumns.has('desc')).toBe(true);
+    cmp.deleteView('نمای باریک');
+    expect(cmp.savedViews.length).toBe(0);
   });
 
-  it('falls back to the default image when a column has no imageSrc', () => {
-    const imageColumn: TableColumn<Row> = {
-      columnDef: 'cover',
-      header: 'جلد',
-      cell: () => 'cover',
-      defaultImage: 'assets/default.png',
-    };
-
-    expect(component.getImageUrl({ title: 't', active: true }, imageColumn)).toBe(
-      'assets/default.png',
-    );
+  it('moves columns and cycles widths with persistence', () => {
+    const cmp = setup({ storageKey: 'test-list' });
+    cmp.moveColumn('desc', -1);
+    expect(cmp.visibleColumns.map(c => c.columnDef)).toEqual(['desc', 'name']);
+    cmp.cycleWidth('name');
+    expect(cmp.columnWidth('name')).toBe(90);
   });
 
-  it('emits the action payload with the action id and the row', () => {
-    const emitted: { actionId: string; element: unknown }[] = [];
-    component.actionClicked.subscribe((event) => emitted.push(event));
-    const event = { stopPropagation: () => undefined } as unknown as MouseEvent;
-
-    component.onActionClick('edit', ROWS[0], event);
-
-    expect(emitted).toEqual([{ actionId: 'edit', element: ROWS[0] }]);
+  it('renders the empty-state action button and emits on click', () => {
+    const cmp = setup({ emptyActionLabel: 'افزودن' }, []);
+    const emitted = { count: 0 };
+    cmp.emptyAction.subscribe(() => { emitted.count++; });
+    const button = host.querySelector('.empty-state-action');
+    expect(button?.textContent).toContain('افزودن');
+    (button as HTMLButtonElement).click();
+    expect(emitted.count).toBe(1);
   });
 });

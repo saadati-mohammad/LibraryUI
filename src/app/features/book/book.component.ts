@@ -108,6 +108,15 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
   private currentEditingBookId: number | null = null;
 
   override pageSizeOptions: number[] = [5, 10, 25, 50, 100];
+  /** Server sort from the list headers (rows 31/119); '' restores the id default. */
+  private listSort = '';
+  sortParam(): string { return this.listSort || 'id,desc'; }
+  openAddBookModal(): void { this.openBookModal(this.FormOperationEnum.ADD); }
+  onListSort(event: { sortKey: string; direction: 'asc' | 'desc' | '' }): void {
+    this.listSort = event.direction ? `${event.sortKey},${event.direction}` : '';
+    this.currentPage = 0;
+    this.loadBooks();
+  }
 
   bookFiltersForm: FormGroup;
   filterPanelOpenState = false;
@@ -246,15 +255,15 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
         defaultImage: './assets/pics/default-pic.png', // تصویر پیش‌فرض مخصوص کتاب
         cell: (element: BookModel) => `جلد کتاب ${element.title}` // برای متن alt
       },
-      { columnDef: 'title', header: 'عنوان کتاب', cell: (element: BookModel) => `${element.title}`, cellClass: () => 'emphasize' },
+      { columnDef: 'title', header: 'عنوان کتاب', sortKey: 'title', cell: (element: BookModel) => `${element.title}`, cellClass: () => 'emphasize' },
       { columnDef: 'work', header: 'اثر', cell: (element: BookModel) => element.workTitle ? `${element.workTitle}${element.workId != null ? ' · ' + element.workId : ''}` : (element.workId != null ? `شناسه ${element.workId}` : '---') },
-      { columnDef: 'author', header: 'نویسنده', cell: (element: BookModel) => `${element.author}`, cellClass: () => 'emphasize' },
+      { columnDef: 'author', header: 'نویسنده', sortKey: 'author', cell: (element: BookModel) => `${element.author}`, cellClass: () => 'emphasize' },
       { columnDef: 'translator', header: 'مترجم', cell: (element: BookModel) => `${element.translator || '---'}`, cellClass: () => 'emphasize' },
       { columnDef: 'subject', header: 'موضوع', cell: (element: BookModel) => `${element.subject || '---'}` },
       { columnDef: 'isbn10', header: 'شابک ۱۰', cell: (element: BookModel) => `${element.isbn10 || '---'}` },
       { columnDef: 'isbn13', header: 'شابک ۱۳', cell: (element: BookModel) => `${element.isbn13 || '---'}` },
       { columnDef: 'publisher', header: 'ناشر', cell: (element: BookModel) => `${element.publisher || '---'}` },
-      { columnDef: 'publicationYear', header: 'سال انتشار', cell: (element: BookModel) => element.publicationDate ? `${element.publicationDate.slice(0, 4)}` : '---' },
+      { columnDef: 'publicationYear', header: 'سال انتشار', sortKey: 'publicationDate', cell: (element: BookModel) => element.publicationDate ? `${element.publicationDate.slice(0, 4)}` : '---' },
       { columnDef: 'copyCount', header: 'نسخه‌ها', cell: (element: BookModel) => element.copyCount != null ? `${element.copyCount}` : '---' },
       { columnDef: 'location', header: 'محل', cell: (element: BookModel) => [element.librarySection, element.shelfCode, element.rowNumbers, element.columnNumber].filter(Boolean).join(' · ') || '---' },
       { columnDef: 'deweyDecimal', header: 'رده دیویی', cell: (element: BookModel) => `${element.deweyDecimal || '---'}` },
@@ -280,7 +289,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
       }
     });
 
-    this.bookListSubscription = this.bookService.getBookList(cleanFilters, this.currentPage, this.pageSize, 'id,desc')
+    this.bookListSubscription = this.bookService.getBookList(cleanFilters, this.currentPage, this.pageSize, this.sortParam())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
       next: (response: PaginatedResponse<BookModel>) => {

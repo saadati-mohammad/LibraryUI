@@ -147,7 +147,9 @@
           [totalItems]="totalElements" [currentPage]="currentPage" [pageSize]="pageSize"
           [emptyIcon]="'group_off'" [emptyMessage]="'عضوی برای نمایش وجود ندارد.'"
           [emptyHint]="'برای افزودن عضو جدید از دکمه «افزودن عضو جدید» استفاده کنید.'"
-          (pageChanged)="handlePageEvent($event)">
+          storageKey="persons" [exportable]="true"
+          emptyActionLabel="افزودن عضو جدید" (emptyAction)="openAddPersonModal()"
+          (sortChange)="onListSort($event)" (pageChanged)="handlePageEvent($event)">
         </app-list>
       </div>
     </div>

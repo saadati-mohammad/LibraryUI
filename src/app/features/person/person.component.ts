@@ -82,6 +82,15 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
   private pictureRemovalSubscription?: Subscription;
 
   override pageSizeOptions: number[] = [5, 10, 25, 50, 100];
+  /** Server sort from the list headers (rows 31/119); '' restores the id default. */
+  private listSort = '';
+  sortParam(): string { return this.listSort || 'id,desc'; }
+  openAddPersonModal(): void { this.openPersonModal(this.FormOperationEnum.ADD); }
+  onListSort(event: { sortKey: string; direction: 'asc' | 'desc' | '' }): void {
+    this.listSort = event.direction ? `${event.sortKey},${event.direction}` : '';
+    this.currentPage = 0;
+    this.loadPersons();
+  }
 
   personFiltersForm: FormGroup;
   filterPanelOpenState = false;
@@ -144,8 +153,8 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
         defaultImage: './assets/pics/default-pic.png', // تصویر پیش‌فرض مخصوص پروفایل
         cell: (element: PersonModel) => `پروفایل ${element.firstName} ${element.lastName}` // برای متن alt
       },
-      { columnDef: 'fullName', header: 'نام و نام خانوادگی', cell: (el: PersonModel) => `${el.firstName} ${el.lastName}`, cellClass: () => 'emphasize' },
-      { columnDef: 'nationalId', header: 'کد ملی', cell: (el: PersonModel) => el.nationalId || '---' },
+      { columnDef: 'fullName', header: 'نام و نام خانوادگی', sortKey: 'lastName', cell: (el: PersonModel) => `${el.firstName} ${el.lastName}`, cellClass: () => 'emphasize' },
+      { columnDef: 'nationalId', header: 'کد ملی', sortKey: 'nationalId', cell: (el: PersonModel) => el.nationalId || '---' },
       { columnDef: 'email', header: 'ایمیل', cell: (el: PersonModel) => el.email || '---' },
       { columnDef: 'phone', header: 'تلفن', cell: (el: PersonModel) => el.phone || '---' },
       { columnDef: 'membershipType', header: 'نوع عضویت', cell: (el: PersonModel) => el.membershipType || '---' },
@@ -163,7 +172,7 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
     if (filters.phone) filters.phone = normalizePhone(filters.phone);
     if (filters.nationalId) filters.nationalId = toEnglishDigits(filters.nationalId).replace(/\D/g, '');
 
-    this.personService.getPersonList(filters, this.currentPage, this.pageSize, 'id,desc')
+    this.personService.getPersonList(filters, this.currentPage, this.pageSize, this.sortParam())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (response: PaginatedResponse<PersonModel>) => {
