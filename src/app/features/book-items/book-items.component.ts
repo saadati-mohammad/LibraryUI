@@ -10,6 +10,7 @@ import { BookItemService } from '../../core/service/book-item.service';
 import { BookService } from '../../core/service/book.service';
 import { PrintLabelsComponent } from '../../shared/component/print-labels/print-labels.component';
 import { ConfirmationService } from '../../shared/service/confirmation.service';
+import { BatchOperationsService } from '../../core/service/batch-operations.service';
 
 @Component({
   selector: 'app-book-items',
@@ -36,6 +37,7 @@ export class BookItemsComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly books = inject(BookService);
   private readonly service = inject(BookItemService);
+  private readonly batch = inject(BatchOperationsService);
   private readonly confirmation = inject(ConfirmationService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -49,6 +51,32 @@ export class BookItemsComponent implements OnInit {
   readonly selectedLabelIds = new Set<number>();
   labelItems: BookItem[] = [];
   toggleLabel(item: BookItem, checked: boolean): void { if (checked) this.selectedLabelIds.add(item.id); else this.selectedLabelIds.delete(item.id); this.labelItems = []; }
+
+  // Row 46: bulk status/location over the label-selected copies.
+  batchStatus: BookItemStatus = 'AVAILABLE';
+  batchLocation = '';
+  get selectedCount(): number { return this.selectedLabelIds.size; }
+
+  applyBatchStatus(): void {
+    const ids = [...this.selectedLabelIds];
+    if (this.saving || this.loading || !ids.length) return;
+    this.saving = true; this.operationError = ''; this.message = '';
+    this.batch.updateStatus(ids, this.batchStatus).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: result => { this.saving = false; this.message = `وضعیت ${result.updated} نسخه به‌صورت گروهی تغییر کرد.`; this.load(); },
+      error: (error: unknown) => this.fail(error),
+    });
+  }
+
+  applyBatchLocation(): void {
+    const ids = [...this.selectedLabelIds];
+    const location = this.batchLocation.trim();
+    if (this.saving || this.loading || !ids.length || !location) return;
+    this.saving = true; this.operationError = ''; this.message = '';
+    this.batch.updateLocation(ids, location).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: result => { this.saving = false; this.message = `محل ${result.updated} نسخه به‌صورت گروهی تغییر کرد.`; this.load(); },
+      error: (error: unknown) => this.fail(error),
+    });
+  }
   showLabels(): void { const selected = this.items.filter(item => this.selectedLabelIds.has(item.id)); if (selected.length > 50) { this.operationError = 'حداکثر ۵۰ نسخه را برای چاپ انتخاب کنید.'; return; } this.labelItems = selected; }
 
   loading = false;

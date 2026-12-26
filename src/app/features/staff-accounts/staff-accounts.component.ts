@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '../../core/service/auth.service';
 import { StaffAccountService } from '../../core/service/staff-account.service';
-import { StaffAccount, StaffRole } from '../../core/model/staff-account.model';
+import { StaffAccount, StaffInvitation, StaffRole } from '../../core/model/staff-account.model';
 import { Permission, permissionLabel as labelForPermission, permissionsForRole } from '../../core/security/permissions';
 
 @Component({
@@ -44,6 +44,23 @@ import { Permission, permissionLabel as labelForPermission, permissionsForRole }
           </ul>
           <p class="help">این فهرست کاری است که همین رابط کاربری با این نقش اجازه می‌دهد؛ اعمال نهایی مجوزها همیشه سمت سرور انجام می‌شود.</p>
         </div>
+      </section>
+      <section class="panel" aria-labelledby="inviteTitle">
+        <h2 id="inviteTitle">دعوت کارمند جدید</h2>
+        <p class="help">ایمیل و نقش را وارد کنید؛ لینک پذیرش دعوت ساخته و نمایش داده می‌شود تا برای کارمند ارسال کنید.</p>
+        <form (ngSubmit)="invite()" #inviteForm="ngForm" class="account-form">
+          <label>ایمیل کارمند<input name="inviteEmail" [(ngModel)]="inviteDraft.email" type="email" required email maxlength="254" autocomplete="email" dir="ltr"></label>
+          <label>نقش دسترسی<select name="inviteRole" [(ngModel)]="inviteDraft.role" required>
+            <option value="LIBRARIAN">کتابدار</option><option value="ADMIN">مدیر سیستم</option>
+          </select></label>
+          <div class="form-actions"><button class="primary" [disabled]="inviting() || inviteForm.invalid">{{inviting() ? 'در حال ساخت…' : 'ساخت دعوت'}}</button></div>
+        </form>
+        @if (invitation()) {
+          <div class="invite-result" role="status">
+            <p>دعوت <b dir="ltr">{{invitation()!.email}}</b> تا <b>{{invitation()!.expiresAt}}</b> معتبر است. لینک زیر را برای کارمند ارسال کنید:</p>
+            <code dir="ltr">{{invitationLink()}}</code>
+          </div>
+        }
       </section>
       <section class="panel" aria-labelledby="listTitle"><div class="section-heading"><h2 id="listTitle">فهرست حساب‌ها</h2>
         <button type="button" class="secondary" (click)="load()" [disabled]="loading()">به‌روزرسانی</button></div>
@@ -138,6 +155,24 @@ export class StaffAccountsComponent implements OnInit {
     this.service.list().subscribe({
       next: accounts => { this.accounts.set(accounts); this.loading.set(false); },
       error: () => { this.error.set('دریافت حساب‌های کارکنان ممکن نشد.'); this.loading.set(false); },
+    });
+  }
+
+  /** Row 86: create an invitation and expose the accept link (backend mails nothing today). */
+  readonly inviteDraft = { email: '', role: 'LIBRARIAN' as StaffRole };
+  readonly inviting = signal(false);
+  readonly invitation = signal<StaffInvitation | null>(null);
+  readonly invitationLink = computed(() => {
+    const inv = this.invitation();
+    return inv ? `${location.origin}/register?invite=${encodeURIComponent(inv.token)}` : '';
+  });
+
+  invite(): void {
+    if (this.inviting()) return;
+    this.inviting.set(true); this.error.set(null); this.notice.set(null);
+    this.service.invite(this.inviteDraft.email.trim(), this.inviteDraft.role).subscribe({
+      next: inv => { this.inviting.set(false); this.invitation.set(inv); this.load(); },
+      error: () => { this.inviting.set(false); this.error.set('ساخت دعوت انجام نشد؛ ایمیل را بررسی و دوباره تلاش کنید.'); },
     });
   }
 

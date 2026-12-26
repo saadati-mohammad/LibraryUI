@@ -4,6 +4,7 @@ import { of, throwError } from 'rxjs';
 import { BookItemsComponent } from './book-items.component';
 import { BookItem } from '../../core/model/book-item.model';
 import { BookItemService } from '../../core/service/book-item.service';
+import { BatchOperationsService } from '../../core/service/batch-operations.service';
 import { BookService } from '../../core/service/book.service';
 import { ConfirmationService } from '../../shared/service/confirmation.service';
 
@@ -13,14 +14,17 @@ describe('BookItemsComponent', () => {
   let fixture: ComponentFixture<BookItemsComponent>;
   let items: { list: ReturnType<typeof vi.fn>; create: ReturnType<typeof vi.fn>; updateStatus: ReturnType<typeof vi.fn>; reconcile: ReturnType<typeof vi.fn> };
   let confirm: ReturnType<typeof vi.fn>;
+  let batch: { updateStatus: ReturnType<typeof vi.fn>; updateLocation: ReturnType<typeof vi.fn> };
   beforeEach(() => {
     items = { list: vi.fn().mockReturnValue(of([available])), create: vi.fn().mockReturnValue(of(available)), updateStatus: vi.fn().mockReturnValue(of(available)), reconcile: vi.fn().mockReturnValue(of([available])) };
     confirm = vi.fn().mockResolvedValue(true);
+    batch = { updateStatus: vi.fn().mockReturnValue(of({ updated: 1 })), updateLocation: vi.fn().mockReturnValue(of({ updated: 1 })) };
     TestBed.configureTestingModule({ imports: [BookItemsComponent], providers: [provideRouter([]),
       { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '2' }) } } },
       { provide: BookItemService, useValue: items },
       { provide: BookService, useValue: { getBookById: vi.fn().mockReturnValue(of({ id: 2, title: 'کتاب', copyCount: 3 })) } },
       { provide: ConfirmationService, useValue: { confirm } },
+      { provide: BatchOperationsService, useValue: batch },
     ] });
     fixture = TestBed.createComponent(BookItemsComponent); fixture.detectChanges();
   });
@@ -44,6 +48,21 @@ describe('BookItemsComponent', () => {
     fixture.componentInstance.update({ ...available, status: 'ON_LOAN' });
     expect(items.updateStatus).not.toHaveBeenCalled();
   });
+  it('row 46: applies bulk status and location to the selected copies', () => {
+    const component = fixture.componentInstance;
+    component.toggleLabel(available, true);
+    component.batchStatus = 'IN_REPAIR';
+    component.applyBatchStatus();
+    expect(batch.updateStatus).toHaveBeenCalledWith([7], 'IN_REPAIR');
+
+    component.toggleLabel(available, true);
+    component.batchLocation = 'قفسهٔ B-۳';
+    component.applyBatchLocation();
+    expect(batch.updateLocation).toHaveBeenCalledWith([7], 'قفسهٔ B-۳');
+    // The success path reloads the list and clears the label selection.
+    expect(component.selectedCount).toBe(0);
+  });
+
   it('row 121: disabled main buttons carry a visible reason', () => {
     const el = fixture.nativeElement as HTMLElement;
     // No copy selected yet → the label button is disabled with its reason shown.
