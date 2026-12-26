@@ -179,7 +179,7 @@
 .crop-header { display: flex; align-items: center; justify-content: space-between; }
 .crop-frame { position: relative; overflow: hidden; width: 100%; outline: 2px solid var(--app-light-accent-primary); outline-offset: -2px; background: var(--app-light-bg-tertiary); touch-action: none; cursor: grab; }
 .crop-frame:active { cursor: grabbing; }
-.crop-img { position: absolute; top: 50%; left: 50%; max-width: none; user-select: none; pointer-events: none; }
+.crop-img { position: absolute; top: 50%; inset-inline-start: 50%; max-width: none; user-select: none; pointer-events: none; }
 .crop-controls { display: flex; gap: 1rem; flex-wrap: wrap; align-items: end; }
 .crop-controls label { display: grid; gap: .25rem; font-size: .85rem; color: var(--app-light-text-secondary); }
 .crop-controls select, .crop-controls input[type="range"] { min-height: 2.75rem; accent-color: var(--app-light-accent-primary); font: inherit; color: inherit; }
