@@ -1,11 +1,14 @@
-import { inject } from '@angular/core';
+import { inject, Injector } from '@angular/core';
 import { CanDeactivateFn } from '@angular/router';
-import { ConfirmationService } from '../../shared/service/confirmation.service';
 
 /**
  * Row 120: components hosting long forms implement this contract; the guard
  * (attached via `canDeactivate` on their routes) asks before discarding
  * unsaved edits. Clean components navigate away without any prompt.
+ *
+ * The confirmation service is loaded lazily on purpose: this guard sits in
+ * the eager routes file, and a static import would drag MatDialog (and its
+ * CDK overlay/a11y graph) into the initial bundle.
  */
 export interface UnsavedChangesAware {
   hasUnsavedChanges(): boolean;
@@ -13,9 +16,11 @@ export interface UnsavedChangesAware {
   unsavedChangesMessage?: string;
 }
 
-export const unsavedChangesGuard: CanDeactivateFn<UnsavedChangesAware> = (component) => {
+export const unsavedChangesGuard: CanDeactivateFn<UnsavedChangesAware> = async (component) => {
   if (!component || !component.hasUnsavedChanges()) return true;
-  const confirmation = inject(ConfirmationService);
+  const injector = inject(Injector);
+  const { ConfirmationService } = await import('../../shared/service/confirmation.service');
+  const confirmation = injector.get(ConfirmationService);
   return confirmation.confirm({
     title: 'تغییرات ذخیره‌نشده',
     message: component.unsavedChangesMessage
