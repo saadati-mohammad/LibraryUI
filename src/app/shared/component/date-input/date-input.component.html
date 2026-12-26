@@ -7,7 +7,7 @@
   <button type="button" class="date-input-trigger" matTooltip="باز کردن تقویم شمسی"
     [attr.aria-label]="'باز کردن تقویم شمسی برای ' + inputId()" [attr.aria-expanded]="open()"
     [disabled]="!interactive()" (click)="togglePicker()">
-    <mat-icon aria-hidden="true">calendar_month</mat-icon>
+    <app-fa-icon aria-hidden="true" name="calendar_month"></app-fa-icon>
   </button>
   <ng-template cdkConnectedOverlay [cdkConnectedOverlayOpen]="open()" [cdkConnectedOverlayOrigin]="pickerOrigin"
     [cdkConnectedOverlayPositions]="pickerPositions" [cdkConnectedOverlayPush]="true"
@@ -16,7 +16,7 @@
     (backdropClick)="open.set(false)" cdkConnectedOverlayPanelClass="jalali-date-overlay">
     <section class="jalali-picker" role="dialog" [attr.aria-label]="'تقویم ' + monthTitle()" dir="rtl">
       <header class="jalali-picker-header">
-        <button type="button" aria-label="ماه بعد" (click)="changeMonth(1)"><mat-icon>chevron_right</mat-icon></button>
+        <button type="button" aria-label="ماه بعد" (click)="changeMonth(1)"><app-fa-icon name="chevron_right"></app-fa-icon></button>
         <div class="jalali-jump">
           <select [id]="inputId() + '-jump-month'" aria-label="پرش به ماه" [value]="viewMonth()" (change)="onJumpMonth($event)">
             @for (month of months; track month; let i = $index) { <option [value]="i + 1">{{ month }}</option> }
@@ -25,7 +25,7 @@
             @for (year of yearOptions(); track year) { <option [value]="year">{{ formatNumber(year) }}</option> }
           </select>
         </div>
-        <button type="button" aria-label="ماه قبل" (click)="changeMonth(-1)"><mat-icon>chevron_left</mat-icon></button>
+        <button type="button" aria-label="ماه قبل" (click)="changeMonth(-1)"><app-fa-icon name="chevron_left"></app-fa-icon></button>
       </header>
       <div class="jalali-grid" role="grid" tabindex="-1" (keydown)="onGridKeydown($event)">
         @for (weekday of weekdays; track weekday) { <span class="weekday" role="columnheader">{{ weekday }}</span> }

@@ -12,8 +12,8 @@ import {
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { FaIconComponent } from '../../../ui/icon/icon.component';
 import {
   FileValidationRules,
   clampNumber,
@@ -45,7 +45,7 @@ import {
 @Component({
   selector: 'app-file-picker',
   standalone: true,
-  imports: [MatButtonModule, MatIconModule, MatTooltipModule],
+  imports: [FaIconComponent, MatButtonModule, MatTooltipModule],
   templateUrl: './file-picker.component.html',
   styleUrl: './file-picker.component.css',
   changeDetection: ChangeDetectionStrategy.Eager,

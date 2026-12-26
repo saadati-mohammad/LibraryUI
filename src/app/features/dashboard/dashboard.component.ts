@@ -2,7 +2,6 @@ import { isPlatformBrowser } from '@angular/common';
 import { Component, DestroyRef, OnInit, PLATFORM_ID, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterModule } from '@angular/router';
@@ -13,6 +12,7 @@ import { DashboardSummaryModel, MonthlyLoanCount } from '../../core/model/dashbo
 import { DashboardService } from '../../core/service/dashboard.service';
 import { parseIsoDate } from '../../core/util/date.util';
 import { CHART_THEME } from '../../core/util/chart-theme.util';
+import { FaIconComponent } from '../../ui/icon/icon.component';
 
 // chart.js is configured exactly once, at module load. `registerables` is idempotent, so
 // this also covers the (unlikely) case of the dashboard chunk being evaluated twice.
@@ -73,9 +73,8 @@ const LOAN_STATUS_LABELS: Record<string, string> = {
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [
+  imports: [FaIconComponent, 
     RouterModule,
-    MatIconModule,
     MatButtonModule,
     MatProgressSpinnerModule,
     MatTooltipModule,

@@ -15,7 +15,7 @@
       [disabled]="isLoading()"
       (click)="loadSummary()"
     >
-      <mat-icon aria-hidden="true">refresh</mat-icon>
+      <app-fa-icon aria-hidden="true" name="refresh"></app-fa-icon>
       بازخوانی
     </button>
   </header>
@@ -44,11 +44,11 @@
       role="alert"
     >
       <p class="text-red-800">
-        <mat-icon class="align-middle text-red-700" aria-hidden="true">error_outline</mat-icon>
+        <app-fa-icon class="align-middle text-red-700" aria-hidden="true" name="error_outline"></app-fa-icon>
         {{ message }}
       </p>
       <button type="button" mat-flat-button color="primary" (click)="loadSummary()">
-        <mat-icon aria-hidden="true">refresh</mat-icon>
+        <app-fa-icon aria-hidden="true" name="refresh"></app-fa-icon>
         تلاش مجدد
       </button>
     </div>
@@ -62,7 +62,7 @@
         <!-- کل کتاب‌ها -->
         <div class="bg-white overflow-hidden shadow-lg rounded-2xl p-5 flex items-center gap-4 transform hover:-translate-y-1 transition-transform duration-300">
           <div class="bg-indigo-100 p-3 rounded-full">
-            <mat-icon class="text-indigo-700" aria-hidden="true">menu_book</mat-icon>
+            <app-fa-icon class="text-indigo-700" aria-hidden="true" name="menu_book"></app-fa-icon>
           </div>
           <div>
             <p class="text-sm font-medium text-gray-600">تعداد کل کتاب‌ها</p>
@@ -73,7 +73,7 @@
         <!-- کل اعضا -->
         <div class="bg-white overflow-hidden shadow-lg rounded-2xl p-5 flex items-center gap-4 transform hover:-translate-y-1 transition-transform duration-300">
           <div class="bg-blue-100 p-3 rounded-full">
-            <mat-icon class="text-blue-700" aria-hidden="true">groups</mat-icon>
+            <app-fa-icon class="text-blue-700" aria-hidden="true" name="groups"></app-fa-icon>
           </div>
           <div>
             <p class="text-sm font-medium text-gray-600">تعداد اعضا</p>
@@ -84,7 +84,7 @@
         <!-- امانت‌های فعال -->
         <div class="bg-white overflow-hidden shadow-lg rounded-2xl p-5 flex items-center gap-4 transform hover:-translate-y-1 transition-transform duration-300">
           <div class="bg-green-100 p-3 rounded-full">
-            <mat-icon class="text-green-700" aria-hidden="true">assignment_return</mat-icon>
+            <app-fa-icon class="text-green-700" aria-hidden="true" name="assignment_return"></app-fa-icon>
           </div>
           <div>
             <p class="text-sm font-medium text-gray-600">کتاب‌های در امانت</p>
@@ -95,7 +95,7 @@
         <!-- دیرکرد -->
         <div class="bg-white overflow-hidden shadow-lg rounded-2xl p-5 flex items-center gap-4 transform hover:-translate-y-1 transition-transform duration-300">
           <div class="bg-red-100 p-3 rounded-full">
-            <mat-icon class="text-red-700" aria-hidden="true">warning_amber</mat-icon>
+            <app-fa-icon class="text-red-700" aria-hidden="true" name="warning_amber"></app-fa-icon>
           </div>
           <div>
             <p class="text-sm font-medium text-gray-600">امانت‌های دارای دیرکرد</p>
@@ -106,7 +106,7 @@
         <!-- رزروهای فعال -->
         <div class="bg-white overflow-hidden shadow-lg rounded-2xl p-5 flex items-center gap-4 transform hover:-translate-y-1 transition-transform duration-300">
           <div class="bg-amber-100 p-3 rounded-full">
-            <mat-icon class="text-amber-800" aria-hidden="true">event_available</mat-icon>
+            <app-fa-icon class="text-amber-800" aria-hidden="true" name="event_available"></app-fa-icon>
           </div>
           <div>
             <p class="text-sm font-medium text-gray-600">رزروهای فعال</p>
@@ -155,7 +155,7 @@
         </table>
       } @else {
         <div class="empty-chart" role="status">
-          <mat-icon aria-hidden="true">insights</mat-icon>
+          <app-fa-icon aria-hidden="true" name="insights"></app-fa-icon>
           <p>داده‌ای برای رسم نمودار امانت‌های ماهانه ثبت نشده است.</p>
         </div>
       }
@@ -199,7 +199,7 @@
         </div>
       } @else {
         <div class="empty-chart" role="status">
-          <mat-icon aria-hidden="true">history_toggle_off</mat-icon>
+          <app-fa-icon aria-hidden="true" name="history_toggle_off"></app-fa-icon>
           <p>امانتی ثبت نشده است.</p>
         </div>
       )}

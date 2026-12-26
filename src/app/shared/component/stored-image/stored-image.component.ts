@@ -1,9 +1,9 @@
 
 import { Component, DestroyRef, computed, inject, input, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { MatIconModule } from '@angular/material/icon';
 import { catchError, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 import { coverColor, coverInitials } from '../../../core/util/cover-color.util';
+import { FaIconComponent } from '../../../ui/icon/icon.component';
 import {
   ImageKind,
   ImageLoaderService,
@@ -24,7 +24,7 @@ import {
 @Component({
   selector: 'app-stored-image',
   standalone: true,
-  imports: [MatIconModule],
+  imports: [FaIconComponent],
   template: `
     @if (imageUrl(); as url) {
       <img
@@ -56,7 +56,7 @@ import {
         role="img"
         [attr.aria-label]="placeholderLabel()"
       >
-        <mat-icon aria-hidden="true">{{ placeholderIcon() }}</mat-icon>
+        <app-fa-icon aria-hidden="true" [name]="placeholderIcon()"></app-fa-icon>
       </span>
     }
   `,

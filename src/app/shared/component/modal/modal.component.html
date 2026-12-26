@@ -23,7 +23,7 @@
           [disabled]="isLoading"
           aria-label="بستن مودال"
           >
-          <mat-icon>close</mat-icon>
+          <app-fa-icon name="close"></app-fa-icon>
         </button>
       </div>
       <div class="modal-body">
@@ -58,7 +58,7 @@
                 ></mat-progress-spinner>
               }
               @if (submitButtonIcon && !isLoading) {
-                <mat-icon>{{ submitButtonIcon }}</mat-icon>
+                <app-fa-icon [name]="submitButtonIcon"></app-fa-icon>
               }
               @if (!isLoading) {
                 <span>{{ submitButtonText }}</span>

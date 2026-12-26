@@ -16,14 +16,14 @@ import {
   ChangeDetectionStrategy
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { FaIconComponent } from '../../../ui/icon/icon.component';
 
 
 @Component({
   selector: 'app-modal',
   standalone: true,
-  imports: [MatButtonModule, MatIconModule, MatProgressSpinnerModule],
+  imports: [FaIconComponent, MatButtonModule, MatProgressSpinnerModule],
   templateUrl: './modal.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './modal.component.css'

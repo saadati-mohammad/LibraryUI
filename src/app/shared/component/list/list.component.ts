@@ -4,12 +4,12 @@ import { RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
-import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatPaginatorIntl } from '@angular/material/paginator';
 import { PersianPaginatorIntl } from '../../service/persian-paginator-intl';
+import { FaIconComponent } from '../../../ui/icon/icon.component';
 
 /**
  * A table row. The list is generic over the features' models; callers pass their own
@@ -60,13 +60,12 @@ export interface TableActionEvent {
 
 @Component({
   selector: 'app-list',
-  imports: [
+  imports: [FaIconComponent, 
     CommonModule,
     FormsModule,
     RouterLink,
     MatTableModule,
     MatPaginatorModule,
-    MatIconModule,
     MatProgressSpinnerModule,
     MatButtonModule,
     MatTooltipModule],

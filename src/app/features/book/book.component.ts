@@ -4,7 +4,6 @@ import { Component, DestroyRef, inject, Input, OnDestroy, OnInit, PLATFORM_ID, C
 import { ReactiveFormsModule, FormGroup, FormBuilder } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
 import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatIconModule } from "@angular/material/icon";
 import { MatInputModule } from "@angular/material/input";
 import { MatMenuModule } from "@angular/material/menu";
 import { MatSelectModule } from "@angular/material/select";
@@ -44,6 +43,7 @@ import { InputDeviceService } from '../../core/service/input-device.service';
 import { CameraBarcodeScannerService } from '../../core/service/camera-barcode-scanner.service';
 import type { InputDeviceRuntimeProfile, InputFormPolicy } from '../../core/model/input-device.model';
 import { KeyboardWedgeScannerDirective } from '../../shared/directive/keyboard-wedge-scanner.directive';
+import { FaIconComponent } from '../../ui/icon/icon.component';
 
 export enum FormOperation {
   ADD = 'ADD',
@@ -57,7 +57,7 @@ const BOOK_LANGUAGES = ['فارسی', 'انگلیسی', 'عربی', 'فرانس�
 @Component({
   selector: 'app-book',
   standalone: true,
-  imports: [
+  imports: [FaIconComponent, 
     AutocompleteComponent,
     ReactiveFormsModule,
     CommonModule,
@@ -65,7 +65,6 @@ const BOOK_LANGUAGES = ['فارسی', 'انگلیسی', 'عربی', 'فرانس�
     MatFormFieldModule,
     MatSelectModule,
     MatInputModule,
-    MatIconModule,
     MatButtonModule,
     MatTooltipModule,
     MatMenuModule,

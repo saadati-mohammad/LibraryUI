@@ -75,7 +75,7 @@
     <!-- حالت خالی: آیکون + پیام + راهنما -->
     @if (showEmptyState) {
       <div class="empty-state" role="status">
-        <mat-icon class="empty-state-icon" aria-hidden="true">{{ emptyIcon }}</mat-icon>
+        <app-fa-icon class="empty-state-icon" aria-hidden="true" [name]="emptyIcon"></app-fa-icon>
         <p class="empty-state-message">{{ emptyMessage }}</p>
         @if (emptyHint) {
           <p class="empty-state-hint">{{ emptyHint }}</p>
