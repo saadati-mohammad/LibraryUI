@@ -29,7 +29,8 @@ test('visitor finds a persisted title from the public home and opens its public 
   await expect(page.getByRole('navigation', { name: 'ناوبری عمومی' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'مدیریت کتاب‌ها' })).toHaveCount(0);
   await page.getByRole('searchbox', { name: 'جست‌وجوی عنوان، نویسنده یا موضوع' }).fill(title);
-  await page.getByRole('button', { name: 'جست‌وجو' }).click();
+  // Row 116 added a header search submit with the same name; scope to <main>.
+  await page.getByRole('main').getByRole('button', { name: 'جست‌وجو' }).click();
   await expect(page).toHaveURL(/\/catalog\?q=/);
   const relevanceResponse = page.waitForResponse(response => response.url().includes('/api/public/books')
     && response.url().includes('sort=relevance'));
