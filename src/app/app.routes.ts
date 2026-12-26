@@ -55,6 +55,7 @@ export const routes: Routes = [
   { path: 'notifications', title: 'اعلان‌ها — کتابخانه', canActivate: [authGuard], loadComponent: () => import('./features/notifications/notifications.component').then(m => m.NotificationsComponent) },
   { path: 'fines', title: 'جریمه‌ها — کتابخانه', canActivate: [permissionGuard(PERMISSIONS.financeView)], loadComponent: () => import('./features/fines/fines.component').then(m => m.FinesComponent) },
   { path: 'reports', title: 'گزارش‌ها — کتابخانه', canActivate: [permissionGuard(PERMISSIONS.reportsView)], loadComponent: () => import('./features/reports/reports.component').then(m => m.ReportsComponent) },
+  { path: 'cash-fund', title: 'صندوق نقدی — کتابخانه', canActivate: [permissionGuard(PERMISSIONS.financeManage)], loadComponent: () => import('./features/cash-fund/cash-fund.component').then(m => m.CashFundComponent) },
   { path: 'search', title: 'جست‌وجوی کارکنان — کتابخانه', canActivate: [permissionGuard(PERMISSIONS.catalogView)], loadComponent: () => import('./features/search/search.component').then(m => m.SearchComponent) },
   { path: 'membership-plans', title: 'طرح‌های عضویت — کتابخانه', canActivate: [permissionGuard(PERMISSIONS.plansManage)], loadComponent: () => import('./features/membership-plans/membership-plans.component').then(m => m.MembershipPlansComponent) },
   { path: 'settings', title: 'تنظیمات — کتابخانه', canActivate: [permissionGuard(PERMISSIONS.settingsManage)], loadComponent: () => import('./features/settings/settings.component').then(m => m.SettingsComponent) },

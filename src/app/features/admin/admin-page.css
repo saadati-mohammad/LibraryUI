@@ -18,3 +18,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 pre{white-space:pre-wrap;overflow-wrap:anywhere;direction:ltr;text-align:start}
 
 .message-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.holiday-cal-nav{align-items:center;gap:.75rem}
+.holiday-cal{border-collapse:collapse;margin-block:.5rem}
+.holiday-cal th,.holiday-cal td{border:1px solid var(--app-light-border-color);padding:.35rem .6rem;text-align:center;min-width:2.4rem}
+.holiday-cal td.outside{color:var(--app-text-muted)}
+.holiday-cal td.holiday{background:var(--app-brand-primary);color:var(--app-on-brand);font-weight:700}

@@ -104,7 +104,7 @@ export class HeaderComponent {
       {path:'/messages',permission:PERMISSIONS.messagesUse,label:'پیام‌ها',icon:'mail'}, {path:'/notifications',permission:PERMISSIONS.messagesUse,label:'اعلان‌ها',icon:'notifications'}] },
     { label: 'گردش امانت', links: [
       {path:'/loan',permission:PERMISSIONS.circulationLoan,label:'امانت‌ها',icon:'assignment_return'}, {path:'/reservation',permission:PERMISSIONS.circulationLoan,label:'رزروها',icon:'event_available'},
-      {path:'/fines',permission:PERMISSIONS.financeView,label:'جریمه‌ها',icon:'payments'}, {path:'/reports',permission:PERMISSIONS.reportsView,label:'گزارش‌ها',icon:'assessment'}] },
+      {path:'/fines',permission:PERMISSIONS.financeView,label:'جریمه‌ها',icon:'payments'}, {path:'/cash-fund',permission:PERMISSIONS.financeManage,label:'صندوق نقدی',icon:'payments'}, {path:'/reports',permission:PERMISSIONS.reportsView,label:'گزارش‌ها',icon:'assessment'}] },
     { label: 'کاتالوگ و اعضا', links: [
       {path:'/book',permission:PERMISSIONS.catalogView,label:'کتاب‌ها',icon:'menu_book'}, {path:'/works',permission:PERMISSIONS.catalogView,label:'آثار',icon:'auto_stories'},
       {path:'/catalog-authorities',permission:PERMISSIONS.catalogEdit,label:'ساختار کاتالوگ',icon:'library_books'}, {path:'/person',permission:PERMISSIONS.membersView,label:'اعضا',icon:'groups'}] },

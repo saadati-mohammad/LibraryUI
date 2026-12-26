@@ -155,6 +155,6 @@ test.describe('Shared confirmation dialog', () => {
     );
     await dialog.getByRole('button', { name: 'ثبت بازگشت' }).click();
     expect((await returnedPromise).ok()).toBe(true);
-    await expect(row.getByText('بازگشتی')).toBeVisible({ timeout: 10_000 });
+    await expect(row.getByText('برگشتی')).toBeVisible({ timeout: 10_000 }); // row 67 label
   });
 });

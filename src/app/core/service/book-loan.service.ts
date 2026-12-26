@@ -28,7 +28,21 @@ export class BookLoanService {
   }
 
   createLoan(request: CreateLoanRequest): Observable<BookLoanModel> {
-    return this.http.post<BookLoanModel>(this.baseUrl, request);
+    // A fresh idempotency key per submission lets the server deduplicate a
+    // retry after a lost response instead of creating the loan twice (row 173
+    // definition; the quick desk reuses the same key across its own retries).
+    const key = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : '';
+    return this.http.post<BookLoanModel>(this.baseUrl, request, key ? { headers: { 'Idempotency-Key': key } } : {});
+  }
+
+  /** Row 68: operator due-date change with an auditable reason (LoanOpsController). */
+  updateDueDate(loanId: number, dueDate: string, reason: string): Observable<{ id: number; dueDate: string }> {
+    return this.http.post<{ id: number; dueDate: string }>(`${this.baseUrl}/${loanId}/due-date`, { dueDate, reason });
+  }
+
+  /** Row 68: operator status change (LOST/DAMAGED/CLAIMED_RETURNED/ON_LOAN/RETURNED) with a reason. */
+  updateStatus(loanId: number, status: string, reason: string): Observable<{ id: number; status: string }> {
+    return this.http.post<{ id: number; status: string }>(`${this.baseUrl}/${loanId}/status`, { status, reason });
   }
 
   renewLoan(loanId: number): Observable<BookLoanModel> {

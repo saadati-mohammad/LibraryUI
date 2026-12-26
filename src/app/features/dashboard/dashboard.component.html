@@ -66,7 +66,7 @@
           </div>
           <div>
             <p class="text-sm font-medium text-gray-600">تعداد کل کتاب‌ها</p>
-            <p class="mt-1 text-3xl font-semibold text-gray-900">{{ toPersian(data.totalBooks) }}</p>
+            <p class="mt-1 text-3xl font-semibold text-gray-900">{{ toPersian(displayedCounts()['totalBooks'] ?? data.totalBooks) }}</p>
           </div>
         </div>
 
@@ -77,7 +77,7 @@
           </div>
           <div>
             <p class="text-sm font-medium text-gray-600">تعداد اعضا</p>
-            <p class="mt-1 text-3xl font-semibold text-gray-900">{{ toPersian(data.totalPersons) }}</p>
+            <p class="mt-1 text-3xl font-semibold text-gray-900">{{ toPersian(displayedCounts()['totalPersons'] ?? data.totalPersons) }}</p>
           </div>
         </div>
 
@@ -88,7 +88,7 @@
           </div>
           <div>
             <p class="text-sm font-medium text-gray-600">کتاب‌های در امانت</p>
-            <p class="mt-1 text-3xl font-semibold text-gray-900">{{ toPersian(data.activeLoans) }}</p>
+            <p class="mt-1 text-3xl font-semibold text-gray-900">{{ toPersian(displayedCounts()['activeLoans'] ?? data.activeLoans) }}</p>
           </div>
         </div>
 
@@ -99,7 +99,7 @@
           </div>
           <div>
             <p class="text-sm font-medium text-gray-600">امانت‌های دارای دیرکرد</p>
-            <p class="mt-1 text-3xl font-semibold text-red-700">{{ toPersian(data.overdueLoans) }}</p>
+            <p class="mt-1 text-3xl font-semibold text-red-700">{{ toPersian(displayedCounts()['overdueLoans'] ?? data.overdueLoans) }}</p>
           </div>
         </div>
 
@@ -110,7 +110,7 @@
           </div>
           <div>
             <p class="text-sm font-medium text-gray-600">رزروهای فعال</p>
-            <p class="mt-1 text-3xl font-semibold text-gray-900">{{ toPersian(data.activeReservations) }}</p>
+            <p class="mt-1 text-3xl font-semibold text-gray-900">{{ toPersian(displayedCounts()['activeReservations'] ?? data.activeReservations) }}</p>
           </div>
         </div>
       </div>

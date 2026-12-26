@@ -22,6 +22,21 @@
   color: var(--app-danger-text);
 }
 
+.status-lost {
+  background-color: var(--app-danger-bg);
+  color: var(--app-danger-text);
+}
+
+.status-damaged {
+  background-color: var(--app-warning-bg, var(--app-info-bg));
+  color: var(--app-warning-text, var(--app-info-text));
+}
+
+.status-claimed {
+  background-color: var(--app-info-bg);
+  color: var(--app-info-text);
+}
+
 .return-scan-panel {
   color: var(--app-brand-text);
 }

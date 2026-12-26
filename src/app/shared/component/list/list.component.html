@@ -133,6 +133,15 @@
         </ng-container>
       }
 
+      @if (rowDetailEnabled) {
+        <ng-container matColumnDef="__detail">
+          <th mat-header-cell *matHeaderCellDef> جزئیات ردیف </th>
+          <td mat-cell *matCellDef="let element" class="action-cell" data-label="جزئیات ردیف">
+            <button type="button" class="list-tool-btn" (click)="openRowDetail(element)">جزئیات</button>
+          </td>
+        </ng-container>
+      }
+
       @if (actionsTemplate) {
         <ng-container matColumnDef="actions" [stickyEnd]="true">
           <th mat-header-cell *matHeaderCellDef> عملیات </th>
@@ -174,3 +183,21 @@
     }
   </div>
 </div>
+
+@if (detailRow; as row) {
+  <button type="button" class="drawer-backdrop" (click)="closeRowDetail()" aria-label="بستن جزئیات ردیف"></button>
+  <aside class="detail-drawer" role="dialog" aria-modal="true" aria-label="جزئیات ردیف">
+    <div class="drawer-head">
+      <h3>جزئیات ردیف</h3>
+      <button type="button" class="drawer-close" (click)="closeRowDetail()" aria-label="بستن جزئیات ردیف">✕</button>
+    </div>
+    <dl class="drawer-body">
+      @for (column of visibleColumns; track column.columnDef) {
+        <div class="drawer-field">
+          <dt>{{ column.header }}</dt>
+          <dd>{{ detailValue(column, row) }}</dd>
+        </div>
+      }
+    </dl>
+  </aside>
+}

@@ -1,8 +1,8 @@
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { isPlatformBrowser } from '@angular/common';
-import { Component, DestroyRef, inject, OnInit, PLATFORM_ID, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, DestroyRef, HostListener, inject, OnInit, PLATFORM_ID, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
 import { LoanFormFactory } from './loan-form.factory';
@@ -16,8 +16,9 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { ToastService } from '../../core/service/toast.service';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { catchError, finalize, of, debounceTime, forkJoin, Observable, Subject, switchMap } from 'rxjs';
-import { BookLoanFilterModel, BookLoanModel, CreateLoanRequest, LoanStatus } from '../../core/model/bookLoanModel';
+import { catchError, finalize, firstValueFrom, of, debounceTime, forkJoin, Observable, Subject, switchMap } from 'rxjs';
+import { BookLoanFilterModel, BookLoanModel, CreateLoanRequest, LoanStatus, loanRejectionReason, loanStatusLabel } from '../../core/model/bookLoanModel';
+import { ReservationService } from '../../core/service/reservation.service';
 import { BookModel } from '../../core/model/bookModel';
 import { BookItem } from '../../core/model/book-item.model';
 import { BookItemService } from '../../core/service/book-item.service';
@@ -47,8 +48,9 @@ const SEARCH_DEBOUNCE_MS = 300;
 @Component({
   selector: 'app-loan',
   standalone: true,
-  imports: [FaIconComponent, 
+  imports: [FaIconComponent, RouterLink, 
     ReactiveFormsModule,
+    FormsModule,
     MatAutocompleteModule,
     MatFormFieldModule,
     MatSelectModule,
@@ -81,6 +83,351 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
   loanForm: FormGroup;
   isSubmitting = false;
   scanValue = '';
+
+  // --- Row 65/140: quick desk (میز امانت سریع) ---------------------------------
+  quickDeskVisible = false;
+  quickMemberScan = '';
+  quickMember: PersonModel | null = null;
+  quickMemberActiveLoans: number | null = null;
+  quickBookScan = '';
+  quickItems: { bookId: number; title: string }[] = [];
+  quickNotice = '';
+  quickBusy = false;
+  quickReturnValue = '';
+
+  // --- Row 91: offline queue for quick-desk loans ------------------------------
+  private static readonly QUICK_QUEUE_KEY = 'loan-quick-desk-queue-v1';
+  quickQueue: CreateLoanRequest[] = [];
+  private quickFlushing = false;
+
+  // --- Row 68: supplementary loan operations -----------------------------------
+  isOpsVisible = false;
+  opsLoan: BookLoanModel | null = null;
+  opsDueDate = '';
+  opsStatus: LoanStatus | '' = '';
+  opsReason = '';
+  opsError = '';
+  opsBusy = false;
+
+  private audioCtx: AudioContext | null = null;
+
+  /** Row 140: audible + haptic feedback for scan outcomes (best-effort). */
+  private scanFeedback(ok: boolean): void {
+    if (!isPlatformBrowser(this.platformId)) return;
+    try {
+      navigator.vibrate?.(ok ? 40 : 180);
+    } catch {
+      // vibration is best-effort
+    }
+    try {
+      this.audioCtx ??= new AudioContext();
+      const ctx = this.audioCtx;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.value = ok ? 880 : 220;
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.2);
+    } catch {
+      // audio feedback is best-effort
+    }
+  }
+
+  /** Row 140: F2 loan modal, F3 return scan, `/` quick desk, Esc closes the desk. */
+  @HostListener('document:keydown', ['$event'])
+  onDeskShortcut(event: KeyboardEvent): void {
+    if (event.key === 'F2') {
+      event.preventDefault();
+      this.openLoanModal();
+      return;
+    }
+    if (event.key === 'F3') {
+      event.preventDefault();
+      document.getElementById('loanReturnBarcode')?.focus();
+      return;
+    }
+    if (event.key === 'Escape' && this.quickDeskVisible) {
+      this.closeQuickDesk();
+      return;
+    }
+    if (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      const target = event.target;
+      if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) return;
+      event.preventDefault();
+      this.openQuickDesk();
+    }
+  }
+
+  openQuickDesk(): void {
+    this.quickDeskVisible = true;
+    this.toggleQuickFullscreen(true);
+    setTimeout(() => document.getElementById('quickMemberScan')?.focus(), 50);
+  }
+
+  closeQuickDesk(): void {
+    this.quickDeskVisible = false;
+    this.toggleQuickFullscreen(false);
+  }
+
+  toggleQuickFullscreen(enter: boolean): void {
+    if (!isPlatformBrowser(this.platformId)) return;
+    try {
+      if (enter) {
+        void document.getElementById('quickDeskPanel')?.requestFullscreen?.().catch(() => undefined);
+      } else if (document.fullscreenElement) {
+        void document.exitFullscreen().catch(() => undefined);
+      }
+    } catch {
+      // fullscreen is best-effort; the panel still works inline
+    }
+  }
+
+  /** Row 65: scan the member card (national id) and show the member banner. */
+  quickScanMember(): void {
+    const scanned = this.quickMemberScan.trim();
+    this.quickMemberScan = '';
+    this.quickMember = null;
+    this.quickMemberActiveLoans = null;
+    const nationalId = scanned
+      .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+      .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+    if (!/^\d{10}$/.test(nationalId)) {
+      this.quickNotice = 'کد ملی عضو باید ۱۰ رقم باشد.';
+      this.scanFeedback(false);
+      return;
+    }
+    this.personService.getPersonList({ active: true, nationalId }, 0, SEARCH_PAGE_SIZE)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => {
+          const matches = result.content.filter((p) => p.nationalId === nationalId);
+          if (matches.length !== 1 || typeof matches[0]?.id !== 'number') {
+            this.quickNotice = 'عضویی با این کد ملی پیدا نشد.';
+            this.scanFeedback(false);
+            return;
+          }
+          this.quickMember = matches[0];
+          this.scanFeedback(true);
+          this.loanService.getLoanList({ personNationalId: nationalId, status: 'ON_LOAN' }, 0, 1)
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+              next: (page) => { this.quickMemberActiveLoans = page.totalElements; },
+              error: () => { this.quickMemberActiveLoans = null; },
+            });
+          this.quickNotice = `عضو «${matches[0].firstName ?? ''} ${matches[0].lastName ?? ''}» انتخاب شد؛ نسخه‌ها را اسکن کنید.`;
+          setTimeout(() => document.getElementById('quickBookScan')?.focus(), 50);
+        },
+        error: () => {
+          this.quickNotice = 'جست‌وجوی عضو انجام نشد؛ اتصال شبکه را بررسی کنید.';
+          this.scanFeedback(false);
+        },
+      });
+  }
+
+  /** Row 65: successive copy scans queue books for the selected member. */
+  quickScanBook(): void {
+    const raw = this.quickBookScan.trim();
+    this.quickBookScan = '';
+    if (!this.quickMember) {
+      this.quickNotice = 'ابتدا کارت عضو را اسکن کنید.';
+      this.scanFeedback(false);
+      return;
+    }
+    const isbn = normalizeIsbn(raw);
+    if (!isValidIsbn(isbn)) {
+      this.quickNotice = 'شابک معتبر نیست؛ دوباره اسکن کنید.';
+      this.scanFeedback(false);
+      return;
+    }
+    this.bookService.getBookList({ active: true, ...(isbn.length === 10 ? { isbn10: isbn } : { isbn13: isbn }) }, 0, SEARCH_PAGE_SIZE)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => {
+          const matches = result.content.filter((b) => normalizeIsbn((isbn.length === 10 ? b.isbn10 : b.isbn13) ?? '') === isbn);
+          if (matches.length !== 1 || result.totalElements > 1 || typeof matches[0]?.id !== 'number') {
+            this.quickNotice = matches.length || result.totalElements > 1
+              ? 'چند کتاب با این شابک پیدا شد؛ این کتاب را از مودال ثبت امانت انتخاب کنید.'
+              : 'کتابی با این شابک پیدا نشد.';
+            this.scanFeedback(false);
+            return;
+          }
+          if (this.quickItems.some((item) => item.bookId === matches[0].id)) {
+            this.quickNotice = `«${matches[0].title ?? ''}» در صف هست؛ اسکن تکراری نادیده گرفته شد.`;
+            this.scanFeedback(false);
+            return;
+          }
+          this.quickItems = [...this.quickItems, { bookId: matches[0].id, title: matches[0].title ?? '' }];
+          this.quickNotice = `«${matches[0].title ?? ''}» به صف اضافه شد.`;
+          this.scanFeedback(true);
+        },
+        error: () => {
+          this.quickNotice = 'جست‌وجوی کتاب انجام نشد؛ اتصال شبکه را بررسی کنید.';
+          this.scanFeedback(false);
+        },
+      });
+  }
+
+  removeQuickItem(index: number): void {
+    this.quickItems = this.quickItems.filter((_, i) => i !== index);
+  }
+
+  /** Row 140: undo the last quick-desk scan. */
+  undoLastQuickScan(): void {
+    if (!this.quickItems.length) return;
+    const removed = this.quickItems[this.quickItems.length - 1];
+    this.quickItems = this.quickItems.slice(0, -1);
+    this.quickNotice = `آخرین اسکن («${removed.title}») از صف حذف شد.`;
+  }
+
+  /** Row 65/91: submit queued loans; offline submissions persist in the local queue. */
+  async submitQuickLoans(): Promise<void> {
+    const member = this.quickMember;
+    if (!member || this.quickBusy || !this.quickItems.length) return;
+    const requests: CreateLoanRequest[] = this.quickItems.map((item) => ({ personId: member.id as number, bookId: item.bookId }));
+    if (isPlatformBrowser(this.platformId) && !navigator.onLine) {
+      this.quickQueue = [...this.quickQueue, ...requests];
+      this.persistQuickQueue();
+      this.quickItems = [];
+      this.quickNotice = 'اتصال برقرار نیست؛ امانت‌ها در صف ماندند و پس از اتصال به‌صورت خودکار ثبت می‌شوند.';
+      this.scanFeedback(false);
+      return;
+    }
+    this.quickBusy = true;
+    let succeeded = 0;
+    const failedIndexes = new Set<number>();
+    for (const [index, request] of requests.entries()) {
+      try {
+        await firstValueFrom(this.loanService.createLoan(request));
+        succeeded++;
+      } catch {
+        failedIndexes.add(index);
+      }
+    }
+    this.quickBusy = false;
+    this.quickItems = this.quickItems.filter((_, i) => failedIndexes.has(i));
+    this.quickNotice = failedIndexes.size
+      ? `${succeeded} امانت ثبت شد؛ ${failedIndexes.size} مورد ناموفق ماند و در صف نمایش داده می‌شود.`
+      : `همهٔ ${succeeded} امانت ثبت شد.`;
+    this.scanFeedback(failedIndexes.size === 0);
+    this.loadLoans();
+  }
+
+  /** Row 65: quick return from the desk reuses the guarded return flow. */
+  quickScanReturn(): void {
+    this.returnScanValue = this.quickReturnValue;
+    this.processReturnScan();
+    this.quickReturnValue = '';
+  }
+
+  private persistQuickQueue(): void {
+    if (!isPlatformBrowser(this.platformId)) return;
+    try {
+      localStorage.setItem(LoanComponent.QUICK_QUEUE_KEY, JSON.stringify(this.quickQueue));
+    } catch {
+      // persistence is best-effort
+    }
+  }
+
+  private restoreQuickQueue(): void {
+    if (!isPlatformBrowser(this.platformId)) return;
+    try {
+      const raw = localStorage.getItem(LoanComponent.QUICK_QUEUE_KEY);
+      const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+      if (Array.isArray(parsed)) {
+        this.quickQueue = parsed.filter((item): item is CreateLoanRequest =>
+          !!item && typeof item === 'object'
+          && typeof (item as CreateLoanRequest).personId === 'number'
+          && typeof (item as CreateLoanRequest).bookId === 'number');
+      }
+    } catch {
+      this.quickQueue = [];
+    }
+  }
+
+  /** Row 91: flush queued offline loans once connectivity returns. */
+  private readonly flushQuickQueue = async (): Promise<void> => {
+    if (this.quickFlushing || !this.quickQueue.length || !isPlatformBrowser(this.platformId) || !navigator.onLine) return;
+    this.quickFlushing = true;
+    while (this.quickQueue.length) {
+      const [head, ...rest] = this.quickQueue;
+      try {
+        await firstValueFrom(this.loanService.createLoan(head));
+        this.quickQueue = rest;
+        this.persistQuickQueue();
+      } catch {
+        break;
+      }
+    }
+    this.quickFlushing = false;
+    if (!this.quickQueue.length) {
+      this.notify('امانت‌های صف آفلاین ثبت شدند.');
+      this.loadLoans();
+    }
+  };
+
+  // --- Row 68: supplementary operations (due date / status with reason) -------
+
+  openLoanOps(loan: BookLoanModel): void {
+    this.opsLoan = loan;
+    this.opsDueDate = loan.dueDate;
+    this.opsStatus = loan.status;
+    this.opsReason = '';
+    this.opsError = '';
+    this.isOpsVisible = true;
+  }
+
+  closeLoanOps(): void {
+    this.isOpsVisible = false;
+    this.opsLoan = null;
+  }
+
+  saveOpsDueDate(): void {
+    const loan = this.opsLoan;
+    if (!loan || this.opsBusy) return;
+    if (!this.opsDueDate) { this.opsError = 'تاریخ سررسید جدید را انتخاب کنید.'; return; }
+    if (!this.opsReason.trim()) { this.opsError = 'دلیل تغییر سررسید الزامی است.'; return; }
+    this.opsBusy = true;
+    this.opsError = '';
+    this.loanService.updateDueDate(loan.id, this.opsDueDate, this.opsReason.trim())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.opsBusy = false;
+          this.notify(`سررسید امانت «${loan.bookTitle}» تغییر کرد.`);
+          this.closeLoanOps();
+          this.loadLoans();
+        },
+        error: (err: unknown) => {
+          this.opsBusy = false;
+          this.opsError = this.describeError(err, 'تغییر سررسید انجام نشد.');
+        },
+      });
+  }
+
+  saveOpsStatus(): void {
+    const loan = this.opsLoan;
+    if (!loan || this.opsBusy) return;
+    if (!this.opsStatus) { this.opsError = 'وضعیت جدید را انتخاب کنید.'; return; }
+    if (!this.opsReason.trim()) { this.opsError = 'دلیل تغییر وضعیت الزامی است.'; return; }
+    this.opsBusy = true;
+    this.opsError = '';
+    this.loanService.updateStatus(loan.id, this.opsStatus, this.opsReason.trim())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.opsBusy = false;
+          this.notify(`وضعیت امانت «${loan.bookTitle}» تغییر کرد.`);
+          this.closeLoanOps();
+          this.loadLoans();
+        },
+        error: (err: unknown) => {
+          this.opsBusy = false;
+          this.opsError = this.describeError(err, 'تغییر وضعیت انجام نشد.');
+        },
+      });
+  }
   scanStatus = '';
   scannerInputAllowed = true;
   returnScannerAllowed = true;
@@ -104,12 +451,18 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
   private lastPersonSearch = '';
   private lastBookSearch = '';
 
+  /** Row 67 label helper exposed to templates (ops modal, badges). */
+  readonly loanStatusLabel = loanStatusLabel;
+
   /** Status filter options — typed so the control value cannot mix `null` and strings. */
   readonly statusOptions: { value: LoanStatus | null; label: string }[] = [
     { value: null, label: 'همه' },
-    { value: 'ON_LOAN', label: 'در امانت' },
-    { value: 'OVERDUE', label: 'دیرکرد' },
-    { value: 'RETURNED', label: 'بازگشتی' },
+    { value: 'ON_LOAN', label: 'فعال' },
+    { value: 'OVERDUE', label: 'معوق' },
+    { value: 'RETURNED', label: 'برگشتی' },
+    { value: 'LOST', label: 'گم‌شده' },
+    { value: 'DAMAGED', label: 'آسیب‌دیده' },
+    { value: 'CLAIMED_RETURNED', label: 'ادعای بازگشت' },
   ];
 
   // Pagination & Loading state
@@ -130,6 +483,7 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
   private bookService = inject(BookService);
   private readonly bookItems = inject(BookItemService);
   private inputDevices = inject(InputDeviceService);
+  private readonly reservations = inject(ReservationService);
   private toast = inject(ToastService);
   private confirmation = inject(ConfirmationService);
   private platformId = inject(PLATFORM_ID);
@@ -138,6 +492,12 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
     super();
     this.loanForm = this.formFactory.createLoanForm();
     this.filtersForm = this.formFactory.createFiltersForm();
+    // Row 91: restore the offline quick-desk queue and flush it on reconnect.
+    this.restoreQuickQueue();
+    if (isPlatformBrowser(this.platformId)) {
+      window.addEventListener('online', this.flushQuickQueue);
+      this.destroyRef.onDestroy(() => window.removeEventListener('online', this.flushQuickQueue));
+    }
   }
 
   ngOnInit(): void {
@@ -348,6 +708,7 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
     this.returnScanValue = '';
     this.returnScanStatus = '';
     if (!isValidIsbn(isbn)) {
+      this.scanFeedback(false);
       this.returnScanStatus = 'شابک معتبر نیست؛ برای بازگشت، شابک کتاب را اسکن کنید.';
       return;
     }
@@ -438,9 +799,25 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
   }
 
   async returnBook(loan: BookLoanModel): Promise<void> {
+    // Row 140: surface return warnings before confirming — overdue fine and
+    // other members waiting in the reservation queue for this book.
+    const warnings: string[] = [];
+    if (loan.status === 'OVERDUE') {
+      warnings.push('این امانت دیرکرد دارد و جریمهٔ آن طبق طرح عضو محاسبه می‌شود.');
+    }
+    try {
+      const waiting = await firstValueFrom(this.reservations.getActiveReservations({ bookId: loan.bookId }));
+      const others = waiting.filter((r) => r.personId !== loan.personId);
+      if (others.length) {
+        warnings.push(`این کتاب برای ${others.length} عضو دیگر در صف رزرو است.`);
+      }
+    } catch {
+      // The queue warning is best-effort; a failed lookup must not block returns.
+    }
     const confirmed = await this.confirmation.confirm({
       title: 'ثبت بازگشت کتاب',
-      message: `آیا از ثبت بازگشت کتاب "${loan.bookTitle}" توسط "${loan.personFirstName} ${loan.personLastName}" مطمئن هستید؟`,
+      message: `آیا از ثبت بازگشت کتاب "${loan.bookTitle}" توسط "${loan.personFirstName} ${loan.personLastName}" مطمئن هستید؟`
+        + (warnings.length ? `\nهشدار: ${warnings.join(' ')}` : ''),
       confirmLabel: 'ثبت بازگشت',
     });
     if (!confirmed) {
@@ -448,12 +825,35 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
     }
     this.loanService.returnLoan(loan.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
-        this.notify('کتاب با موفقیت بازگردانده شد.');
+        this.scanFeedback(true);
+        // Row 140: undo for the last return — reactivates the loan via the
+        // operator status endpoint (audited server-side with the reason).
+        if (isPlatformBrowser(this.platformId)) {
+          this.toast.show('کتاب با موفقیت بازگردانده شد.', {
+            actionLabel: 'واگرد',
+            duration: 9000,
+            onAction: () => this.undoReturn(loan.id),
+          });
+        } else {
+          this.notify('کتاب با موفقیت بازگردانده شد.');
+        }
         this.loadLoans();
       },
       error: (err: unknown) => {
+        this.scanFeedback(false);
         this.notify(this.describeError(err, 'خطا در ثبت بازگشت کتاب.'));
       },
+    });
+  }
+
+  /** Row 140: undo the last return by reactivating the loan (reason audited). */
+  private undoReturn(loanId: number): void {
+    this.loanService.updateStatus(loanId, 'ON_LOAN', 'واگرد بازگشت از میز امانت').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.notify('بازگشت واگرد شد و امانت دوباره فعال است.');
+        this.loadLoans();
+      },
+      error: (err: unknown) => this.notify(this.describeError(err, 'واگرد بازگشت انجام نشد.')),
     });
   }
 
@@ -463,17 +863,16 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
       case 'ON_LOAN': return 'status-on-loan';
       case 'RETURNED': return 'status-returned';
       case 'OVERDUE': return 'status-overdue';
+      case 'LOST': return 'status-lost';
+      case 'DAMAGED': return 'status-damaged';
+      case 'CLAIMED_RETURNED': return 'status-claimed';
       default: return '';
     }
   }
 
+  /** Row 67: delegates to the shared label helper (kept for existing callers). */
   translateStatus(status: string): string {
-    switch (status) {
-      case 'ON_LOAN': return 'در امانت';
-      case 'RETURNED': return 'بازگشتی';
-      case 'OVERDUE': return 'دیرکرد';
-      default: return status;
-    }
+    return loanStatusLabel({ status: status as LoanStatus, dueDate: '' });
   }
 
   // --- Internals ------------------------------------------------------------
@@ -526,6 +925,9 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
   /** Surfaces the backend's error envelope, including the new 409 business conflicts. */
   private describeError(error: unknown, fallback = 'خطای غیرمنتظره. لطفاً دوباره تلاش کنید.'): string {
     const httpError = error as { error?: { message?: string }; message?: string; status?: number };
+    // Row 66: translate known backend rejection reasons into readable Persian.
+    const readable = httpError?.error?.message ? loanRejectionReason(httpError.error.message) : null;
+    if (readable) return readable;
     if (httpError?.status === 409) {
       return httpError.error?.message || 'این عملیات با وضعیت فعلی کتاب یا عضو در تضاد است.';
     }

@@ -12,7 +12,7 @@ test('phone PWA explains how to pair when no desktop session is active', async (
 });
 
 test('paired phone scanner sends keyboard-wedge ISBN input to its one-time session', async ({ page }) => {
-  let requestBody: { pairingToken: string; barcode: string } | undefined;
+  let requestBody: { pairingToken: string; barcode: string; submissionId?: string } | undefined;
   await page.route('**/*', async route => {
     if (!route.request().url().includes('/api/phone-scanner/sessions/')) {
       await route.continue();
@@ -32,7 +32,8 @@ test('paired phone scanner sends keyboard-wedge ISBN input to its one-time sessi
   await scanner.fill('978-0-306-40615-7');
   await scanner.press('Enter');
 
-  await expect.poll(() => requestBody, { timeout: 5_000 }).toEqual({ pairingToken, barcode: '9780306406157' });
+  // scannerIdempotency is on (row 6): the relay body carries a per-scan submissionId.
+  await expect.poll(() => Boolean(requestBody && requestBody.pairingToken === pairingToken && requestBody.barcode === '9780306406157' && typeof requestBody.submissionId === 'string' && requestBody.submissionId.length > 0), { timeout: 5_000 }).toBe(true);
   await expect(page.getByRole('status').last()).toContainText('به رایانه ارسال شد');
 });
 
@@ -99,16 +100,26 @@ test('registered phone restores an unsent scan after reload and reconnects to a 
   await page.locator('#phoneBarcode').fill('9780306406157');
   await page.locator('#phoneBarcode').press('Enter');
   await expect(page.getByRole('status').last()).toContainText('بارکد در صف حفظ شد');
-  await expect.poll(() => page.evaluate(id => localStorage.getItem(`library.phone-scanner.queue.${id}`), deviceId))
-    .toBe('["9780306406157"]');
+  await expect.poll(() => page.evaluate(id => {
+      const raw = localStorage.getItem(`library.phone-scanner.queue.${id}`);
+      if (!raw) return false;
+      const entries = JSON.parse(raw) as { barcode: string; submissionId?: unknown }[];
+      return entries.length === 1 && entries[0].barcode === '9780306406157'
+        && typeof entries[0].submissionId === 'string' && entries[0].submissionId.length > 0;
+    }, deviceId))
+    .toBe(true);
 
   await page.reload();
   await page.goto(`/phone-scan#pair=${secondSession}.${secondPairingToken}`);
   await expect(page.getByRole('status').filter({ hasText: '1 بارکد در صف ارسال است' })).toBeVisible();
   await page.getByRole('button', { name: /ارسال دوبارهٔ صف/ }).click();
-  await expect.poll(() => successfulBody).toEqual({
-    pairingToken: secondPairingToken, barcode: '9780306406157', deviceId, deviceToken,
-  });
+  await expect.poll(() => Boolean(successfulBody
+    && successfulBody['pairingToken'] === secondPairingToken
+    && successfulBody['barcode'] === '9780306406157'
+    && successfulBody['deviceId'] === deviceId
+    && successfulBody['deviceToken'] === deviceToken
+    && typeof successfulBody['submissionId'] === 'string'
+    && (successfulBody['submissionId'] as string).length > 0)).toBe(true);
   await expect.poll(() => page.evaluate(id => localStorage.getItem(`library.phone-scanner.queue.${id}`), deviceId)).toBe('[]');
 });
 
@@ -125,7 +136,7 @@ test('registered phone retains its enrollment and authenticates continuous sessi
   await page.goto(`/phone-scan#pair=${sessionId}.${pairingToken}`);
   await page.locator('#phoneBarcode').fill('9780306406157');
   await page.locator('#phoneBarcode').press('Enter');
-  await expect.poll(() => requestBody).toEqual({ pairingToken, barcode: '9780306406157', deviceId: 42, deviceToken });
+  await expect.poll(() => Boolean(requestBody && requestBody['pairingToken'] === pairingToken && requestBody['barcode'] === '9780306406157' && requestBody['deviceId'] === 42 && requestBody['deviceToken'] === deviceToken && typeof requestBody['submissionId'] === 'string' && (requestBody['submissionId'] as string).length > 0)).toBe(true);
   await expect(page.getByRole('status').first()).toContainText('گوشی ثبت‌شده و مجاز');
   await page.goto('/phone-scan');
   await page.getByRole('button', { name: 'فراموش‌کردن ثبت این گوشی' }).click();

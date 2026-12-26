@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, EventEmitter, Input, OnChanges, Output, SimpleChanges, TemplateRef, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, Output, SimpleChanges, TemplateRef, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
@@ -99,6 +99,8 @@ export class ListComponent implements OnChanges {
   @Input() storageKey = '';
   /** Show a selection checkbox column; accumulated selection is emitted as rows (row 31). */
   @Input() selectable = false;
+  /** Row 31: show a per-row «جزئیات» button opening the detail drawer. */
+  @Input() rowDetailEnabled = false;
   /** Show the CSV export button for the current page rows (row 31). */
   @Input() exportable = false;
   @Input() density: 'comfortable' | 'compact' = 'comfortable';
@@ -126,6 +128,9 @@ export class ListComponent implements OnChanges {
   @Output() actionClicked = new EventEmitter<TableActionEvent>();
   dataSource!: MatTableDataSource<TableRow>;
   displayedColumns: string[] = [];
+
+  /** Row 31: row shown in the detail drawer, or null when closed. */
+  detailRow: TableRow | null = null;
 
 
 
@@ -156,7 +161,7 @@ export class ListComponent implements OnChanges {
     if (changes['density']) {
       this.densityState = this.density;
     }
-    if (changes['data'] || changes['columns'] || changes['actionsTemplate'] || changes['selectable'] || changes['storageKey']) {
+    if (changes['data'] || changes['columns'] || changes['actionsTemplate'] || changes['selectable'] || changes['storageKey'] || changes['rowDetailEnabled']) {
       this.setupTable();
     }
   }
@@ -165,6 +170,7 @@ export class ListComponent implements OnChanges {
     this.displayedColumns = [
       ...(this.selectable ? ['select'] : []),
       ...this.visibleColumns.map(c => c.columnDef),
+      ...(this.rowDetailEnabled ? ['__detail'] : []),
       ...(this.actionsTemplate ? ['actions'] : []),
     ];
     this.focusedRowIndex = 0;
@@ -370,6 +376,34 @@ export class ListComponent implements OnChanges {
     anchor.download = `${this.storageKey || 'table'}.csv`;
     anchor.click();
     setTimeout(() => URL.revokeObjectURL(url), 0);
+  }
+
+  /** Row 31: open the detail drawer for a row. */
+  openRowDetail(row: TableRow): void {
+    this.detailRow = row;
+    setTimeout(() => { const btn = (this.host.nativeElement as HTMLElement).querySelector('.drawer-close'); if (btn instanceof HTMLElement) btn.focus(); }, 0);
+  }
+
+  closeRowDetail(): void {
+    this.detailRow = null;
+  }
+
+  @HostListener('document:keydown.escape')
+  onDrawerEscape(): void {
+    if (this.detailRow) this.closeRowDetail();
+  }
+
+  /** Drawer cell text: column formatter when available, else the raw value. */
+  detailValue(column: TableColumn, row: TableRow): string {
+    if (column.isImageColumn) return 'تصویر';
+    if (column.cell) {
+      const value = column.cell(row);
+      return value == null || value === '' ? '—' : String(value);
+    }
+    const raw = (row as Record<string, unknown>)[column.columnDef];
+    if (raw == null || raw === '') return '—';
+    if (typeof raw === 'object') return JSON.stringify(raw);
+    return String(raw);
   }
 
   onRowKeydown(event: KeyboardEvent, index: number): void {

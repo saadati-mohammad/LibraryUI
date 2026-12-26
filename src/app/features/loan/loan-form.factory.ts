@@ -33,6 +33,9 @@ export class LoanFormFactory {
       personNationalId: [''],
       bookIsbn: [''],
       status: [null as LoanStatus | null],
+      // Row 69: due-date range bounds forwarded to BookLoanFilterDto.
+      dueDateFrom: [''],
+      dueDateTo: [''],
     });
   }
 }

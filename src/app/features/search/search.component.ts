@@ -5,15 +5,17 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { normalizePersianSearch } from '../../core/util/persian-text.util';
+import { isValidIsbn, normalizeIsbn } from '../../core/util/isbn.util';
 import { apiErrorMessage } from '../../core/util/api-error.util';
 import { KeyboardWedgeScannerDirective } from '../../shared/directive/keyboard-wedge-scanner.directive';
 interface SearchResult { books: { id:number; title:string|null; author:string|null }[]; people: { id:number; firstName:string|null; lastName:string|null }[]; }
+interface LoanHit { id:number; bookTitle:string; personFirstName:string; personLastName:string; status:string; dueDate:string; }
 @Component({selector:'app-staff-search',imports:[FormsModule,RouterLink,KeyboardWedgeScannerDirective],changeDetection:ChangeDetectionStrategy.Eager,template:`
 <main class="page" dir="rtl"><h1>جست‌وجوی کارکنان</h1><form (ngSubmit)="search()"><label for="staff-query">عنوان، نویسنده، شابک، نام یا کد ملی</label><div class="row"><input id="staff-query" name="q" [(ngModel)]="query" autocomplete="off" [appKeyboardWedgeScanner]="null" (scanDetected)="onScan($event)" (scanRejected)="scanMessage=$event"><button [disabled]="loading">جست‌وجو</button></div></form>
-@if(loading){<p role="status">در حال جست‌وجو…</p>}@else if(error){<p role="alert">{{error}}</p><button type="button" (click)="search()">تلاش دوباره</button>}@else if(result){<section><h2>کتاب‌ها</h2>@if(!result.books.length){<p>کتابی یافت نشد.</p>}@for(book of result.books;track book.id){<p>{{book.title}} · {{book.author}} · {{book.id}} <a [routerLink]="['/book',book.id,'items']">نسخه‌ها</a></p>}</section><section><h2>اعضا</h2>@if(!result.people.length){<p>عضوی یافت نشد.</p>}@for(person of result.people;track person.id){<p>{{person.firstName}} {{person.lastName}} · شناسه {{person.id}}</p>}</section>}</main>`,styles:[`.page{max-width:960px;margin:auto;padding:1.5rem 1rem}.row{display:flex;gap:.5rem;flex-wrap:wrap}label{display:block}input{padding:.6rem;min-height:44px;border:1px solid var(--app-light-border-color-stronger);border-radius:6px}button{min-height:44px;padding:.5rem 1rem;background:var(--app-brand-primary);color:var(--app-on-brand);border:0;border-radius:6px}section{padding:1rem;margin-block:1rem;border:1px solid var(--app-light-border-color);border-radius:10px}`]})
+@if(loading){<p role="status">در حال جست‌وجو…</p>}@else if(error){<p role="alert">{{error}}</p><button type="button" (click)="search()">تلاش دوباره</button>}@else if(result){<section><h2>کتاب‌ها</h2>@if(!result.books.length){<p>کتابی یافت نشد.</p>}@for(book of result.books;track book.id){<p>{{book.title}} · {{book.author}} · {{book.id}} <a [routerLink]="['/book',book.id,'items']">نسخه‌ها</a></p>}</section><section><h2>اعضا</h2>@if(!result.people.length){<p>عضوی یافت نشد.</p>}@for(person of result.people;track person.id){<p>{{person.firstName}} {{person.lastName}} · شناسه {{person.id}}</p>}</section>@if(loansError){<p role="alert">{{loansError}}</p>}@else if(loans){<section><h2>امانت‌ها</h2>@if(!loans.length){<p>امانت مرتبطی یافت نشد.</p>}@for(loan of loans;track loan.id){<p><bdi>{{loan.bookTitle}}</bdi> · <bdi>{{loan.personFirstName}} {{loan.personLastName}}</bdi> · {{loan.status}} · سررسید {{loan.dueDate}}</p>}</section>}}</main>`,styles:[`.page{max-width:960px;margin:auto;padding:1.5rem 1rem}.row{display:flex;gap:.5rem;flex-wrap:wrap}label{display:block}input{padding:.6rem;min-height:44px;border:1px solid var(--app-light-border-color-stronger);border-radius:6px}button{min-height:44px;padding:.5rem 1rem;background:var(--app-brand-primary);color:var(--app-on-brand);border:0;border-radius:6px}section{padding:1rem;margin-block:1rem;border:1px solid var(--app-light-border-color);border-radius:10px}`]})
 export class SearchComponent implements OnInit {
  private readonly http=inject(HttpClient);private readonly destroy=inject(DestroyRef);private readonly route=inject(ActivatedRoute);private readonly router=inject(Router);
- query='';loading=false;error='';result:SearchResult|null=null;scanMessage='';
+ query='';loading=false;error='';result:SearchResult|null=null;scanMessage='';loans:LoanHit[]|null=null;loansError='';
  /** آخرین عبارتی که واقعاً اجرا یا در URL اعمال شده تا حلقهٔ دوباره‌خوانی `q` بسته بماند. */
  private lastAppliedQ='';
 
@@ -34,6 +36,8 @@ export class SearchComponent implements OnInit {
   const q=normalizePersianSearch(this.query);
   this.query=q;
   this.result=null;
+  this.loans=null;
+  this.loansError='';
   this.error='';
   if(!q){
    this.lastAppliedQ='';
@@ -54,5 +58,18 @@ export class SearchComponent implements OnInit {
   if(this.loading)return;
   this.loading=true;
   this.http.get<SearchResult>(`${environment.apiUrl}/search`,{params:new HttpParams().set('q',q).set('size',10)}).pipe(takeUntilDestroyed(this.destroy)).subscribe({next:value=>{this.result=value;this.loading=false;},error:error=>{this.loading=false;this.error=apiErrorMessage(error,'جست‌وجو انجام نشد.');}});
+  // Row 19: loans are not part of /api/search; look them up directly by
+  // national id (10 digits) or by a valid ISBN, without failing the main search.
+  const loanParams = /^\d{10}$/.test(q)
+    ? new HttpParams().set('personNationalId', q).set('page', 0).set('size', 10).set('sort', 'id,desc')
+    : isValidIsbn(normalizeIsbn(q))
+      ? new HttpParams().set('bookIsbn', normalizeIsbn(q)).set('page', 0).set('size', 10).set('sort', 'id,desc')
+      : null;
+  if (loanParams) {
+    this.http.get<{content:LoanHit[]}>(`${environment.apiUrl}/loan`, { params: loanParams }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: value => { this.loans = value.content ?? []; },
+      error: () => { this.loansError = 'جست‌وجوی امانت انجام نشد.'; },
+    });
+  }
  }
 }

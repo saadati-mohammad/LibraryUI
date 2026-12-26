@@ -58,6 +58,8 @@ describe('MemberSummaryComponent (row 185)', () => {
 
     expect(host.textContent).toContain('زهرا');
     expect(host.textContent).toContain('کیمیاگر');
+    // Row 180: the 50-recent-reservations limit must be visible in the UI.
+    expect(host.textContent).toContain('۵۰ رزرو اخیر');
     expect(component.error).toBe('');
   });
 
