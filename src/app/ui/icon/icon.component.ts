@@ -6,7 +6,7 @@ import {
   faCropSimple, faEnvelope, faEye, faEyeSlash, faFileImport, faFileLines, faFloppyDisk, faFolderOpen,
   faGauge, faGear, faIdBadge, faImage, faInbox, faInfo, faKeyboard, faList, faLock, faMagnifyingGlass,
   faMoneyBillWave, faMoon, faPlus, faPrint, faReply, faRightFromBracket, faRightToBracket, faRotateRight,
-  faShapes, faShieldHalved, faSun, faTrashCan, faTriangleExclamation, faUser, faUserCheck, faUserGear,
+  faFilter, faPenToSquare, faShapes, faShieldHalved, faSun, faTrashCan, faTriangleExclamation, faUser, faUserCheck, faUserGear,
   faUsers, faXmark, faBuilding, faBoxesStacked, faCamera,
   type IconDefinition,
 } from '@fortawesome/free-solid-svg-icons';
@@ -43,6 +43,8 @@ const ICONS: Record<string, IconDefinition> = {
   dashboard: faGauge,
   dark_mode: faMoon,
   delete_outline: faTrashCan,
+  edit: faPenToSquare,
+  filter: faFilter,
   devices: faKeyboard,
   error_outline: faCircleExclamation,
   event_available: faCalendarCheck,
@@ -85,6 +87,9 @@ const ICONS: Record<string, IconDefinition> = {
   warning_amber: faTriangleExclamation,
 };
 
+/** Names whose glyph carries reading direction and must mirror under dir=rtl. */
+const DIRECTIONAL_NAMES = new Set(['assignment_return', 'login', 'logout']);
+
 export function resolveFaIcon(name: string): IconDefinition {
   return ICONS[name] ?? faInfo;
 }
@@ -95,6 +100,7 @@ export function resolveFaIcon(name: string): IconDefinition {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <svg
+      [class.directional]="directional()"
       [attr.viewBox]="'0 0 ' + icon().icon[0] + ' ' + icon().icon[1]"
       aria-hidden="true"
       focusable="false"
@@ -108,6 +114,10 @@ export function resolveFaIcon(name: string): IconDefinition {
   styles: [`
     :host { display: inline-flex; align-items: center; justify-content: center; line-height: 0; vertical-align: middle; }
     svg { width: 1em; height: 1em; fill: currentColor; flex: none; }
+    /* Row 102: semantic direction arrows mirror in RTL. Chevron names are
+       excluded on purpose — templates already pick left/right for the RTL
+       reading flow (e.g. carousel paging), so flipping would invert them. */
+    :host-context([dir='rtl']) svg.directional { transform: scaleX(-1); }
   `],
 })
 export class FaIconComponent {
@@ -115,6 +125,8 @@ export class FaIconComponent {
   readonly name = input('');
 
   protected readonly icon = computed(() => resolveFaIcon(this.name()));
+
+  protected readonly directional = computed(() => DIRECTIONAL_NAMES.has(this.name()));
 
   protected readonly paths = computed<string[]>(() => {
     const path = this.icon().icon[4];

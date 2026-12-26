@@ -79,7 +79,7 @@
   font-size: 0.875rem;
 }
 
-.login-notice mat-icon {
+.login-notice app-fa-icon {
   flex: 0 0 auto;
   font-size: 1.25rem;
   width: 1.25rem;
