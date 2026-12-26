@@ -13,6 +13,9 @@ export interface CameraScanSession {
 export class CameraBarcodeScannerService {
   private controls: IScannerControls | null = null;
   private generation = 0;
+  private frameRequest = 0;
+  private decodeLoop: ((now: number) => void) | null = null;
+  private paused = false;
 
   async start(
     video: HTMLVideoElement,
@@ -50,11 +53,11 @@ export class CameraBarcodeScannerService {
 
     const canvas = document.createElement('canvas');
     const context = canvas.getContext('2d', { willReadFrequently: true });
-    let frameRequest = 0;
     let lastDecodeAt = 0;
+    this.paused = false;
     const decodeLoop = (now: number): void => {
-      if (generation !== this.generation) return;
-      frameRequest = requestAnimationFrame(decodeLoop);
+      if (generation !== this.generation || this.paused) return;
+      this.frameRequest = requestAnimationFrame(decodeLoop);
       if (now - lastDecodeAt < DECODE_INTERVAL_MS) return;
       lastDecodeAt = now;
       if (!context || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !video.videoWidth) return;
@@ -68,14 +71,16 @@ export class CameraBarcodeScannerService {
         if (generation === this.generation) onFrame(null);
       }
     };
-    frameRequest = requestAnimationFrame(decodeLoop);
+    this.decodeLoop = decodeLoop;
+    this.frameRequest = requestAnimationFrame(decodeLoop);
 
     const track = stream.getVideoTracks()[0];
     const capabilities = (track?.getCapabilities?.() ?? {}) as MediaTrackCapabilities & { torch?: boolean };
     const torchSupported = 'torch' in capabilities;
     const controls: IScannerControls = {
       stop: () => {
-        cancelAnimationFrame(frameRequest);
+        cancelAnimationFrame(this.frameRequest);
+        this.decodeLoop = null;
         stream.getTracks().forEach(mediaTrack => mediaTrack.stop());
         if (video.srcObject === stream) video.srcObject = null;
       },
@@ -111,6 +116,24 @@ export class CameraBarcodeScannerService {
     this.generation++;
     this.controls?.stop();
     this.controls = null;
+    this.decodeLoop = null;
+    this.paused = false;
+  }
+
+  /** ردیف ۵۴ — توقف موقت decode بدون قطع پیش‌نمایش دوربین. */
+  pause(): boolean {
+    if (!this.decodeLoop || this.paused) return false;
+    this.paused = true;
+    cancelAnimationFrame(this.frameRequest);
+    return true;
+  }
+
+  /** ردیف ۵۴ — ادامهٔ اسکن پس از توقف موقت. */
+  resume(): boolean {
+    if (!this.decodeLoop || !this.paused) return false;
+    this.paused = false;
+    this.frameRequest = requestAnimationFrame(this.decodeLoop);
+    return true;
   }
 
   async switchTorch(enabled: boolean): Promise<boolean> {

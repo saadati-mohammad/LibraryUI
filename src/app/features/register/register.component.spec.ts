@@ -20,7 +20,9 @@ describe('RegisterComponent', () => {
     auth = {
       register: vi.fn().mockName('AuthService.register'),
       login: vi.fn().mockName('AuthService.login'),
-    } as MockedObject<AuthService>;
+      isAuthenticated: vi.fn(() => false).mockName('AuthService.isAuthenticated'),
+      username: vi.fn(() => '').mockName('AuthService.username'),
+    } as unknown as MockedObject<AuthService>;
     auth.register.mockReturnValue(of({ id: 1, firstName: 'سارا', lastName: 'احمدی', email: 'member@example.test', phone: null, membershipDate: null, membershipType: null, active: true } satisfies MemberProfile));
     auth.login.mockReturnValue(of(SESSION));
     await TestBed.configureTestingModule({
@@ -36,7 +38,9 @@ describe('RegisterComponent', () => {
 
   it('keeps submit available and reports field errors after an invalid submission', () => {
     const host = fixture.nativeElement as HTMLElement;
-    const button = host.querySelector('button[type="submit"]') as HTMLButtonElement;
+    // The shared public header (row 116) has its own search submit button; pick this page's submit.
+    const button = [...host.querySelectorAll('button[type="submit"]')]
+      .find(candidate => !candidate.closest('app-public-nav')) as HTMLButtonElement;
     expect(button.disabled).toBe(false);
     button.click();
     fixture.detectChanges();
@@ -60,7 +64,8 @@ describe('RegisterComponent', () => {
     component.firstName = 'سارا'; component.lastName = 'احمدی'; component.email = 'sara@example.test';
     component.nationalId = '1234567890'; component.password = 'a-long-password'; component.confirmPassword = 'another-password';
     fixture.detectChanges();
-    (fixture.nativeElement as HTMLElement).querySelector('button[type="submit"]')?.dispatchEvent(new Event('click'));
+    [...(fixture.nativeElement as HTMLElement).querySelectorAll('button[type="submit"]')]
+      .find(candidate => !candidate.closest('app-public-nav'))?.dispatchEvent(new Event('click'));
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('تکرار گذرواژه با گذرواژه یکسان نیست');
     expect(auth.register).not.toHaveBeenCalled();

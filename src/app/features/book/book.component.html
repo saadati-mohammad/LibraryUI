@@ -297,7 +297,7 @@
               <span>در حال آماده‌سازی دوربین… تا رسیدن اولین فریم صبر کنید.</span>
             </div>
           }
-          <div class="camera-viewport mt-3" [hidden]="!isCameraScanning && !isStartingCamera">
+          <div class="camera-viewport mt-3" [class.zoomed]="cameraZoomed" [hidden]="!isCameraScanning && !isStartingCamera">
             <video #barcodeVideo class="barcode-camera-preview"
               autoplay muted playsinline aria-label="پیش‌نمایش زنده دوربین برای اسکن بارکد"></video>
             @if (isCameraScanning || isStartingCamera) {
@@ -327,6 +327,19 @@
           @if (isCameraScanning && torchSupported) {
             <button type="button" class="mt-2 rounded-md border border-indigo-700 bg-white px-4 py-2 font-semibold text-indigo-900"
               [attr.aria-pressed]="torchEnabled" (click)="toggleCameraTorch()">{{torchEnabled ? 'خاموش‌کردن چراغ‌قوه' : 'روشن‌کردن چراغ‌قوه'}}</button>
+          }
+          @if (isCameraScanning) {
+            <!-- ردیف ۵۴ — توقف/ادامه و بزرگ‌نمایی کادر -->
+            <div class="mt-2 flex flex-wrap gap-2">
+              <button type="button" class="rounded-md border border-indigo-700 bg-white px-4 py-2 font-semibold text-indigo-900"
+                [attr.aria-pressed]="cameraPaused" (click)="toggleCameraPause()">
+                {{cameraPaused ? 'ادامه اسکن' : 'توقف موقت'}}
+              </button>
+              <button type="button" class="rounded-md border border-indigo-700 bg-white px-4 py-2 font-semibold text-indigo-900"
+                [attr.aria-pressed]="cameraZoomed" (click)="toggleCameraZoom()">
+                {{cameraZoomed ? 'برگردان اندازه' : 'بزرگ‌نمایی ۲×'}}
+              </button>
+            </div>
           }
           @if (phoneScannerSession) {
             <section class="phone-pairing mt-3 rounded-xl border border-emerald-300 bg-emerald-50 p-3" aria-label="اتصال امن اسکنر گوشی">

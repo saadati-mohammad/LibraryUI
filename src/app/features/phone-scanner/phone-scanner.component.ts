@@ -24,7 +24,7 @@ import { CameraBarcodeScannerService } from '../../core/service/camera-barcode-s
           <p class="muted">این صفحه را می‌توانید به صفحهٔ اصلی گوشی اضافه کنید؛ برای هر نوبت اسکن، اتصال تازه‌ای از رایانه بسازید.</p>
         } @else {
           <p class="connected" role="status">{{registeredDeviceId !== null ? 'گوشی ثبت‌شده و مجاز' : 'گوشی موقت'}} به فرم کتاب در رایانه وصل است. بارکد ISBN را اسکن کنید.</p>
-          <div class="camera-frame" [hidden]="!cameraActive && !cameraStarting">
+          <div class="camera-frame" [class.zoomed]="cameraZoomed" [hidden]="!cameraActive && !cameraStarting">
             <video #video autoplay muted playsinline aria-label="نمای زندهٔ دوربین گوشی"></video>
             <div class="viewfinder" aria-hidden="true">
               <span class="vf-mask"></span>
@@ -48,6 +48,15 @@ import { CameraBarcodeScannerService } from '../../core/service/camera-barcode-s
           @if (cameraActive && torchSupported) {
             <button type="button" class="secondary" [attr.aria-pressed]="torchEnabled" (click)="toggleTorch()">
               {{torchEnabled ? 'خاموش‌کردن چراغ‌قوه' : 'روشن‌کردن چراغ‌قوه'}}
+            </button>
+          }
+          @if (cameraActive) {
+            <!-- ردیف ۵۴ — توقف/ادامه و بزرگ‌نمایی کادر -->
+            <button type="button" class="secondary" [attr.aria-pressed]="cameraPaused" (click)="toggleCameraPause()">
+              {{cameraPaused ? 'ادامه اسکن' : 'توقف موقت'}}
+            </button>
+            <button type="button" class="secondary" [attr.aria-pressed]="cameraZoomed" (click)="toggleCameraZoom()">
+              {{cameraZoomed ? 'برگردان اندازه' : 'بزرگ‌نمایی ۲×'}}
             </button>
           }
           <div class="actions">
@@ -150,6 +159,7 @@ export class PhoneScannerComponent implements OnInit, OnDestroy {
 
   async startCamera(): Promise<void> {
     if (!isPlatformBrowser(this.platformId) || this.cameraStarting || this.cameraActive) return;
+    if (!this.selectedCameraId) this.selectedCameraId = this.rememberedCamera() ?? '';
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
       this.statusMessage = 'برای دوربین گوشی، برنامه باید از طریق HTTPS باز شود. اسکنر متصل و ورود دستی همچنان کار می‌کنند.';
       return;
@@ -169,6 +179,7 @@ export class PhoneScannerComponent implements OnInit, OnDestroy {
       this.cameraActive = true;
       this.cameraDevices = session.devices;
       this.selectedCameraId = session.selectedDeviceId;
+      this.rememberCamera(session.selectedDeviceId);
       this.torchSupported = session.torchSupported;
       this.torchEnabled = false;
       this.statusMessage = 'دوربین فعال است؛ بارکد را در تصویر نگه دارید.';
@@ -198,6 +209,60 @@ export class PhoneScannerComponent implements OnInit, OnDestroy {
       this.cameraFlash = false;
       this.cameraFlashTimer = null;
     }, 450);
+    this.playScanFeedback();
+  }
+
+  // ===== ردیف ۵۴ — کنترل‌های اسکنر =====
+  cameraPaused = false;
+  cameraZoomed = false;
+  private lastScanFeedbackAt = 0;
+
+  toggleCameraPause(): void {
+    if (this.cameraPaused) {
+      if (this.cameraScanner.resume()) {
+        this.cameraPaused = false;
+        this.statusMessage = 'اسکن ادامه یافت؛ بارکد را در تصویر نگه دارید.';
+      }
+      return;
+    }
+    if (this.cameraScanner.pause()) {
+      this.cameraPaused = true;
+      this.statusMessage = 'اسکن متوقف شد؛ پیش‌نمایش زنده مانده است.';
+    }
+  }
+
+  toggleCameraZoom(): void {
+    this.cameraZoomed = !this.cameraZoomed;
+  }
+
+  rememberCamera(deviceId: string): void {
+    if (!deviceId) return;
+    try { localStorage.setItem('library.phone.camera', deviceId); } catch { /* storage may be blocked */ }
+  }
+
+  rememberedCamera(): string | null {
+    try { return localStorage.getItem('library.phone.camera'); } catch { return null; }
+  }
+
+  private playScanFeedback(): void {
+    const now = Date.now();
+    if (now - this.lastScanFeedbackAt < 1500) return;
+    this.lastScanFeedbackAt = now;
+    try { navigator.vibrate?.(150); } catch { /* unsupported */ }
+    try {
+      const AudioCtor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtor) return;
+      const context = new AudioCtor();
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.frequency.value = 1046;
+      gain.gain.value = 0.06;
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start();
+      oscillator.stop(context.currentTime + 0.1);
+      setTimeout(() => { void context.close(); }, 300);
+    } catch { /* audio unavailable */ }
   }
 
   stopCamera(): void {
@@ -206,6 +271,7 @@ export class PhoneScannerComponent implements OnInit, OnDestroy {
     this.cameraStarting = false;
     this.cameraActive = false;
     this.cameraFlash = false;
+    this.cameraPaused = false;
     this.torchEnabled = false;
   }
 
