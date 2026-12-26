@@ -4,6 +4,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '../../core/service/auth.service';
 import { StaffAccountService } from '../../core/service/staff-account.service';
 import { StaffAccount, StaffRole } from '../../core/model/staff-account.model';
+import { Permission, permissionLabel as labelForPermission, permissionsForRole } from '../../core/security/permissions';
 
 @Component({
   selector: 'app-staff-accounts',
@@ -24,7 +25,7 @@ import { StaffAccount, StaffRole } from '../../core/model/staff-account.model';
           } @else { <p class="username">نام کاربری: <b dir="ltr">{{editing()!.username}}</b></p> }
           <label>نام نمایشی<input name="displayName" [(ngModel)]="draft.displayName" required maxlength="160" autocomplete="name"></label>
           <label>ایمیل بازیابی<input name="email" [(ngModel)]="draft.email" type="email" required email maxlength="254" autocomplete="email" dir="ltr"></label>
-          <label>نقش دسترسی<select name="role" [(ngModel)]="draft.role" required>
+          <label>نقش دسترسی<select name="role" [(ngModel)]="draft.role" (ngModelChange)="draftRole.set($event)" required>
             <option value="LIBRARIAN">کتابدار</option><option value="ADMIN">مدیر سیستم</option>
           </select></label>
           <label>رمز عبور<input name="password" [(ngModel)]="draft.password" type="password"
@@ -34,6 +35,15 @@ import { StaffAccount, StaffRole } from '../../core/model/staff-account.model';
             @if (editing()) { <button type="button" class="secondary" (click)="cancelEdit()">انصراف</button> }</div>
         </form>
         <p class="help">رمز عبور حداقل ۱۲ نویسه است و به‌صورت هش‌شده ذخیره می‌شود. حساب غیرفعال حذف نمی‌شود و سوابقش باقی می‌ماند.</p>
+        <div class="effective-permissions">
+          <h3>مجوزهای مؤثر نقش انتخاب‌شده</h3>
+          <ul>
+            @for (permission of effectivePermissions(draftRole()); track permission) {
+              <li>{{ permissionLabel(permission) }} <code dir="ltr">{{ permission }}</code></li>
+            }
+          </ul>
+          <p class="help">این فهرست کاری است که همین رابط کاربری با این نقش اجازه می‌دهد؛ اعمال نهایی مجوزها همیشه سمت سرور انجام می‌شود.</p>
+        </div>
       </section>
       <section class="panel" aria-labelledby="listTitle"><div class="section-heading"><h2 id="listTitle">فهرست حساب‌ها</h2>
         <button type="button" class="secondary" (click)="load()" [disabled]="loading()">به‌روزرسانی</button></div>
@@ -51,7 +61,7 @@ import { StaffAccount, StaffRole } from '../../core/model/staff-account.model';
         <div class="account-list">
           @for (account of filteredAccounts(); track account.id) {
             <article class="account-row" [class.inactive]="!account.active">
-              <div class="identity"><h3>{{account.displayName}}</h3><p dir="ltr">{{account.username}}</p><p dir="ltr">{{account.email || 'ایمیل بازیابی ثبت نشده'}}</p></div>
+              <div class="identity"><h3>{{account.displayName}}</h3><p dir="ltr">{{account.username}}</p>@if (account.email) { <p dir="ltr">{{account.email}}</p> }</div>
               <span class="role">{{account.role === 'ADMIN' ? 'مدیر سیستم' : 'کتابدار'}}</span>
               <span class="state" [class.off]="!account.active">{{account.active ? 'فعال' : 'غیرفعال'}}</span>
               <div class="row-actions"><button type="button" class="secondary" (click)="edit(account)">ویرایش</button>
@@ -67,6 +77,10 @@ import { StaffAccount, StaffRole } from '../../core/model/staff-account.model';
     </main>
   `,
   styles: [`
+    .effective-permissions{margin-top:1rem;padding:1rem;border:1px solid var(--app-light-border-color);border-radius:.75rem;background:var(--app-light-bg-secondary)}
+    .effective-permissions h3{margin:0 0 .5rem;font-size:1rem}
+    .effective-permissions ul{margin:0;padding-inline-start:1.25rem;line-height:1.9}
+    .effective-permissions code{font-size:.85em;color:var(--app-light-text-secondary)}
     :host{display:block}.staff-page{max-width:1120px;margin:0 auto;padding:clamp(18px,3vw,40px);color:var(--app-brand-text)}
     .page-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}.page-heading h1{margin:0;font-size:clamp(1.45rem,2.2vw,2rem)}
     .page-heading p{margin:8px 0 0;color:var(--app-text-muted)}.eyebrow{color:var(--app-brand-text)!important;font-weight:700;font-size:.85rem}
@@ -106,8 +120,18 @@ export class StaffAccountsComponent implements OnInit {
   readonly notice = signal<string | null>(null);
   readonly currentUsername = this.auth.username;
   draft = this.emptyDraft();
+  /** Signal mirror of draft.role so the permissions preview re-renders under OnPush (row 163). */
+  readonly draftRole = signal<StaffRole>(this.draft.role);
 
   ngOnInit(): void { this.load(); }
+
+  effectivePermissions(role: StaffRole): readonly Permission[] {
+    return permissionsForRole(role);
+  }
+
+  permissionLabel(permission: Permission): string {
+    return labelForPermission(permission);
+  }
 
   load(): void {
     this.loading.set(true); this.error.set(null);
@@ -133,10 +157,11 @@ export class StaffAccountsComponent implements OnInit {
   edit(account: StaffAccount): void {
     this.editing.set(account);
     this.draft = { username: account.username, displayName: account.displayName, email: account.email ?? '', password: '', role: account.role };
+    this.draftRole.set(account.role);
     this.notice.set(null); this.error.set(null);
   }
 
-  cancelEdit(): void { this.editing.set(null); this.draft = this.emptyDraft(); }
+  cancelEdit(): void { this.editing.set(null); this.draft = this.emptyDraft(); this.draftRole.set(this.draft.role); }
 
   deactivate(account: StaffAccount): void {
     if (!window.confirm(`دسترسی «${account.displayName}» غیرفعال شود؟`)) return;

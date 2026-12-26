@@ -1,0 +1,55 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
+import { AuthService } from '../../core/service/auth.service';
+import { StaffAccountService } from '../../core/service/staff-account.service';
+import { StaffAccountsComponent } from './staff-accounts.component';
+
+describe('StaffAccountsComponent effective permissions (row 163)', () => {
+  const librarian = {
+    id: 2, username: 'ketabdar', displayName: 'کتابدار نمونه', email: null,
+    role: 'LIBRARIAN' as const, active: true, createdAt: '2026-01-01', updatedAt: '2026-01-01',
+  };
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [StaffAccountsComponent],
+      providers: [
+        {
+          provide: StaffAccountService,
+          useValue: {
+            list: () => of([librarian]),
+            create: () => of(librarian),
+            update: () => of(librarian),
+            deactivate: () => of(librarian),
+            reactivate: () => of(librarian),
+          },
+        },
+        { provide: AuthService, useValue: { username: signal('root') } },
+      ],
+    });
+  });
+
+  function render(): { fixture: ReturnType<typeof TestBed.createComponent<StaffAccountsComponent>>; host: HTMLElement } {
+    const fixture = TestBed.createComponent(StaffAccountsComponent);
+    fixture.detectChanges();
+    return { fixture, host: fixture.nativeElement as HTMLElement };
+  }
+
+  it('previews the librarian permissions for the selected role and drops the noisy missing-email line', () => {
+    const { host } = render();
+    const preview = host.querySelector('.effective-permissions');
+    expect(preview?.textContent).toContain('catalog.view');
+    expect(preview?.textContent).not.toContain('settings.manage');
+    expect(host.textContent).not.toContain('ایمیل بازیابی ثبت نشده');
+  });
+
+  it('updates the preview live when the role changes to ADMIN', () => {
+    const { fixture, host } = render();
+    fixture.componentInstance.draftRole.set('ADMIN');
+    fixture.detectChanges();
+    const preview = host.querySelector('.effective-permissions');
+    expect(preview?.textContent).toContain('settings.manage');
+    expect(preview?.textContent).toContain('staff.manage');
+  });
+});
