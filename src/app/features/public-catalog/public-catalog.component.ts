@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal, DestroyRef } from '@angular/core';
-import { Subscription } from 'rxjs';
+import { Subject, Subscription, catchError, of } from 'rxjs';
+import { debounceTime, distinctUntilChanged, map, switchMap } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
@@ -34,9 +35,28 @@ export class PublicCatalogComponent implements OnInit {
   readonly totalElements = signal(0);
   readonly loading = signal(true);
   readonly error = signal(false);
+  /** ردیف ۷۷ — پیشنهاد فوری هنگام تایپ و جست‌جوهای اخیر. */
+  readonly suggestions = signal<PublicBook[]>([]);
+  readonly recentSearches = signal<string[]>([]);
+  readonly showSuggestions = signal(false);
+  readonly suggestTerm = signal('');
+  private readonly suggestTerms = new Subject<string>();
+  private static readonly RECENT_KEY = 'library.catalog.recent';
 
   ngOnInit(): void {
     this.title.setTitle('فهرست کتاب‌ها | کتابخانه');
+    this.recentSearches.set(this.readRecentSearches());
+    this.suggestTerms.pipe(
+      debounceTime(250),
+      distinctUntilChanged(),
+      switchMap(term => term.trim().length < 2
+        ? of(null)
+        : this.service.list({ q: term, page: 0 }).pipe(
+            map(page => page.content),
+            catchError(() => of(null)),
+          )),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(content => this.suggestions.set((content ?? []).slice(0, 5)));
     this.meta.updateTag({ name: 'description', content: 'جست‌وجو و مرور کتاب‌های ثبت‌شده در فهرست کتابخانه.' });
     this.service.categories().subscribe({ next: items => this.categories.set(items), error: () => undefined });
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
@@ -50,7 +70,36 @@ export class PublicCatalogComponent implements OnInit {
     });
   }
 
-  submitSearch(query: string): void { this.navigate({ q: normalizePersianSearch(query) || null, page: null }); }
+  submitSearch(query: string): void {
+    this.rememberSearch(query);
+    this.showSuggestions.set(false);
+    this.navigate({ q: normalizePersianSearch(query) || null, page: null });
+  }
+  onSearchInput(value: string): void {
+    this.suggestTerm.set(value);
+    this.showSuggestions.set(true);
+    this.suggestTerms.next(value);
+  }
+  chooseSuggestion(term: string): void {
+    this.submitSearch(term);
+  }
+  hideSuggestions(): void {
+    // a short window lets a click on an option land before the panel closes
+    setTimeout(() => this.showSuggestions.set(false), 150);
+  }
+  private rememberSearch(term: string): void {
+    const value = term.trim();
+    if (!value) return;
+    const next = [value, ...this.recentSearches().filter(item => item !== value)].slice(0, 5);
+    this.recentSearches.set(next);
+    try { localStorage.setItem(PublicCatalogComponent.RECENT_KEY, JSON.stringify(next)); } catch { /* storage may be blocked */ }
+  }
+  private readRecentSearches(): string[] {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(PublicCatalogComponent.RECENT_KEY) ?? '[]') as unknown;
+      return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string').slice(0, 5) : [];
+    } catch { return []; }
+  }
   chooseSubject(subject: string): void { this.navigate({ subject: subject || null, page: null }); }
   changeSort(sort: string): void { this.navigate({ sort, page: null }); }
   go(delta: number): void { this.navigate({ page: Math.max(0, this.page() + delta) }); }

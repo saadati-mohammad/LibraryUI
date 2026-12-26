@@ -625,6 +625,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
   /** Starts an in-browser rear-camera scan; keyboard-wedge and manual entry stay available. */
   async startCameraScan(video: HTMLVideoElement): Promise<void> {
     if (!isPlatformBrowser(this.platformId) || this.isStartingCamera || this.isCameraScanning) return;
+    if (!this.selectedCameraId) this.selectedCameraId = this.rememberedCamera() ?? '';
     if (!window.isSecureContext) {
       this.scanStatus = 'دسترسی دوربین فقط در اتصال امن HTTPS یا روی localhost امکان‌پذیر است.';
       return;
@@ -656,6 +657,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
       this.isCameraScanning = true;
       this.cameraDevices = session.devices;
       this.selectedCameraId = session.selectedDeviceId;
+      this.rememberCamera(session.selectedDeviceId);
       this.torchSupported = session.torchSupported;
       this.torchEnabled = false;
       this.scanStatus = this.torchSupported
@@ -675,6 +677,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     this.cameraScanner.stop();
     this.isCameraScanning = false;
     this.torchEnabled = false;
+    this.cameraPaused = false;
   }
 
   /** ردیف ۵۱ — فلش سبز کوتاه روی کادر پس از خواندن موفق بارکد. */
@@ -685,6 +688,63 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
       this.cameraFlashSuccess = false;
       this.cameraFlashTimer = null;
     }, 450);
+    this.playScanFeedback();
+  }
+
+  // ===== ردیف ۵۴ — کنترل‌های اسکنر =====
+  cameraPaused = false;
+  cameraZoomed = false;
+  private lastScanFeedbackAt = 0;
+
+  /** توقف/ادامهٔ decode؛ پیش‌نمایش زنده قطع نمی‌شود. */
+  toggleCameraPause(): void {
+    if (this.cameraPaused) {
+      if (this.cameraScanner.resume()) {
+        this.cameraPaused = false;
+        this.scanStatus = 'اسکن ادامه یافت؛ بارکد را در قاب نگه دارید.';
+      }
+      return;
+    }
+    if (this.cameraScanner.pause()) {
+      this.cameraPaused = true;
+      this.scanStatus = 'اسکن متوقف شد؛ پیش‌نمایش زنده مانده است.';
+    }
+  }
+
+  toggleCameraZoom(): void {
+    this.cameraZoomed = !this.cameraZoomed;
+  }
+
+  /** به‌خاطر سپردن آخرین دوربین انتخابی برای دفعات بعد. */
+  rememberCamera(deviceId: string): void {
+    if (!deviceId) return;
+    try { localStorage.setItem('library.camera.device', deviceId); } catch { /* storage may be blocked */ }
+  }
+
+  rememberedCamera(): string | null {
+    try { return localStorage.getItem('library.camera.device'); } catch { return null; }
+  }
+
+  /** بوق و لرزش موفقیت با debounce تا بازخورد پشت سر هم تکرار نشود. */
+  private playScanFeedback(): void {
+    const now = Date.now();
+    if (now - this.lastScanFeedbackAt < 1500) return;
+    this.lastScanFeedbackAt = now;
+    try { navigator.vibrate?.(120); } catch { /* unsupported */ }
+    try {
+      const AudioCtor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtor) return;
+      const context = new AudioCtor();
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.frequency.value = 880;
+      gain.gain.value = 0.06;
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start();
+      oscillator.stop(context.currentTime + 0.12);
+      setTimeout(() => { void context.close(); }, 300);
+    } catch { /* audio unavailable */ }
   }
 
   async selectCamera(deviceId: string, video: HTMLVideoElement): Promise<void> {

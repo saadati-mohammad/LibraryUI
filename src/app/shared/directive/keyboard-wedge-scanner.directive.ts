@@ -4,6 +4,18 @@ import type { InputDeviceRuntimeProfile } from '../../core/model/input-device.mo
 const MAX_SCANNER_KEY_GAP_MS = 45;
 const NO_TERMINATOR_IDLE_MS = 120;
 
+/**
+ * Fallback profile (row 57): a generic HID wedge sends a fast burst of digits
+ * terminated by Enter. Manual typing is far slower than 45ms/key, so ordinary
+ * Enter presses still fall through to `enterPressed`.
+ */
+const DEFAULT_WEDGE_PROFILE: InputDeviceRuntimeProfile = {
+  deviceId: 0,
+  name: 'generic-hid',
+  typeKey: 'KEYBOARD_WEDGE',
+  config: { terminator: 'ENTER', minimumLength: 6, prefix: '' },
+};
+
 /** Decodes a configured HID keyboard-wedge stream while preserving ordinary manual Enter behavior. */
 @Directive({
   selector: 'input[appKeyboardWedgeScanner]',
@@ -22,8 +34,9 @@ export class KeyboardWedgeScannerDirective implements OnDestroy {
 
   @HostListener('keydown', ['$event'])
   onKeydown(event: KeyboardEvent): void {
-    const profile = this.appKeyboardWedgeScanner;
-    if (!profile || event.ctrlKey || event.altKey || event.metaKey) {
+    // ردیف ۵۷ — بدون پیکربندی سرور هم اسکنر استاندارد کار می‌کند (fallback عمومی).
+    const profile = this.appKeyboardWedgeScanner ?? DEFAULT_WEDGE_PROFILE;
+    if (event.ctrlKey || event.altKey || event.metaKey) {
       if (event.key === 'Enter') this.enterPressed.emit();
       return;
     }

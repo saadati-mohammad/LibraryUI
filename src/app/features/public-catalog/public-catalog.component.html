@@ -2,7 +2,36 @@
 <main class="catalog-page">
   <header class="page-intro"><p class="eyebrow">قفسه‌های کتابخانه</p><h1>فهرست کتاب‌ها</h1><p>عنوان، نویسنده یا موضوعی را جست‌وجو کنید.</p></header>
   <form class="filters" (submit)="$event.preventDefault(); submitSearch(search.value)">
-    <label class="search-field"><span class="visually-hidden">جست‌وجوی کتاب</span><input #search type="search" [value]="query()" placeholder="مثلاً: ادبیات، نویسنده یا عنوان"></label>
+    <div class="search-field">
+            <label class="visually-hidden" for="catalogSearch">جست‌وجوی کتاب</label>
+            <input #search id="catalogSearch" type="search" [value]="query()" placeholder="مثلاً: ادبیات، نویسنده یا عنوان" autocomplete="off"
+              (input)="onSearchInput($any($event.target).value)" (focus)="showSuggestions.set(true)" (focusout)="hideSuggestions()">
+            @if (showSuggestions()) {
+              <div class="suggest-panel" aria-label="پیشنهادهای جست‌وجو">
+                @if (suggestTerm().trim().length < 2) {
+                  @if (recentSearches().length) {
+                    <p class="suggest-caption">جست‌جوهای اخیر</p>
+                    @for (term of recentSearches(); track term) {
+                      <button type="button" class="suggest-item" (mousedown)="$event.preventDefault()" (click)="chooseSuggestion(term)">
+                        <span>{{term}}</span>
+                      </button>
+                    }
+                  }
+                } @else {
+                  @if (suggestions().length) {
+                    @for (book of suggestions(); track book.id) {
+                      <button type="button" class="suggest-item" (mousedown)="$event.preventDefault()" (click)="chooseSuggestion(book.title)">
+                        <span class="suggest-book">{{book.title}}</span>
+                        <span class="suggest-author">{{book.author}}</span>
+                      </button>
+                    }
+                  } @else {
+                    <p class="suggest-empty">پیشنهادی نیست؛ Enter برای جست‌وجوی کامل.</p>
+                  }
+                }
+              </div>
+            }
+          </div>
     <label class="select-field"><span>موضوع</span><select [value]="subject()" (change)="chooseSubject($any($event.target).value)"><option value="">همهٔ موضوع‌ها</option>@for (category of categories(); track category.name) { <option [value]="category.name">{{ category.name }}</option> }</select></label>
     <label class="select-field"><span>مرتب‌سازی</span><select [value]="sort()" (change)="changeSort($any($event.target).value)"><option value="relevance">مرتبط‌ترین</option><option value="id,desc">تازه‌ثبت‌شده</option><option value="title,asc">عنوان: الف تا ی</option><option value="author,asc">نویسنده: الف تا ی</option><option value="publicationDate,desc">سال انتشار: جدیدتر</option></select></label>
     <button type="submit">جست‌وجو</button>

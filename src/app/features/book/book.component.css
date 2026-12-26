@@ -25,6 +25,12 @@
   aspect-ratio: 4 / 3;
   object-fit: cover;
   background: #111827;
+  transform-origin: center;
+  transition: transform 0.18s ease;
+}
+.camera-viewport.zoomed .barcode-camera-preview { transform: scale(2); }
+@media (prefers-reduced-motion: reduce) {
+  .barcode-camera-preview { transition: none; }
 }
 
 /* ===== ردیف ۵۱ — ویوفایندر دوربین ===== */

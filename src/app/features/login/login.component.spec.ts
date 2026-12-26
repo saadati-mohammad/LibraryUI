@@ -2,7 +2,7 @@ import type { MockedObject } from "vitest";
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
 import { LoginComponent } from './login.component';
@@ -27,7 +27,7 @@ describe('LoginComponent', () => {
             providers: [
                 provideNoopAnimations(),
                 { provide: AuthService, useValue: auth },
-                { provide: Router, useValue: router },
+                provideRouter([]),
                 {
                     provide: ActivatedRoute,
                     useValue: { snapshot: { queryParamMap: convertToParamMap(query) } },
@@ -37,6 +37,8 @@ describe('LoginComponent', () => {
 
         fixture = TestBed.createComponent(LoginComponent);
         component = fixture.componentInstance;
+        router = vi.mocked(TestBed.inject(Router));
+        vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
         fixture.detectChanges();
     }
 
@@ -44,14 +46,15 @@ describe('LoginComponent', () => {
         auth = {
             login: vi.fn().mockName("AuthService.login"),
             logout: vi.fn().mockName("AuthService.logout"),
-            role: vi.fn(() => 'ADMIN').mockName("AuthService.role")
-        } as MockedObject<AuthService>;
+            role: vi.fn(() => 'ADMIN').mockName("AuthService.role"),
+            isAuthenticated: vi.fn(() => false).mockName("AuthService.isAuthenticated"),
+            username: vi.fn(() => '').mockName("AuthService.username")
+        } as unknown as MockedObject<AuthService>;
         auth.login.mockReturnValue(of(SESSION));
         router = {
             navigate: vi.fn().mockName("Router.navigate"),
             navigateByUrl: vi.fn().mockName("Router.navigateByUrl")
         } as MockedObject<Router>;
-        router.navigateByUrl.mockResolvedValue(true);
     });
 
     it('renders the username and password fields with accessible names', async () => {
@@ -126,6 +129,14 @@ describe('LoginComponent', () => {
         fixture.detectChanges();
         expect(component.error()).toContain('قفل شده');
         expect(router.navigateByUrl).not.toHaveBeenCalled();
+    });
+
+    it('row 116: uses the shared public header instead of a one-off brand bar', async () => {
+        await create();
+        const el = fixture.nativeElement as HTMLElement;
+        expect(el.querySelector('app-public-nav')).toBeTruthy();
+        expect(el.querySelector('#headerSearch')).toBeTruthy();
+        expect(el.querySelector('.login-brand')).toBeNull();
     });
 
     it('row 136: renders the desktop visual panel and the brand submit button', async () => {

@@ -1,4 +1,5 @@
 import { afterNextRender, Component, ElementRef, inject, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
+import { PublicNavComponent } from '../../shared/component/public-nav/public-nav.component';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -28,6 +29,7 @@ import { SESSION_EXPIRED_REASON } from '../../core/service/session-notice.servic
     MatIconModule,
     MatProgressSpinnerModule,
     MatTooltipModule,
+    PublicNavComponent,
   ],
   templateUrl: './login.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,

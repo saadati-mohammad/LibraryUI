@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { CameraBarcodeScannerService } from '../../core/service/camera-barcode-scanner.service';
 import { Subject } from 'rxjs';
 import { PhoneBarcodeRelayService, ScannedBarcode } from '../../core/service/phone-barcode-relay.service';
 import { PhoneScannerComponent } from './phone-scanner.component';
@@ -17,6 +18,22 @@ describe('phone scanner queue', () => {
     component.sessionId = 'session'; component.pairingToken = 'pair';
   });
   afterEach(() => { fixture.destroy(); localStorage.clear(); });
+  it('row 54: pauses and resumes decoding without touching the preview', () => {
+    // CameraBarcodeScannerService is provided by the component itself, so spy on
+    // the instance the component under test actually uses.
+    const scanner = (component as unknown as { cameraScanner: CameraBarcodeScannerService }).cameraScanner;
+    const pause = vi.spyOn(scanner, 'pause').mockReturnValue(true);
+    const resume = vi.spyOn(scanner, 'resume').mockReturnValue(true);
+    component.cameraActive = true;
+    fixture.detectChanges();
+    component.toggleCameraPause();
+    expect(pause).toHaveBeenCalled();
+    expect(component.cameraPaused).toBe(true);
+    component.toggleCameraPause();
+    expect(resume).toHaveBeenCalled();
+    expect(component.cameraPaused).toBe(false);
+  });
+
   it('persists the in-flight scan and prevents concurrent retries', () => {
     component.submitBarcode('9780306406157', false);
     expect(JSON.parse(localStorage.getItem('library.phone-scanner.queue.7')!)).toEqual(['9780306406157']);

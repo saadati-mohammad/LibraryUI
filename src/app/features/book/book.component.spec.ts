@@ -145,6 +145,47 @@ describe('BookComponent', () => {
         );
     });
 
+    it('row 54: pause and zoom controls drive the scanner service and preview', () => {
+        const camera = TestBed.inject(CameraBarcodeScannerService);
+        const pauseSpy = vi.spyOn(camera, 'pause').mockReturnValue(true);
+        const resumeSpy = vi.spyOn(camera, 'resume').mockReturnValue(true);
+        component.openBookModal(component.FormOperationEnum.ADD);
+        fixture.detectChanges();
+        const internal = component as unknown as { isCameraScanning: boolean };
+        internal.isCameraScanning = true;
+        fixture.detectChanges();
+        const el = fixture.nativeElement as HTMLElement;
+        const pauseButton = [...el.querySelectorAll('button')].find(b => b.textContent?.includes('توقف موقت')) as HTMLButtonElement;
+        expect(pauseButton).toBeTruthy();
+        pauseButton.click();
+        fixture.detectChanges();
+        expect(pauseSpy).toHaveBeenCalled();
+        expect(component.cameraPaused).toBe(true);
+        const resumeButton = [...el.querySelectorAll('button')].find(b => b.textContent?.includes('ادامه اسکن')) as HTMLButtonElement;
+        resumeButton.click();
+        fixture.detectChanges();
+        expect(resumeSpy).toHaveBeenCalled();
+        expect(component.cameraPaused).toBe(false);
+        const zoomButton = [...el.querySelectorAll('button')].find(b => b.textContent?.includes('بزرگ‌نمایی')) as HTMLButtonElement;
+        zoomButton.click();
+        fixture.detectChanges();
+        expect(component.cameraZoomed).toBe(true);
+        expect(el.querySelector('.camera-viewport.zoomed')).toBeTruthy();
+        internal.isCameraScanning = false;
+        fixture.detectChanges();
+    });
+
+    it('row 54: remembers the chosen camera and gives feedback without throwing', () => {
+        component.rememberCamera('device-abc');
+        expect(component.rememberedCamera()).toBe('device-abc');
+        const internal = component as unknown as { flashCameraSuccess(): void; cameraFlashSuccess: boolean };
+        internal.flashCameraSuccess();
+        expect(internal.cameraFlashSuccess).toBe(true);
+        // second call inside the debounce window must be a no-op, not an error
+        internal.flashCameraSuccess();
+        expect(internal.cameraFlashSuccess).toBe(true);
+    });
+
     it('row 51: shows the viewfinder with mask, corners and scan line while scanning', () => {
         component.openBookModal(component.FormOperationEnum.ADD);
         fixture.detectChanges();
