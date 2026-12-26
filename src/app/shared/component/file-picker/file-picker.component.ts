@@ -8,6 +8,7 @@ import {
   signal,
   viewChild,
   HostListener,
+  OnDestroy,
   ChangeDetectionStrategy
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
@@ -57,7 +58,7 @@ import {
     },
   ],
 })
-export class FilePickerComponent implements ControlValueAccessor {
+export class FilePickerComponent implements ControlValueAccessor, OnDestroy {
   /** Visible field label. Also used as the accessible name of the drop zone. */
   readonly label = input('انتخاب فایل');
   /** id assigned to the underlying `<input type="file">`. */
@@ -85,6 +86,8 @@ export class FilePickerComponent implements ControlValueAccessor {
   readonly allowedUrlHosts = input<string[]>([]);
   /** Owner-fed upload progress 0–100; rendered as a progress bar when set. */
   readonly progress = input<number | null>(null);
+  /** Row 61: show a «گرفتن عکس با وبکم» capture button (still photo → the normal file flow). */
+  readonly camera = input(false);
 
   /** Emits the accepted `File` (or `null` when cleared) so owners can react. */
   readonly fileChange = output<File | null>();
@@ -101,6 +104,9 @@ export class FilePickerComponent implements ControlValueAccessor {
   protected readonly urlText = signal('');
   protected readonly fetchingUrl = signal(false);
   protected readonly cropOpen = signal(false);
+  protected readonly cameraOpen = signal(false);
+  protected readonly cameraBusy = signal(false);
+  private cameraStream: MediaStream | null = null;
   protected readonly cropSrc = signal<string | null>(null);
   protected readonly cropAspect = signal<'free' | '1:1' | '4:3' | '16:9'>('free');
   protected readonly cropZoom = signal(1);
@@ -114,6 +120,7 @@ export class FilePickerComponent implements ControlValueAccessor {
   private cropDrag: { x: number; y: number; panX: number; panY: number } | null = null;
 
   private readonly inputRef = viewChild<ElementRef<HTMLInputElement>>('fileInput');
+  private readonly cameraVideoRef = viewChild<ElementRef<HTMLVideoElement>>('cameraVideo');
   private readonly frameRef = viewChild<ElementRef<HTMLDivElement>>('cropFrame');
   private readonly host = inject(ElementRef<HTMLElement>);
 
@@ -400,6 +407,85 @@ export class FilePickerComponent implements ControlValueAccessor {
     if (file) {
       this.processFile(file);
     }
+  }
+
+  ngOnDestroy(): void {
+    this.stopCameraStream();
+  }
+
+  /** Row 61: opens the webcam preview; the capture then flows through processFile (crop included). */
+  protected async startCamera(): Promise<void> {
+    if (!this.interactive() || this.cameraBusy()) return;
+    const devices = typeof navigator !== 'undefined' ? navigator.mediaDevices : undefined;
+    if (!devices?.getUserMedia) {
+      this.error.set('مرورگر شما از دوربین پشتیبانی نمی‌کند یا صفحه روی بستر امن (HTTPS) باز نشده است.');
+      this.validationError.emit('مرورگر شما از دوربین پشتیبانی نمی‌کند یا صفحه روی بستر امن (HTTPS) باز نشده است.');
+      return;
+    }
+    this.cameraBusy.set(true);
+    try {
+      this.cameraStream = await devices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+      this.cameraOpen.set(true);
+      this.error.set(null);
+      setTimeout(() => {
+        const video = this.cameraVideoRef()?.nativeElement;
+        if (video && this.cameraStream) {
+          video.srcObject = this.cameraStream;
+          void video.play().catch(() => undefined);
+        }
+      }, 0);
+    } catch (e) {
+      const name = e instanceof DOMException ? e.name : '';
+      const message = name === 'NotAllowedError'
+        ? 'دسترسی به دوربین داده نشد؛ اجازهٔ دوربین را در تنظیمات مرورگر فعال کنید.'
+        : name === 'NotFoundError' || name === 'OverconstrainedError'
+          ? 'دوربینی پیدا نشد؛ از اتصال وبکم مطمئن شوید.'
+          : 'دوربین در دسترس نیست؛ برنامهٔ دیگری ممکن است از آن استفاده کند.';
+      this.error.set(message);
+      this.validationError.emit(message);
+    } finally {
+      this.cameraBusy.set(false);
+    }
+  }
+
+  /** Row 61: freezes the current video frame into a JPEG File and hands it to the normal flow. */
+  protected capturePhoto(): void {
+    const video = this.cameraVideoRef()?.nativeElement;
+    if (!video || !video.videoWidth || !video.videoHeight) {
+      this.error.set('هنوز تصویری از دوربین آماده نیست؛ چند لحظه صبر کنید.');
+      return;
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      this.error.set('ثبت عکس از دوربین در این مرورگر ممکن نشد.');
+      return;
+    }
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob(blob => {
+      if (!blob) {
+        this.error.set('ثبت عکس از دوربین ممکن نشد؛ دوباره تلاش کنید.');
+        return;
+      }
+      const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
+      const file = new File([blob], `webcam-${stamp}.jpg`, { type: 'image/jpeg' });
+      this.stopCamera();
+      this.processFile(file);
+    }, 'image/jpeg', 0.92);
+  }
+
+  protected stopCamera(): void {
+    this.stopCameraStream();
+    this.cameraOpen.set(false);
+  }
+
+  private stopCameraStream(): void {
+    this.cameraStream?.getTracks().forEach(track => track.stop());
+    this.cameraStream = null;
+    const video = this.cameraVideoRef()?.nativeElement;
+    if (video) video.srcObject = null;
   }
 
   /** Clears the selection and tells the owner (an update will send `null` = delete). */

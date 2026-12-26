@@ -67,6 +67,19 @@
       {{ selectedFile() ? 'تغییر فایل' : buttonLabel() }}
     </button>
 
+    @if (camera()) {
+      <button
+        type="button"
+        mat-stroked-button
+        class="camera-button"
+        [disabled]="!interactive() || cameraBusy()"
+        (click)="startCamera()"
+      >
+        <app-fa-icon name="photo_camera" aria-hidden="true"></app-fa-icon>
+        {{ cameraBusy() ? 'در حال آماده‌سازی…' : 'گرفتن عکس با وبکم' }}
+      </button>
+    }
+
     @if (canCrop()) {
       <button
         type="button"
@@ -94,6 +107,19 @@
       </button>
     }
   </div>
+
+  @if (cameraOpen()) {
+    <div class="camera-panel">
+      <video #cameraVideo class="camera-video" autoplay playsinline muted [attr.aria-label]="'پیش‌نمایش وبکم برای ' + label()"></video>
+      <div class="camera-actions">
+        <button type="button" mat-raised-button color="primary" (click)="capturePhoto()">
+          <app-fa-icon name="photo_camera" aria-hidden="true"></app-fa-icon>
+          ثبت عکس
+        </button>
+        <button type="button" mat-stroked-button (click)="stopCamera()">انصراف</button>
+      </div>
+    </div>
+  }
 
   @if (effectiveProgress() !== null) {
     <div class="file-picker-progress">
