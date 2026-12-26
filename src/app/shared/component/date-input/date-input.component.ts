@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, ElementRef, forwardRef, HostListener, input, signal, viewChild, effect, untracked } from '@angular/core';
 import { ControlValueAccessor, NG_VALIDATORS, NG_VALUE_ACCESSOR, ValidationErrors, Validator } from '@angular/forms';
-import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
 import { isValidJalaaliDate, jalaaliMonthLength, toGregorian, toJalaali, toGregorian as jalaliToGregorian } from 'jalaali-js';
+import { FaIconComponent } from '../../../ui/icon/icon.component';
 
 /**
  * Row 107: one date component for the whole app.
@@ -31,7 +31,7 @@ const isoDate = (year: number, month: number, day: number): string => `${year}-$
 const MASKABLE = /^[\d۰-۹٠-٩/.\-\s]*$/;
 
 @Component({
-  selector: 'app-date-input', standalone: true, imports: [MatIconModule, MatTooltipModule, OverlayModule],
+  selector: 'app-date-input', standalone: true, imports: [FaIconComponent, MatTooltipModule, OverlayModule],
   templateUrl: './date-input.component.html', styleUrl: './date-input.component.css', changeDetection: ChangeDetectionStrategy.Eager,
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => DateInputComponent), multi: true },
     { provide: NG_VALIDATORS, useExisting: forwardRef(() => DateInputComponent), multi: true }],

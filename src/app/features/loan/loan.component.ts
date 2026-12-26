@@ -10,7 +10,6 @@ import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -36,6 +35,7 @@ import { ConfirmationService } from '../../shared/service/confirmation.service';
 import { PagedFilterPage } from '../../shared/component/paged-filter-page';
 import { KeyboardWedgeScannerDirective } from '../../shared/directive/keyboard-wedge-scanner.directive';
 import type { InputDeviceRuntimeProfile, InputFormPolicy } from '../../core/model/input-device.model';
+import { FaIconComponent } from '../../ui/icon/icon.component';
 
 /** Bounded autocomplete page size — never fetch a thousand rows to fill a picker. */
 const SEARCH_PAGE_SIZE = 25;
@@ -47,13 +47,12 @@ const SEARCH_DEBOUNCE_MS = 300;
 @Component({
   selector: 'app-loan',
   standalone: true,
-  imports: [
+  imports: [FaIconComponent, 
     ReactiveFormsModule,
     MatAutocompleteModule,
     MatFormFieldModule,
     MatSelectModule,
     MatInputModule,
-    MatIconModule,
     MatButtonModule,
     MatTooltipModule,
     MatMenuModule,

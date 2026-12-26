@@ -4,7 +4,6 @@ import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormGroup } from '@angular/forms';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { ModalComponent } from '../../shared/component/modal/modal.component';
@@ -34,6 +33,7 @@ import { DateInputComponent } from '../../shared/component/date-input/date-input
 import { FilePickerComponent } from '../../shared/component/file-picker/file-picker.component';
 import { PagedFilterPage } from '../../shared/component/paged-filter-page';
 import { PersonFormFactory } from './person-form.factory';
+import { FaIconComponent } from '../../ui/icon/icon.component';
 
 export enum FormOperation {
   ADD = 'ADD',
@@ -44,9 +44,9 @@ export enum FormOperation {
 @Component({
   selector: 'app-person',
   standalone: true,
-  imports: [
+  imports: [FaIconComponent, 
     ReactiveFormsModule, CommonModule, MatFormFieldModule, MatSelectModule,
-    MatInputModule, MatIconModule, MatButtonModule, MatTooltipModule,
+    MatInputModule, MatButtonModule, MatTooltipModule,
     MatMenuModule, MatProgressSpinnerModule, MatExpansionModule, MatCheckboxModule,
     MatSlideToggleModule, MatCardModule, ListComponent, ModalComponent,
     DateInputComponent, FilePickerComponent, RouterLink, FormsModule, KeyboardWedgeScannerDirective,

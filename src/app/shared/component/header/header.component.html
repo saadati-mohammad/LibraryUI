@@ -3,7 +3,7 @@
   <div class="header-content">
     <button mat-icon-button type="button" id="staff-nav-toggle" class="navigation-toggle" (click)="navigationOpen.update(open => !open)"
       [attr.aria-expanded]="navigationOpen()" aria-controls="staff-navigation" aria-label="باز یا بسته کردن ناوبری کارکنان">
-      <mat-icon aria-hidden="true">menu</mat-icon>
+      <app-fa-icon aria-hidden="true" name="menu"></app-fa-icon>
     </button>
     <a class="toolbar-brand" routerLink="/dashboard">کتابخانه</a>
     <span class="spacer"></span>
@@ -21,7 +21,7 @@
         (input)="searchQuery.set($any($event.target).value)"
       />
       <button mat-icon-button type="submit" aria-label="جست‌وجو" matTooltip="جست‌وجو (Ctrl+K)">
-        <mat-icon aria-hidden="true">search</mat-icon>
+        <app-fa-icon aria-hidden="true" name="search"></app-fa-icon>
       </button>
     </form>
 
@@ -31,8 +31,8 @@
       <span class="user-role">{{ roleLabel() }}</span>
     </div>
 
-    <a mat-icon-button routerLink="/notifications" [attr.aria-label]="unread() === null ? 'اعلان‌ها، تعداد نامشخص' : 'اعلان‌ها، ' + unread() + ' خوانده‌نشده'" matTooltip="اعلان‌ها"><mat-icon aria-hidden="true">notifications</mat-icon>@if(unread() !== null && unread()! > 0){<span class="unread-count" aria-hidden="true">{{unread()! > 99 ? '۹۹+' : unread()}}</span>}</a>
-    <button mat-icon-button type="button" (click)="shortcutsOpen.update(open => !open)" [attr.aria-expanded]="shortcutsOpen()" aria-controls="shortcut-help" aria-label="راهنمای میان‌برها" matTooltip="راهنمای میان‌برها"><mat-icon aria-hidden="true">help_outline</mat-icon></button>
+    <a mat-icon-button routerLink="/notifications" [attr.aria-label]="unread() === null ? 'اعلان‌ها، تعداد نامشخص' : 'اعلان‌ها، ' + unread() + ' خوانده‌نشده'" matTooltip="اعلان‌ها"><app-fa-icon aria-hidden="true" name="notifications"></app-fa-icon>@if(unread() !== null && unread()! > 0){<span class="unread-count" aria-hidden="true">{{unread()! > 99 ? '۹۹+' : unread()}}</span>}</a>
+    <button mat-icon-button type="button" (click)="shortcutsOpen.update(open => !open)" [attr.aria-expanded]="shortcutsOpen()" aria-controls="shortcut-help" aria-label="راهنمای میان‌برها" matTooltip="راهنمای میان‌برها"><app-fa-icon aria-hidden="true" name="help_outline"></app-fa-icon></button>
     <!-- تغییر پوسته -->
     <button
       mat-icon-button
@@ -41,7 +41,7 @@
       [attr.aria-label]="themeToggleLabel()"
       matTooltip="انتخاب پوسته"
     >
-      <mat-icon aria-hidden="true">{{ isDark() ? 'light_mode' : 'dark_mode' }}</mat-icon>
+      <app-fa-icon aria-hidden="true" [name]="isDark() ? 'light_mode' : 'dark_mode'"></app-fa-icon>
     </button>
 
     <mat-menu #themeMenu="matMenu">
@@ -50,13 +50,13 @@
       <button mat-menu-item (click)="setTheme('system')">{{ themeChoice() === 'system' ? '✓ ' : '' }}همگام با سیستم</button>
     </mat-menu>
     <button mat-icon-button class="user-menu-button" [matMenuTriggerFor]="userMenu" aria-label="منوی کاربر">
-      <mat-icon aria-hidden="true">account_circle</mat-icon>
+      <app-fa-icon aria-hidden="true" name="account_circle"></app-fa-icon>
     </button>
     <mat-menu #userMenu="matMenu">
       <div class="menu-user-name" role="presentation">{{ userName() }}</div>
       <div class="menu-user-role" role="presentation">{{ roleLabel() }}</div>
       <button mat-menu-item (click)="logout()">
-        <mat-icon aria-hidden="true">logout</mat-icon>
+        <app-fa-icon aria-hidden="true" name="logout"></app-fa-icon>
         <span>خروج</span>
       </button>
     </mat-menu>
@@ -73,7 +73,7 @@
     <section><h2>{{group.label}}</h2>
       @for (link of group.links; track link.path) {
         <a [routerLink]="link.path" routerLinkActive="active-nav-link" ariaCurrentWhenActive="page" (click)="closeNavigation()">
-          <mat-icon aria-hidden="true">{{link.icon}}</mat-icon><span>{{link.label}}</span>
+          <app-fa-icon aria-hidden="true" [name]="link.icon"></app-fa-icon><span>{{link.label}}</span>
         </a>
       }
     </section>

@@ -189,3 +189,8 @@
 [data-theme="dark"] .url-field input, [data-theme="dark"] .crop-dialog { background: var(--app-dark-bg-tertiary); color: var(--app-dark-text-primary); border-color: var(--app-dark-border-color-stronger); }
 [data-theme="dark"] .progress-track { background: var(--app-dark-bg-tertiary); border-color: var(--app-dark-border-color-stronger); }
 @media (prefers-reduced-motion: reduce) { .progress-fill { transition: none; } }
+
+/* Row 61: webcam capture panel. */
+.camera-panel{margin-top:.75rem;display:grid;gap:.6rem}
+.camera-video{width:100%;max-width:26rem;aspect-ratio:4/3;object-fit:cover;border-radius:var(--app-border-radius-small, .5rem);border:1px solid var(--app-light-border-color-stronger);background:var(--app-dark-bg-primary)}
+.camera-actions{display:flex;gap:.5rem;flex-wrap:wrap}

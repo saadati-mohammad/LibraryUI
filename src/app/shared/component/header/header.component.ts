@@ -2,7 +2,6 @@ import { Component, computed, inject, ChangeDetectionStrategy, HostListener, sig
 import { Router, RouterModule } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -12,6 +11,7 @@ import { ThemeChoice, ThemeService } from '../../../core/service/theme.service';
 import { PermissionService } from '../../../core/service/permission.service';
 import { PERMISSIONS, Permission } from '../../../core/security/permissions';
 import { normalizePersianSearch } from '../../../core/util/persian-text.util';
+import { FaIconComponent } from '../../../ui/icon/icon.component';
 
 interface NavLink {
   path: string;
@@ -30,11 +30,10 @@ const ROLE_LABELS: Record<string, string> = {
 
 @Component({
   selector: 'app-header',
-  imports: [
+  imports: [FaIconComponent, 
     RouterModule,
     MatToolbarModule,
     MatButtonModule,
-    MatIconModule,
     MatMenuModule,
     MatTooltipModule,
   ],

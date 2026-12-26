@@ -11,7 +11,7 @@
     <mat-card-content>
       @if (sessionExpired()) {
         <p class="login-notice" role="status">
-          <mat-icon aria-hidden="true">schedule</mat-icon>
+          <app-fa-icon aria-hidden="true" name="schedule"></app-fa-icon>
           نشست شما منقضی شده است. لطفاً دوباره وارد شوید.
         </p>
       }
@@ -20,7 +20,7 @@
         <div class="login-field">
           <label class="login-label" for="loginUsername">نام کاربری</label>
           <div class="login-input-shell">
-            <mat-icon class="login-field-icon" aria-hidden="true">person</mat-icon>
+            <app-fa-icon class="login-field-icon" aria-hidden="true" name="person"></app-fa-icon>
           <input
             #usernameField
             class="login-input"
@@ -45,7 +45,7 @@
         <div class="login-field">
           <label class="login-label" for="loginPassword">رمز عبور</label>
           <div class="login-input-shell">
-            <mat-icon class="login-field-icon" aria-hidden="true">lock</mat-icon>
+            <app-fa-icon class="login-field-icon" aria-hidden="true" name="lock"></app-fa-icon>
           <input
             class="login-input password-input"
             id="loginPassword"
@@ -67,7 +67,7 @@
             [matTooltip]="showPassword() ? 'مخفی کردن رمز عبور' : 'نمایش رمز عبور'"
             (click)="togglePasswordVisibility()"
           >
-            <mat-icon aria-hidden="true">{{ showPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
+            <app-fa-icon aria-hidden="true" [name]="showPassword() ? 'visibility_off' : 'visibility'"></app-fa-icon>
           </button>
           </div>
           @if (loginForm.submitted && !password) {

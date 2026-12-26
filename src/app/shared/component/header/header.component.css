@@ -49,7 +49,7 @@
       line-height: normal;
       font-weight: bold;
 
-      mat-icon {
+      app-fa-icon {
         margin-inline-start: 8px;
         font-size: 20px;
         vertical-align: middle;
@@ -78,7 +78,7 @@
         font-weight: bold;
         box-shadow: inset 0 -3px 0 var(--app-accent-gold);
 
-        mat-icon {
+        app-fa-icon {
           color: var(--app-accent-gold);
         }
       }
@@ -218,7 +218,7 @@
     color: var(--app-on-dark-text) !important;
     font-family: var(--app-font-family) !important;
 
-    .mat-icon {
+    app-fa-icon {
       color: var(--app-on-dark-text-secondary) !important;
       margin-inline-start: 10px !important;
     }
@@ -229,7 +229,7 @@
       color: var(--app-accent-gold) !important;
       font-weight: bold;
 
-      .mat-icon {
+      app-fa-icon {
         color: var(--app-accent-gold) !important;
       }
     }

@@ -4,7 +4,6 @@ import { Component, DestroyRef, inject, Input, OnDestroy, OnInit, PLATFORM_ID, C
 import { ReactiveFormsModule, FormGroup, FormBuilder } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
 import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatIconModule } from "@angular/material/icon";
 import { MatInputModule } from "@angular/material/input";
 import { MatMenuModule } from "@angular/material/menu";
 import { MatSelectModule } from "@angular/material/select";
@@ -44,6 +43,7 @@ import { InputDeviceService } from '../../core/service/input-device.service';
 import { CameraBarcodeScannerService } from '../../core/service/camera-barcode-scanner.service';
 import type { InputDeviceRuntimeProfile, InputFormPolicy } from '../../core/model/input-device.model';
 import { KeyboardWedgeScannerDirective } from '../../shared/directive/keyboard-wedge-scanner.directive';
+import { FaIconComponent } from '../../ui/icon/icon.component';
 
 export enum FormOperation {
   ADD = 'ADD',
@@ -57,7 +57,7 @@ const BOOK_LANGUAGES = ['فارسی', 'انگلیسی', 'عربی', 'فرانس�
 @Component({
   selector: 'app-book',
   standalone: true,
-  imports: [
+  imports: [FaIconComponent, 
     AutocompleteComponent,
     ReactiveFormsModule,
     CommonModule,
@@ -65,7 +65,6 @@ const BOOK_LANGUAGES = ['فارسی', 'انگلیسی', 'عربی', 'فرانس�
     MatFormFieldModule,
     MatSelectModule,
     MatInputModule,
-    MatIconModule,
     MatButtonModule,
     MatTooltipModule,
     MatMenuModule,
@@ -179,6 +178,10 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     BOOK_LANGUAGES.filter(name => !query || normalizeFaInput(name).toLowerCase().includes(query.toLowerCase())),
   );
 
+  /** Row 42: existing book found by the typed ISBN while adding; null when none. */
+  duplicateIsbnBook: BookModel | null = null;
+  private lastIsbnChecked = '';
+
   onAuthorityCreate(kind: AuthorityKind, name: string): void {
     this.authorities.create(kind, name).subscribe({
       error: () => this.toast.error('ثبت پدیدآور جدید ناموفق بود؛ نام همچنان در فرم نگه داشته شد.'),
@@ -244,6 +247,47 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     });
 
     this.watchFilters(this.bookFiltersForm);
+    this.watchIsbnDuplicates();
+  }
+
+  /** Row 42: debounced duplicate-ISBN lookup for the add-book form. */
+  private watchIsbnDuplicates(): void {
+    for (const kind of ['isbn10', 'isbn13'] as const) {
+      this.bookForm.get(kind)?.valueChanges.pipe(
+        debounceTime(600),
+        takeUntilDestroyed(this.destroyRef),
+      ).subscribe(() => this.checkDuplicateIsbn(kind));
+    }
+  }
+
+  private checkDuplicateIsbn(kind: 'isbn10' | 'isbn13'): void {
+    if (this.currentFormOperation !== FormOperation.ADD) {
+      this.duplicateIsbnBook = null;
+      return;
+    }
+    const raw = String(this.bookForm.get(kind)?.value ?? '');
+    const digits = normalizeIsbn(raw);
+    const expectedLength = kind === 'isbn13' ? 13 : 10;
+    if (digits.length !== expectedLength || digits === this.lastIsbnChecked) {
+      if (digits.length !== expectedLength) this.duplicateIsbnBook = null;
+      return;
+    }
+    this.lastIsbnChecked = digits;
+    const filters = kind === 'isbn13' ? { isbn13: digits } : { isbn10: digits };
+    this.bookService.getBookList(filters as Partial<BookFilterModel>, 0, 5).pipe(
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next: page => {
+        this.duplicateIsbnBook = page.content.find(book => {
+          const c13 = normalizeIsbn(book.isbn13 ?? '');
+          const c10 = normalizeIsbn(book.isbn10 ?? '');
+          return c13 === digits || c10 === digits
+            || (digits.length === 10 && isbn10To13(digits) === c13)
+            || (digits.length === 13 && isbn13To10(digits) === c10);
+        }) ?? null;
+      },
+      error: () => { this.duplicateIsbnBook = null; },
+    });
   }
 
   isInputSourceAllowed(source: string): boolean {
@@ -297,6 +341,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
       { columnDef: 'publisher', header: 'ناشر', cell: (element: BookModel) => `${element.publisher || '---'}` },
       { columnDef: 'publicationYear', header: 'سال انتشار', sortKey: 'publicationDate', numeric: true, cell: (element: BookModel) => element.publicationDate ? `${element.publicationDate.slice(0, 4)}` : '---' },
       { columnDef: 'copyCount', header: 'نسخه‌ها', numeric: true, cell: (element: BookModel) => element.copyCount != null ? `${element.copyCount}` : '---' },
+      { columnDef: 'availability', header: 'موجودی', numeric: true, cell: (element: BookModel) => element.availableCopies != null && element.copyCount != null ? `${element.availableCopies} از ${element.copyCount}` : element.copyCount != null ? `${element.copyCount}` : '---' },
       { columnDef: 'location', header: 'محل', cell: (element: BookModel) => [element.librarySection, element.shelfCode, element.rowNumbers, element.columnNumber].filter(Boolean).join(' · ') || '---' },
       { columnDef: 'deweyDecimal', header: 'رده دیویی', cell: (element: BookModel) => `${element.deweyDecimal || '---'}` },
       { columnDef: 'active', header: 'وضعیت', cell: (element: BookModel) => element.active ? 'فعال' : 'غیرفعال', badgeClass: (element: BookModel) => element.active ? 'status-badge status-active' : 'status-badge status-inactive' }
@@ -373,6 +418,9 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     this.stopCameraScan();
     this.bookForm.enable();
     this.currentFormOperation = operation;
+    this.duplicateIsbnBook = null;
+    this.lastIsbnChecked = '';
+    this.appliedMetadataFields = [];
     this.bookForm.reset({ active: true, bookCoverFile: null });
     if (operation === FormOperation.ADD) {
       const draft = this.formDrafts.load<Record<string, unknown>>('book-add');
@@ -855,8 +903,17 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     if (converted) { to.setValue(converted); to.markAsDirty(); }
   }
 
+  /** Row 142: Persian labels of fields last filled from online metadata (source shown in the form). */
+  appliedMetadataFields: string[] = [];
+
   applyMetadata(metadata: BookMetadata): void {
     const isbn10 = metadata.isbn10 || (metadata.isbn13 ? isbn13To10(metadata.isbn13) : null);
+    const sourceLabels: [boolean, string][] = [
+      [!!metadata.title, 'عنوان'], [!!metadata.author, 'پدیدآور'], [!!metadata.publisher, 'ناشر'],
+      [!!isbn10, 'شابک ۱۰'], [!!metadata.isbn13, 'شابک ۱۳'], [!!metadata.pageCount, 'تعداد صفحه'],
+      [!!metadata.language, 'زبان'], [!!metadata.subject, 'موضوع'],
+    ];
+    this.appliedMetadataFields = sourceLabels.filter(([present]) => present).map(([, label]) => label);
     this.bookForm.patchValue({
       ...(metadata.title ? { title: metadata.title } : {}),
       ...(metadata.author ? { author: metadata.author } : {}),
@@ -877,7 +934,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
       else {
         this.continuousScanMode = false;
         this.stopCameraScan();
-        this.scanStatus = 'اطلاعات بارکد کامل نیست؛ حالت پیوسته متوقف شد تا فیلدهای لازم را بررسی کنید.';
+        this.scanStatus = 'اطلاعات بارکد کامل نیست؛ حالت فهرست‌نویسی سریع متوقف شد تا فیلدهای لازم را بررسی کنید.';
       }
     }
   }

@@ -74,3 +74,10 @@
 .barcode-camera-preview[hidden] {
   display: none !important;
 }
+
+/* Row 42: duplicate-ISBN suggestion inside the add-book modal. */
+.duplicate-isbn-alert{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:.6rem;padding:.65rem .8rem;border:1px solid var(--app-warning-border);border-radius:10px;background:var(--app-warning-bg);color:var(--app-warning-text);font-size:.9rem}
+.duplicate-isbn-action{border:0;border-radius:8px;padding:.4rem .8rem;background:var(--app-brand-primary);color:var(--app-on-brand);font:inherit;font-weight:700;cursor:pointer}
+
+/* Row 142: provenance line for metadata-filled fields. */
+.metadata-source-line{border:1px solid var(--app-info-border);border-radius:8px;background:var(--app-info-bg);color:var(--app-info-text);padding:.5rem .7rem}

@@ -12,15 +12,12 @@
           class="inline-flex items-center gap-2 border border-gray-300 text-gray-700 hover:bg-gray-100 font-semibold py-2 px-4 rounded-lg transition-colors duration-200"
           matTooltip="بارگذاری مجدد فهرست امانت‌ها" aria-label="بارگذاری مجدد فهرست امانت‌ها" [disabled]="isLoadingTable"
           (click)="loadLoans()">
-          <mat-icon aria-hidden="true">refresh</mat-icon>
+          <app-fa-icon aria-hidden="true" name="refresh"></app-fa-icon>
           بازخوانی
         </button>
         <button type="button" (click)="openLoanModal()"
           class="flex items-center bg-yellow-400 hover:bg-yellow-500 text-gray-800 font-semibold py-2 px-4 rounded-lg shadow-md transition-colors duration-200">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 ml-2" fill="none" viewBox="0 0 24 24"
-            stroke="currentColor" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-          </svg>
+          <app-fa-icon name="add" class="text-xl ml-2" aria-hidden="true"></app-fa-icon>
           ثبت امانت جدید
         </button>
       </div>
@@ -79,7 +76,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-lg border border-red-300 bg-red-50 px-4 py-3"
           role="alert">
           <p class="text-sm text-red-800">
-            <mat-icon class="align-middle text-red-700" aria-hidden="true">error_outline</mat-icon>
+            <app-fa-icon class="align-middle text-red-700" aria-hidden="true" name="error_outline"></app-fa-icon>
             خطا در بارگذاری امانت‌ها: {{ loadError }}
           </p>
           <button type="button" mat-stroked-button color="warn" (click)="loadLoans()">تلاش مجدد</button>
@@ -116,14 +113,14 @@
 
 <!-- قالب ستون عملیات -->
 <ng-template #loanActionsTemplate let-loanRow>
-  <button type="button" class="text-indigo-700 mx-1" (click)="showReceipt(loanRow)" [attr.aria-label]="'پیش‌نمایش رسید امانت ' + loanRow.bookTitle" matTooltip="پیش‌نمایش رسید"><mat-icon aria-hidden="true">print</mat-icon></button>
+  <button type="button" class="text-indigo-700 mx-1" (click)="showReceipt(loanRow)" [attr.aria-label]="'پیش‌نمایش رسید امانت ' + loanRow.bookTitle" matTooltip="پیش‌نمایش رسید"><app-fa-icon aria-hidden="true" name="print"></app-fa-icon></button>
   @if (loanRow.status === 'ON_LOAN' || loanRow.status === 'OVERDUE') {
-    <button type="button" class="text-indigo-700 mx-1" [disabled]="renewingLoanId !== null" (click)="renewBook(loanRow)" [attr.aria-label]="'تمدید امانت ' + loanRow.bookTitle" matTooltip="تمدید امانت"><mat-icon aria-hidden="true">autorenew</mat-icon></button>
+    <button type="button" class="text-indigo-700 mx-1" [disabled]="renewingLoanId !== null" (click)="renewBook(loanRow)" [attr.aria-label]="'تمدید امانت ' + loanRow.bookTitle" matTooltip="تمدید امانت"><app-fa-icon aria-hidden="true" name="autorenew"></app-fa-icon></button>
     <button
       class="text-green-700 hover:text-green-900 transition-colors duration-200 mx-1"
       [matTooltip]="'ثبت بازگشت کتاب ' + loanRow.bookTitle" (click)="returnBook(loanRow)"
       [attr.aria-label]="'ثبت بازگشت کتاب ' + loanRow.bookTitle">
-      <mat-icon aria-hidden="true">assignment_turned_in</mat-icon>
+      <app-fa-icon aria-hidden="true" name="assignment_turned_in"></app-fa-icon>
     </button>
   }
 </ng-template>

@@ -6,10 +6,12 @@ import { Subscription } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { apiErrorMessage } from '../../core/util/api-error.util';
 import { ConfirmationService } from '../../shared/service/confirmation.service';
+import { LibraryBranchService } from '../../core/service/library-branch.service';
+import { LibraryBranch, ShelfLocation } from '../../core/model/library-branch.model';
 import { DateInputComponent } from '../../shared/component/date-input/date-input.component';
 
-interface Branch { id: number; code: string; name: string; address: string | null; hours: string | null; active: boolean; }
-interface Location { id: number; code: string; section: string | null; shelf: string | null; rowLabel: string | null; columnLabel: string | null; }
+type Branch = LibraryBranch;
+type Location = ShelfLocation;
 interface Holiday { id: number; date: string; name: string | null; recurring: boolean | null; }
 
 @Component({
@@ -21,6 +23,7 @@ export class LibraryConfigurationComponent implements OnInit {
   private readonly destroy = inject(DestroyRef);
   private readonly confirm = inject(ConfirmationService);
   private readonly url = `${environment.apiUrl}/admin`;
+  private readonly branchService = inject(LibraryBranchService);
   private locationsRequest?: Subscription;
   branches: Branch[] = []; locations: Location[] = []; holidays: Holiday[] = [];
   selectedBranch: Branch | null = null;
@@ -34,8 +37,8 @@ export class LibraryConfigurationComponent implements OnInit {
   loadBranches(): void {
     if (this.branchesLoading) return;
     this.branchesLoading = true; this.branchesError = '';
-    this.http.get<Branch[]>(`${this.url}/branches`).pipe(takeUntilDestroyed(this.destroy)).subscribe({
-      next: value => { this.branches = value; this.branchesLoading = false; },
+    this.branchService.list().pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: value => { this.branches = value.map(b => ({ ...b, active: b.active ?? true })); this.branchesLoading = false; },
       error: error => { this.branchesError = apiErrorMessage(error, 'فهرست شعب دریافت نشد.'); this.branchesLoading = false; },
     });
   }
@@ -45,7 +48,7 @@ export class LibraryConfigurationComponent implements OnInit {
   }
   loadLocations(branch: Branch): void {
     this.locationsRequest?.unsubscribe(); this.locations = []; this.locationsError = ''; this.locationsLoading = true;
-    this.locationsRequest = this.http.get<Location[]>(`${this.url}/branches/${branch.id}/locations`).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+    this.locationsRequest = this.branchService.locations(branch.id).pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: value => { this.locations = value; this.locationsLoading = false; },
       error: error => { this.locationsError = apiErrorMessage(error, 'فهرست مکان‌ها دریافت نشد.'); this.locationsLoading = false; },
     });
@@ -65,7 +68,7 @@ export class LibraryConfigurationComponent implements OnInit {
       this.operationError = 'کد و نام شعبه و طول مجاز اطلاعات را بررسی کنید.'; return;
     }
     this.saving = true; this.operationError = ''; this.message = '';
-    this.http.post<Branch>(`${this.url}/branches`, { code: code.trim(), name: name.trim(), address: address.trim() || null, hours: hours.trim() || null, active: true }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+    this.branchService.create({ code: code.trim(), name: name.trim(), address: address.trim() || null, hours: hours.trim() || null }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: () => { this.saving = false; this.branch = { code: '', name: '', address: '', hours: '' }; this.message = 'شعبه ثبت شد.'; this.loadBranches(); },
       error: error => { this.saving = false; this.operationError = `${apiErrorMessage(error, 'ثبت شعبه ممکن نشد.')} قبل از تکرار فهرست شعب را بازخوانی کنید.`; },
     });
@@ -78,7 +81,7 @@ export class LibraryConfigurationComponent implements OnInit {
       this.operationError = 'کد و طول اطلاعات مکان را بررسی کنید.'; return;
     }
     this.saving = true; this.operationError = ''; this.message = '';
-    this.http.post<Location>(`${this.url}/branches/${branch.id}/locations`, { code: code.trim(), section: section.trim() || null, shelf: shelf.trim() || null, rowLabel: rowLabel.trim() || null, columnLabel: columnLabel.trim() || null }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+    this.branchService.createLocation(branch.id, { code: code.trim(), section: section.trim() || null, shelf: shelf.trim() || null, rowLabel: rowLabel.trim() || null, columnLabel: columnLabel.trim() || null }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: () => { this.saving = false; this.location = { code: '', section: '', shelf: '', rowLabel: '', columnLabel: '' }; this.message = 'مکان ثبت شد.'; this.loadLocations(branch); },
       error: error => { this.saving = false; this.operationError = `${apiErrorMessage(error, 'ثبت مکان ممکن نشد.')} پیش از تکرار مکان‌ها را بازخوانی کنید.`; },
     });

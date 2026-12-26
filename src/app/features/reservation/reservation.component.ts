@@ -22,7 +22,6 @@ import {
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ToastService } from '../../core/service/toast.service';
@@ -53,6 +52,7 @@ import classicTheme from 'fullcalendar/themes/classic';
 import faLocale from 'fullcalendar/locales/fa';
 import { toGregorian, toJalaali } from 'jalaali-js';
 import { DateInputComponent } from '../../shared/component/date-input/date-input.component';
+import { FaIconComponent } from '../../ui/icon/icon.component';
 
 /** Bounded autocomplete page size — never fetch a thousand rows to fill a picker. */
 const SEARCH_PAGE_SIZE = 25;
@@ -121,12 +121,11 @@ const RESERVATION_STATUS_CLASSES: Record<string, string> = {
 @Component({
   selector: 'app-reservation',
   standalone: true,
-  imports: [
+  imports: [FaIconComponent, 
     ReactiveFormsModule,
     MatAutocompleteModule,
     MatButtonModule,
     MatFormFieldModule,
-    MatIconModule,
     MatInputModule,
     MatProgressSpinnerModule,
     

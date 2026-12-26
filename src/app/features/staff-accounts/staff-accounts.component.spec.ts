@@ -23,6 +23,7 @@ describe('StaffAccountsComponent effective permissions (row 163)', () => {
             update: () => of(librarian),
             deactivate: () => of(librarian),
             reactivate: () => of(librarian),
+            invite: (email: string, role: string) => of({ id: 9, email, role, token: 'tok-123', expiresAt: '2026-12-31' }),
           },
         },
         { provide: AuthService, useValue: { username: signal('root') } },
@@ -42,6 +43,27 @@ describe('StaffAccountsComponent effective permissions (row 163)', () => {
     expect(preview?.textContent).toContain('catalog.view');
     expect(preview?.textContent).not.toContain('settings.manage');
     expect(host.textContent).not.toContain('ایمیل بازیابی ثبت نشده');
+  });
+
+  it('row 86: renders the staff invitation form with email and role fields', () => {
+    const { host } = render();
+    expect(host.querySelector('#inviteTitle')?.textContent).toContain('دعوت کارمند جدید');
+    expect(host.querySelector('input[name="inviteEmail"]')).not.toBeNull();
+    expect(host.querySelector('select[name="inviteRole"]')).not.toBeNull();
+    expect(host.textContent).toContain('ساخت دعوت');
+  });
+
+  it('row 86: creates an invitation and shows the invitation code to hand over', () => {
+    const { fixture, host } = render();
+    const component = fixture.componentInstance;
+    component.inviteDraft.email = 'new@example.com';
+    component.inviteDraft.role = 'LIBRARIAN';
+    component.invite();
+    fixture.detectChanges();
+
+    expect(component.invitation()?.token).toBe('tok-123');
+    expect(host.querySelector('.invite-result code')?.textContent).toContain('tok-123');
+    expect(host.textContent).toContain('کد دعوت را در اختیار کارمند قرار دهید');
   });
 
   it('updates the preview live when the role changes to ADMIN', () => {

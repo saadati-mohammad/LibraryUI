@@ -5,11 +5,11 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { AuthService } from '../../core/service/auth.service';
 import { SESSION_EXPIRED_REASON } from '../../core/service/session-notice.service';
+import { FaIconComponent } from '../../ui/icon/icon.component';
 
 /**
  * Sign-in screen. On success it navigates to the originally requested URL (or /book).
@@ -21,12 +21,11 @@ import { SESSION_EXPIRED_REASON } from '../../core/service/session-notice.servic
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [
+  imports: [FaIconComponent, 
     FormsModule,
     RouterModule,
     MatCardModule,
     MatButtonModule,
-    MatIconModule,
     MatProgressSpinnerModule,
     MatTooltipModule,
     PublicNavComponent,

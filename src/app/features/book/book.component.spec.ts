@@ -87,6 +87,27 @@ describe('BookComponent', () => {
         expect(component.isInputSourceAllowed('PHONE_CAMERA')).toBe(false);
     });
 
+    it('row 42: warns when the typed ISBN already belongs to a stored book', async () => {
+        component.openBookModal(component.FormOperationEnum.ADD);
+        // 9780306406157 is the ISBN-13 equivalent of BOOK.isbn10 (0-306-40615-2).
+        component.bookForm.get('isbn13')?.setValue('9780306406157');
+        await new Promise(resolve => setTimeout(resolve, 750));
+        fixture.detectChanges();
+
+        expect(component.duplicateIsbnBook?.id).toBe(BOOK.id);
+        const host = fixture.nativeElement as HTMLElement;
+        expect(host.querySelector('.duplicate-isbn-alert')?.textContent).toContain('شازده کوچولو');
+        expect(host.querySelector('.duplicate-isbn-action')?.textContent).toContain('افزودن نسخه');
+    });
+
+    it('row 42: does not warn for a new ISBN', async () => {
+        component.openBookModal(component.FormOperationEnum.ADD);
+        component.bookForm.get('isbn13')?.setValue('9786000000001');
+        await new Promise(resolve => setTimeout(resolve, 750));
+
+        expect(component.duplicateIsbnBook).toBeNull();
+    });
+
     it('collects unique scans in a bounded review queue without looking them up', () => {
         component.openBookModal(component.FormOperationEnum.ADD);
         component.setReviewBatchMode(true);

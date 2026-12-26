@@ -44,7 +44,7 @@
     @else {
       <div class="carousel-wrap">
         <button type="button" class="carousel-btn" (click)="scrollNewest(-1)" aria-label="کتاب‌های تازهٔ قبلی"><span aria-hidden="true">‹</span></button>
-        <div class="book-grid carousel-track" id="newest-carousel-track" tabindex="0" role="region" aria-label="کاروسل تازه‌های فهرست؛ با کلیدهای جهت‌دار حرکت کنید" (keydown)="onCarouselKeydown($event)">
+        <div class="book-grid carousel-track" id="newest-carousel-track" tabindex="0" role="region" aria-label="کاروسل تازه‌های فهرست؛ با کلیدهای جهت‌دار حرکت کنید یا بکشید" (keydown)="onCarouselKeydown($event)" (pointerdown)="onCarouselPointerDown($event)" (pointerup)="onCarouselPointerUp($event)" (pointercancel)="onCarouselPointerUp($event)">
         @for (book of books(); track book.id) {
           <a class="book-card" [routerLink]="['/books', book.id]">
             <div class="cover" [class.with-image]="book.hasCover">

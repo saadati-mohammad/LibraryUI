@@ -16,7 +16,7 @@
       <div class="flex flex-wrap items-center gap-3">
         <button type="button" class="inline-flex items-center gap-2 border border-indigo-300 text-indigo-800 hover:bg-indigo-50 font-semibold py-2 px-4 rounded-lg"
           [attr.aria-pressed]="calendarVisible" (click)="toggleCalendar()">
-          <mat-icon aria-hidden="true">{{calendarVisible ? 'view_list' : 'calendar_month'}}</mat-icon>
+          <app-fa-icon aria-hidden="true" [name]="calendarVisible ? 'view_list' : 'calendar_month'"></app-fa-icon>
           {{calendarVisible ? 'نمایش فهرست' : 'نمایش تقویم شمسی'}}
         </button>
         <button
@@ -27,7 +27,7 @@
           [disabled]="isLoading"
           (click)="loadReservations()"
           >
-          <mat-icon aria-hidden="true">refresh</mat-icon>
+          <app-fa-icon aria-hidden="true" name="refresh"></app-fa-icon>
           بازخوانی
         </button>
 
@@ -36,7 +36,7 @@
           class="inline-flex items-center gap-2 bg-yellow-400 hover:bg-yellow-500 text-gray-800 font-semibold py-2 px-4 rounded-lg shadow-md transition-colors duration-200"
           (click)="openReservationModal()"
           >
-          <mat-icon aria-hidden="true">add</mat-icon>
+          <app-fa-icon aria-hidden="true" name="add"></app-fa-icon>
           رزرو جدید
         </button>
       </div>
@@ -50,7 +50,7 @@
           role="alert"
           >
           <p class="text-sm text-red-800">
-            <mat-icon class="align-middle text-red-700" aria-hidden="true">error_outline</mat-icon>
+            <app-fa-icon class="align-middle text-red-700" aria-hidden="true" name="error_outline"></app-fa-icon>
             خطا در بارگذاری رزروها: {{ loadError }}
           </p>
           <button
@@ -68,9 +68,9 @@
     @if (calendarVisible) {
       <section class="reservation-calendar" aria-label="تقویم شمسی رزروها" dir="rtl">
         <div class="calendar-toolbar">
-          <button type="button" aria-label="ماه بعد" (click)="moveCalendarMonth(1)"><mat-icon>chevron_right</mat-icon></button>
+          <button type="button" aria-label="ماه بعد" (click)="moveCalendarMonth(1)"><app-fa-icon name="chevron_right"></app-fa-icon></button>
           <h2>{{calendarTitle}}</h2>
-          <button type="button" aria-label="ماه قبل" (click)="moveCalendarMonth(-1)"><mat-icon>chevron_left</mat-icon></button>
+          <button type="button" aria-label="ماه قبل" (click)="moveCalendarMonth(-1)"><app-fa-icon name="chevron_left"></app-fa-icon></button>
         </div>
         <div class="calendar-legend"><span><i class="reservation-dot"></i> تاریخ رزرو</span><span><i class="expiry-dot"></i> تاریخ انقضا</span></div>
         <full-calendar [options]="calendarOptions"></full-calendar>
@@ -105,7 +105,7 @@
     [attr.aria-label]="'تحویل رزرو کتاب ' + (reservationRow.bookTitle || '') + ' به ' + personName(reservationRow)"
     (click)="fulfillReservation(reservationRow)"
     >
-    <mat-icon aria-hidden="true">assignment_turned_in</mat-icon>
+    <app-fa-icon aria-hidden="true" name="assignment_turned_in"></app-fa-icon>
   </button>
   <button
     type="button"
@@ -114,7 +114,7 @@
     [attr.aria-label]="'لغو رزرو کتاب ' + (reservationRow.bookTitle || '') + ' برای ' + personName(reservationRow)"
     (click)="cancelReservation(reservationRow)"
     >
-    <mat-icon aria-hidden="true">cancel</mat-icon>
+    <app-fa-icon aria-hidden="true" name="cancel"></app-fa-icon>
   </button>
 </ng-template>
 
@@ -152,7 +152,7 @@
           [attr.aria-invalid]="reservationForm.get('personId')?.invalid && reservationForm.get('personId')?.touched ? 'true' : null"
           (input)="onPersonSearch($any($event.target).value)"
           />
-        <mat-icon matSuffix aria-hidden="true">person_search</mat-icon>
+        <app-fa-icon matSuffix aria-hidden="true" name="person_search"></app-fa-icon>
         @if (isSearchingPersons()) {
           <mat-hint>در حال جستجو…</mat-hint>
         }
@@ -200,7 +200,7 @@
           [attr.aria-invalid]="reservationForm.get('bookId')?.invalid && reservationForm.get('bookId')?.touched ? 'true' : null"
           (input)="onBookSearch($any($event.target).value)"
           />
-        <mat-icon matSuffix aria-hidden="true">menu_book</mat-icon>
+        <app-fa-icon matSuffix aria-hidden="true" name="menu_book"></app-fa-icon>
         @if (isSearchingBooks()) {
           <mat-hint>در حال جستجو…</mat-hint>
         }

@@ -41,9 +41,7 @@
     (dragleave)="onDragLeave()"
     (drop)="onDrop($event)"
   >
-    <mat-icon class="drop-zone-icon" aria-hidden="true">
-      {{ selectedFile() ? 'task_alt' : 'cloud_upload' }}
-    </mat-icon>
+    <app-fa-icon class="drop-zone-icon" aria-hidden="true" [name]="selectedFile() ? 'task_alt' : 'cloud_upload'"></app-fa-icon>
 
     <div class="drop-zone-text">
       @if (selectedFile(); as file) {
@@ -65,9 +63,22 @@
       [attr.aria-describedby]="inputId() + '-label'"
       (click)="openPicker()"
     >
-      <mat-icon aria-hidden="true">folder_open</mat-icon>
+      <app-fa-icon aria-hidden="true" name="folder_open"></app-fa-icon>
       {{ selectedFile() ? 'تغییر فایل' : buttonLabel() }}
     </button>
+
+    @if (camera()) {
+      <button
+        type="button"
+        mat-stroked-button
+        class="camera-button"
+        [disabled]="!interactive() || cameraBusy()"
+        (click)="startCamera()"
+      >
+        <app-fa-icon name="photo_camera" aria-hidden="true"></app-fa-icon>
+        {{ cameraBusy() ? 'در حال آماده‌سازی…' : 'گرفتن عکس با وبکم' }}
+      </button>
+    }
 
     @if (canCrop()) {
       <button
@@ -77,7 +88,7 @@
         [disabled]="!interactive()"
         (click)="openCrop()"
       >
-        <mat-icon aria-hidden="true">crop</mat-icon>
+        <app-fa-icon aria-hidden="true" name="crop"></app-fa-icon>
         برش تصویر
       </button>
     }
@@ -92,10 +103,23 @@
         [disabled]="!interactive()"
         (click)="clear()"
       >
-        <mat-icon aria-hidden="true">delete_outline</mat-icon>
+        <app-fa-icon aria-hidden="true" name="delete_outline"></app-fa-icon>
       </button>
     }
   </div>
+
+  @if (cameraOpen()) {
+    <div class="camera-panel">
+      <video #cameraVideo class="camera-video" autoplay playsinline muted [attr.aria-label]="'پیش‌نمایش وبکم برای ' + label()"></video>
+      <div class="camera-actions">
+        <button type="button" mat-raised-button color="primary" (click)="capturePhoto()">
+          <app-fa-icon name="photo_camera" aria-hidden="true"></app-fa-icon>
+          ثبت عکس
+        </button>
+        <button type="button" mat-stroked-button (click)="stopCamera()">انصراف</button>
+      </div>
+    </div>
+  }
 
   @if (effectiveProgress() !== null) {
     <div class="file-picker-progress">
@@ -145,7 +169,7 @@
         <img [src]="url" [alt]="'پیش‌نمایش ' + label()" class="preview-image" />
       } @else {
         <div class="preview-placeholder" [attr.aria-hidden]="true">
-          <mat-icon>image</mat-icon>
+          <app-fa-icon name="image"></app-fa-icon>
         </div>
       }
     </div>
@@ -165,7 +189,7 @@
         <header class="crop-header">
           <strong>برش تصویر</strong>
           <button type="button" mat-icon-button aria-label="بستن برش" (click)="cropOpen.set(false)">
-            <mat-icon aria-hidden="true">close</mat-icon>
+            <app-fa-icon aria-hidden="true" name="close"></app-fa-icon>
           </button>
         </header>
         <div

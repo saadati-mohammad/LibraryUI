@@ -29,7 +29,18 @@
     </section>
 
     <section class="surface" aria-labelledby="items-title">
-      <h2 id="items-title">فهرست نسخه‌ها</h2><p>برای چاپ QR حداکثر ۵۰ نسخه انتخاب کنید.</p><button type="button" [disabled]="!selectedLabelIds.size || loading" (click)="showLabels()">آماده‌سازی برچسب‌ها</button>@if (!selectedLabelIds.size) { <small> برای فعال شدن این دکمه دست‌کم یک نسخه انتخاب کنید.</small> }@if(labelItems.length){<app-print-labels [items]="labelItems"></app-print-labels>}
+      <h2 id="items-title">فهرست نسخه‌ها</h2><p>برای چاپ QR حداکثر ۵۰ نسخه انتخاب کنید. با تیک‌زدن نسخه‌ها، عملیات گروهی روی انتخاب‌شده‌ها اعمال می‌شود.</p>
+      <div class="fields">
+        <label>وضعیت گروهی
+          <select name="batchStatus" [(ngModel)]="batchStatus" [disabled]="saving || loading || !selectedLabelIds.size">
+            @for (status of editableStatuses; track status) { <option [value]="status">{{ labels[status] }}</option> }
+          </select>
+        </label>
+        <button type="button" [disabled]="saving || loading || !selectedLabelIds.size" (click)="applyBatchStatus()">اعمال وضعیت گروهی</button>
+        <label>محل گروهی <input name="batchLocation" [(ngModel)]="batchLocation" maxlength="120" autocomplete="off" [disabled]="saving || loading || !selectedLabelIds.size"></label>
+        <button type="button" [disabled]="saving || loading || !selectedLabelIds.size || !batchLocation.trim()" (click)="applyBatchLocation()">اعمال محل گروهی</button>
+        <small>{{ selectedCount }} نسخه انتخاب شده است.</small>
+      </div><button type="button" [disabled]="!selectedLabelIds.size || loading" (click)="showLabels()">آماده‌سازی برچسب‌ها</button>@if (!selectedLabelIds.size) { <small> برای فعال شدن این دکمه دست‌کم یک نسخه انتخاب کنید.</small> }@if(labelItems.length){<app-print-labels [items]="labelItems"></app-print-labels>}
       <button type="button" [disabled]="saving || loading" (click)="load()">بازخوانی</button>
       @if (!loading && items.length === 0) { <p>برای این کتاب نسخه‌ای ثبت نشده است. نسخه اضافه کنید یا نسخه‌های کمبود را تکمیل کنید.</p> }
       @for (item of items; track item.id) {

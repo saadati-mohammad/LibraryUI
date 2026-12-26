@@ -40,6 +40,30 @@ describe('PublicHomeComponent (row 133)', () => {
     expect(host.querySelectorAll('.book-card').length).toBe(2);
   });
 
+  it('swipes the newest carousel with pointer gestures (row 133)', () => {
+    const { fixture, host } = setup(() => of(page([book(1), book(2), book(3)])));
+    const component = fixture.componentInstance;
+    const scroll = vi.spyOn(component, 'scrollNewest').mockImplementation(() => undefined);
+    const track = host.querySelector('#newest-carousel-track')!;
+    const pointer = (type: string, clientX: number): void => {
+      const event = new Event(type, { bubbles: true });
+      Object.defineProperty(event, 'clientX', { value: clientX });
+      Object.defineProperty(event, 'target', { value: track });
+      track.dispatchEvent(event);
+    };
+    // Swipe left → next, swipe right → previous, short drag → nothing.
+    pointer('pointerdown', 200);
+    pointer('pointerup', 120);
+    expect(scroll).toHaveBeenCalledWith(1);
+    pointer('pointerdown', 100);
+    pointer('pointerup', 180);
+    expect(scroll).toHaveBeenCalledWith(-1);
+    scroll.mockClear();
+    pointer('pointerdown', 100);
+    pointer('pointerup', 110);
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
   it('offers a search scope selector and forwards the scope to the catalog', () => {
     const { fixture, router } = setup(() => of(page([book(1)])));
     const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);

@@ -19,6 +19,7 @@ import { IMAGE_FILE_RULES } from '../../util/file.util';
       [allowUrl]="allowUrl()"
       [allowedUrlHosts]="allowedHosts()"
       [progress]="progress()"
+      [camera]="camera()"
       [currentPreviewUrl]="storedUrl()"
       (validationError)="lastError.set($event)"
       (fileChange)="lastFile.set($event)"
@@ -33,6 +34,7 @@ class HostComponent {
   readonly allowUrl = signal(false);
   readonly allowedHosts = signal<string[]>([]);
   readonly progress = signal<number | null>(null);
+  readonly camera = signal(false);
   readonly storedUrl = signal<string | null>(null);
   readonly lastError = signal<string | null>('unset');
   readonly lastFile = signal<File | null>(null);
@@ -229,5 +231,28 @@ describe('FilePickerComponent', () => {
     setFiles(input, [new File(['img'], 'cover.jpg', { type: 'image/jpeg' })]);
     hostFixture.detectChanges();
     expect(hostElement().querySelector('.crop-button')?.textContent).toContain('برش تصویر');
+  });
+
+  it('row 61: shows the webcam button only when camera capture is enabled', async () => {
+    hostFixture.componentInstance.camera.set(true);
+    hostFixture.detectChanges();
+    const button = [...hostElement().querySelectorAll('button')].find(b => b.textContent?.includes('گرفتن عکس با وبکم'));
+    expect(button).toBeTruthy();
+
+    hostFixture.componentInstance.camera.set(false);
+    hostFixture.detectChanges();
+    const hidden = [...hostElement().querySelectorAll('button')].some(b => b.textContent?.includes('گرفتن عکس با وبکم'));
+    expect(hidden).toBe(false);
+  });
+
+  it('row 61: explains in Persian when the browser has no camera support', async () => {
+    hostFixture.componentInstance.camera.set(true);
+    hostFixture.detectChanges();
+    const button = [...hostElement().querySelectorAll('button')].find(b => b.textContent?.includes('گرفتن عکس با وبکم'))!;
+    button.click();
+    await hostFixture.whenStable();
+    hostFixture.detectChanges();
+    expect(hostElement().querySelector('.file-picker-error')?.textContent).toContain('دوربین');
+    expect(hostFixture.componentInstance.lastError()).toContain('دوربین');
   });
 });
