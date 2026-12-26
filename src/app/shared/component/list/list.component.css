@@ -458,3 +458,5 @@
 .empty-state-action{display:inline-grid;place-items:center;min-height:44px;margin-top:12px;padding:0 20px;border-radius:10px;background:var(--green);color:var(--app-surface);font-weight:700;text-decoration:none}
 .empty-state-action:hover{background:var(--app-brand-800)}
 .lux-table input[type="checkbox"]{width:22px;height:22px;accent-color:var(--accent)}
+
+.numeric-cell{display:block;text-align:end;font-variant-numeric:tabular-nums}

@@ -51,7 +51,7 @@
         <span class="file-meta">{{ selectedSize() }}</span>
       } @else {
         <span class="file-name">{{ buttonLabel() }}</span>
-        <span class="file-meta">فایل را بکشید و رها کنید یا برای انتخاب کلیک کنید</span>
+        <span class="file-meta">{{ allowUrl() ? 'فایل را بکشید و رها کنید، بچسبانید (Ctrl+V) یا برای انتخاب کلیک کنید' : 'فایل را بکشید و رها کنید یا برای انتخاب کلیک کنید' }}</span>
       }
     </div>
   </div>
@@ -69,6 +69,19 @@
       {{ selectedFile() ? 'تغییر فایل' : buttonLabel() }}
     </button>
 
+    @if (canCrop()) {
+      <button
+        type="button"
+        mat-stroked-button
+        class="crop-button"
+        [disabled]="!interactive()"
+        (click)="openCrop()"
+      >
+        <mat-icon aria-hidden="true">crop</mat-icon>
+        برش تصویر
+      </button>
+    }
+
     @if (selectedFile()) {
       <button
         type="button"
@@ -83,6 +96,48 @@
       </button>
     }
   </div>
+
+  @if (effectiveProgress() !== null) {
+    <div class="file-picker-progress">
+      <div
+        class="progress-track"
+        role="progressbar"
+        [attr.aria-valuenow]="effectiveProgress()"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        [attr.aria-label]="'پیشرفت ' + label()"
+      >
+        <div class="progress-fill" [style.width.%]="effectiveProgress()"></div>
+      </div>
+      <span class="progress-label">{{ effectiveProgress() }}٪</span>
+    </div>
+  }
+
+  @if (allowUrl()) {
+    <div class="url-row">
+      <label class="url-field">
+        <span>یا از نشانی دریافت کنید</span>
+        <input
+          type="url"
+          dir="ltr"
+          [value]="urlText()"
+          placeholder="https://example.com/image.jpg"
+          [disabled]="!interactive() || fetchingUrl()"
+          (input)="onUrlInput($event)"
+          (keydown.enter)="fetchFromUrl()"
+        />
+      </label>
+      <button
+        type="button"
+        mat-stroked-button
+        class="url-button"
+        [disabled]="!interactive() || fetchingUrl() || !urlText().trim()"
+        (click)="fetchFromUrl()"
+      >
+        {{ fetchingUrl() ? 'در حال دریافت…' : 'دریافت از نشانی' }}
+      </button>
+    </div>
+  }
 
   @if (preview()) {
     <div class="preview-box">
@@ -102,6 +157,64 @@
 
   @if (error(); as message) {
     <p class="file-picker-error" [id]="inputId() + '-error'" role="alert">{{ message }}</p>
+  }
+
+  @if (cropOpen()) {
+    <div class="crop-overlay" tabindex="-1" (keydown.escape)="cropOpen.set(false)">
+      <section class="crop-dialog" role="dialog" aria-modal="true" aria-label="برش تصویر">
+        <header class="crop-header">
+          <strong>برش تصویر</strong>
+          <button type="button" mat-icon-button aria-label="بستن برش" (click)="cropOpen.set(false)">
+            <mat-icon aria-hidden="true">close</mat-icon>
+          </button>
+        </header>
+        <div
+          #cropFrame
+          class="crop-frame"
+          [style.aspect-ratio]="cropAspectCss()"
+          (pointerdown)="onCropPointerDown($event)"
+          (pointermove)="onCropPointerMove($event)"
+          (pointerup)="onCropPointerUp()"
+          (pointercancel)="onCropPointerUp()"
+        >
+          <img
+            class="crop-img"
+            [src]="cropSrc()"
+            alt=""
+            draggable="false"
+            [style.width.px]="cropDisplayW()"
+            [style.height.px]="cropDisplayH()"
+            [style.transform]="cropImgTransform()"
+          />
+        </div>
+        <div class="crop-controls">
+          <label>قاب
+            <select [value]="cropAspect()" (change)="onCropAspectChange($event)" aria-label="نسبت قاب برش">
+              <option value="free">آزاد (ابعاد اصلی)</option>
+              <option value="1:1">مربع</option>
+              <option value="4:3">۴:۳</option>
+              <option value="16:9">۱۶:۹</option>
+            </select>
+          </label>
+          <label>بزرگ‌نمایی
+            <input
+              type="range"
+              min="100"
+              max="300"
+              step="5"
+              [value]="cropZoom() * 100"
+              (input)="onCropZoom($any($event.target).value)"
+              aria-label="درجهٔ بزرگ‌نمایی"
+            />
+          </label>
+        </div>
+        <p class="crop-hint">برای جابه‌جایی تصویر بکشید.</p>
+        <footer class="crop-footer">
+          <button type="button" mat-stroked-button (click)="cropOpen.set(false)">انصراف</button>
+          <button type="button" mat-raised-button color="primary" (click)="applyCrop()">اعمال برش</button>
+        </footer>
+      </section>
+    </div>
   }
 
   <!-- Announced politely so the selection is perceivable without sight of the control. -->

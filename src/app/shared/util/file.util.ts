@@ -160,13 +160,72 @@ export function isBase64Image(value: string | null | undefined): boolean {
 }
 
 /** Reads a File as a data URL. Resolves to null outside the browser. */
-export function readFileAsDataUrl(file: File): Promise<string | null> {
+export function readFileAsDataUrl(file: File, onProgress?: (percent: number) => void): Promise<string | null> {
   return new Promise((resolve) => {
     const reader = new FileReader();
+    reader.onprogress = (event) => {
+      if (event.lengthComputable && event.total > 0) {
+        onProgress?.(Math.min(100, Math.round((event.loaded / event.total) * 100)));
+      }
+    };
     reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : null);
     reader.onerror = () => resolve(null);
     reader.readAsDataURL(file);
   });
+}
+
+/** Clamps `value` into `[min, max]`. */
+export function clampNumber(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+/** Source-pixel rectangle visible inside a cover-fit crop frame. */
+export interface CropSourceRect {
+  sx: number;
+  sy: number;
+  sw: number;
+  sh: number;
+  scale: number;
+}
+
+/**
+ * Geometry for the picker cropper (row 108): the image is cover-fit into the
+ * frame at `zoom` (≥1), then panned by `(panX, panY)` pixels (clamped so the
+ * frame stays covered). Returns the source rectangle to draw from the natural
+ * image — pure math so it is unit-testable without a canvas.
+ */
+export function computeCropSourceRect(
+  frameW: number, frameH: number, naturalW: number, naturalH: number,
+  zoom: number, panX: number, panY: number,
+): CropSourceRect {
+  const safeZoom = Math.max(1, zoom);
+  const scale = Math.max(frameW / naturalW, frameH / naturalH) * safeZoom;
+  const dispW = naturalW * scale;
+  const dispH = naturalH * scale;
+  const maxPanX = Math.max(0, (dispW - frameW) / 2);
+  const maxPanY = Math.max(0, (dispH - frameH) / 2);
+  const cx = clampNumber(panX, -maxPanX, maxPanX);
+  const cy = clampNumber(panY, -maxPanY, maxPanY);
+  const imgX = (frameW - dispW) / 2 + cx;
+  const imgY = (frameH - dispH) / 2 + cy;
+  const sw = frameW / scale;
+  const sh = frameH / scale;
+  return {
+    sx: clampNumber(-imgX / scale, 0, Math.max(0, naturalW - sw)),
+    sy: clampNumber(-imgY / scale, 0, Math.max(0, naturalH - sh)),
+    sw, sh, scale,
+  };
+}
+
+/** Maximum pan offsets (px) for a cover-fit frame at the given zoom. */
+export function cropPanBounds(
+  frameW: number, frameH: number, naturalW: number, naturalH: number, zoom: number,
+): { maxX: number; maxY: number } {
+  const scale = Math.max(frameW / naturalW, frameH / naturalH) * Math.max(1, zoom);
+  return {
+    maxX: Math.max(0, (naturalW * scale - frameW) / 2),
+    maxY: Math.max(0, (naturalH * scale - frameH) / 2),
+  };
 }
 
 /**

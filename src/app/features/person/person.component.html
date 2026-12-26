@@ -325,7 +325,7 @@
       <div class="mt-6 space-y-3">
         <!-- ورودی فایل بومی با انتخاب‌گر دسترس‌پذیر: نام/حجم فایل، پیش‌نمایش، حذف،
         کشیدن‌ورهاکردن و اعتبارسنجی نوع/حجم. -->
-        <app-file-picker inputId="personProfilePicture" testId="person-picture-input"
+        <app-file-picker inputId="personProfilePicture" testId="person-picture-input" [crop]="true" [allowUrl]="true"
           formControlName="profilePicture" label="عکس پروفایل" buttonLabel="انتخاب تصویر پروفایل"
           accept="image/*" [rules]="imageRules" [preview]="true" [currentPreviewUrl]="picturePreviewUrl"
           [hint]="'فرمت‌های تصویری تا ۲ مگابایت.'" (fileChange)="onPictureFileChange()"

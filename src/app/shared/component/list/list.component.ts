@@ -36,6 +36,7 @@ export interface TableColumn<T = TableRow> {
   sortKey?: string; // نام فیلد سرور برای مرتب‌سازی؛ بدون آن هدر دکمهٔ مرتب‌سازی ندارد (ردیف‌های ۳۱ و ۱۱۹)
   width?: number; // عرض آغازین ستون (پیکسل)؛ از پنل ستون‌ها قابل تغییر و ذخیره است
   truncate?: boolean; // نمایش کوتاه‌شده با tooltip متن کامل در سلول
+  numeric?: boolean; // تراز پایان + ارقام هم‌عرض جدولی برای مقادیر عددی (ردیف ۱۱۹)
   isImageColumn?: boolean; // برای شناسایی ستون تصویر
   imageSrc?(element: T): string | null; // برای دریافت منبع تصویر
   defaultImage?: string; // مسیر تصویر پیش‌فرض

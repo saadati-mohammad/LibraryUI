@@ -115,7 +115,7 @@
             </th>
             <td mat-cell *matCellDef="let element" [attr.data-label]="column.header" [ngClass]="getCellClass(column, element)"
               [matTooltip]="column.truncate ? column.cell(element) : getCellTooltip(column, element)" matTooltipPosition="above">
-              <span [class]="column.badgeClass?.(element) || ''" [class.truncate-cell]="column.truncate">{{ column.cell(element) }}</span>
+              <span [class]="column.badgeClass?.(element) || ''" [class.truncate-cell]="column.truncate" [class.numeric-cell]="column.numeric">{{ column.cell(element) }}</span>
             </td>
           }
           <!-- تمپلیت جدید برای ستون تصویر -->
