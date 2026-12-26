@@ -1,6 +1,30 @@
 /* styles.css - Global Styles */
 @import "tailwindcss";
-@import "@fontsource-variable/vazirmatn";
+/* Vazirmatn Variable — self-hosted subsets (row 101). Stable /fonts/ URLs so index.html can preload them. */
+@font-face {
+  font-family: 'Vazirmatn Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(/fonts/vazirmatn-arabic-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC,U+102E0-102FB,U+10E60-10E7E,U+10EC2-10EC4,U+10EFC-10EFF,U+1EE00-1EE03,U+1EE05-1EE1F,U+1EE21-1EE22,U+1EE24,U+1EE27,U+1EE29-1EE32,U+1EE34-1EE37,U+1EE39,U+1EE3B,U+1EE42,U+1EE47,U+1EE49,U+1EE4B,U+1EE4D-1EE4F,U+1EE51-1EE52,U+1EE54,U+1EE57,U+1EE59,U+1EE5B,U+1EE5D,U+1EE5F,U+1EE61-1EE62,U+1EE64,U+1EE67-1EE6A,U+1EE6C-1EE72,U+1EE74-1EE77,U+1EE79-1EE7C,U+1EE7E,U+1EE80-1EE89,U+1EE8B-1EE9B,U+1EEA1-1EEA3,U+1EEA5-1EEA9,U+1EEAB-1EEBB,U+1EEF0-1EEF1;
+}
+@font-face {
+  font-family: 'Vazirmatn Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(/fonts/vazirmatn-latin-ext-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Vazirmatn Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(/fonts/vazirmatn-latin-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
 @import "@fullcalendar/angular/skeleton.css";
 @import "@fullcalendar/angular/themes/classic/theme.css";
 @import "@fullcalendar/angular/themes/classic/palette.css";
@@ -322,50 +346,104 @@ select.border-gray-300:disabled {
 /* Staff screens use Tailwind's fixed light utility colours in their templates. Map
    those utilities onto the active theme so text and cards do not stay dark-on-dark or
    light-on-white after the theme toggle. Public pages keep their own fixed light palette. */
-[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation) .bg-white {
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .bg-white {
   background-color: var(--app-dark-bg-secondary) !important;
   color: var(--app-dark-text-primary);
 }
 
-[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation) .bg-gray-50,
-[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation) .bg-indigo-100,
-[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation) .bg-blue-100,
-[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation) .bg-green-100,
-[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation) .bg-red-100,
-[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation) .bg-amber-100 {
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .bg-gray-50,
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .bg-indigo-100,
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .bg-blue-100,
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .bg-green-100,
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .bg-red-100,
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .bg-amber-100 {
   background-color: var(--app-dark-bg-tertiary) !important;
 }
 
-[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation) .text-gray-900,
-[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation) .text-gray-800,
-[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation) .text-gray-700,
-[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation) .text-indigo-900 {
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .text-gray-900,
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .text-gray-800,
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .text-gray-700,
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .text-indigo-900 {
   color: var(--app-dark-text-primary) !important;
 }
 
-[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation) .text-gray-600,
-[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation) .text-gray-500 {
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .text-gray-600,
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .text-gray-500 {
   color: var(--app-dark-text-secondary) !important;
 }
 
-[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation) .text-indigo-600,
-[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation) .text-indigo-800,
-[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation) .text-indigo-700,
-[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation) .text-blue-700 {
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .text-indigo-600,
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .text-indigo-800,
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .text-indigo-700,
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .text-blue-700 {
   color: var(--app-dark-accent-primary) !important;
 }
 
 /* Green action icons and labels need a light foreground on dark staff surfaces. */
-[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation) .text-green-700 {
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .text-green-700 {
   color: var(--app-success-color) !important;
 }
 
-[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation) button.bg-yellow-400 {
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) button.bg-yellow-400 {
   color: #3b2f00 !important;
 }
 
-[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation) button.bg-green-500 {
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) button.bg-green-500 {
   background-color: #166534 !important;
+}
+
+/* Extended coverage (modal-projected content lands under app-modal in the DOM,
+   so the staff-host list alone missed the add-book/person/loan dialogs). */
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .bg-indigo-50,
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .bg-blue-50,
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .bg-emerald-50,
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .bg-red-50 {
+  background-color: var(--app-dark-bg-tertiary) !important;
+}
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .hover\:bg-indigo-50:hover,
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .hover\:bg-red-50:hover,
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .hover\:bg-gray-100:hover,
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .hover\:bg-indigo-100:hover {
+  background-color: var(--app-dark-bg-tertiary) !important;
+}
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .bg-yellow-100 {
+  background-color: var(--app-warning-bg) !important;
+}
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .text-yellow-800,
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .hover\:text-yellow-900:hover,
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .text-amber-800 {
+  color: var(--app-warning-text) !important;
+}
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .text-red-700,
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .text-red-800,
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .hover\:text-red-800:hover,
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .hover\:text-red-900:hover {
+  color: var(--app-danger-text) !important;
+}
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .text-indigo-950,
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .text-emerald-950,
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .text-gray-950,
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .text-slate-900,
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .text-slate-800 {
+  color: var(--app-dark-text-primary) !important;
+}
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .text-blue-600,
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .hover\:text-blue-800:hover,
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .hover\:text-blue-900:hover,
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .hover\:text-green-900:hover {
+  color: var(--app-dark-accent-primary) !important;
+}
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .hover\:text-gray-900:hover {
+  color: var(--app-dark-text-primary) !important;
+}
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) :is(.border-indigo-300, .border-indigo-200, .border-emerald-300, .border-emerald-200, .border-gray-300, .border-gray-400, .border-gray-200, .border-blue-200) {
+  border-color: var(--app-dark-border-color-stronger) !important;
+}
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .border-red-300 {
+  border-color: var(--app-danger-border) !important;
+}
+[data-theme='dark'] :is(app-dashboard, app-book, app-person, app-loan, app-reservation, app-modal) .placeholder\:text-gray-600::placeholder {
+  color: var(--app-dark-text-secondary) !important;
 }
 
 /* ----------------------------------------- */
@@ -634,24 +712,6 @@ small {
   body.printing-receipt app-print-labels.print-active { position: absolute; inset: 0; width: 100%; background: white; }
 }
 
-/* Optional display preferences. Components that use semantic tokens inherit contrast. */
-html[data-text-size='large'] { font-size: max(18px, 2.35vh); }
-html[data-text-size='larger'] { font-size: max(20px, 2.6vh); }
-/* Dyslexia-friendly reading mode (row 38): roomier leading/spacing. Letter-spacing is
-   deliberately untouched — it would break the joins of Persian script. */
-html[data-dyslexia] body { line-height: 2; word-spacing: 0.08em; font-weight: 500; }
-html[data-dyslexia] p, html[data-dyslexia] li, html[data-dyslexia] td { line-height: 2; }
-
-html[data-high-contrast] {
-  --app-light-bg-primary: #fff; --app-light-bg-secondary: #fff; --app-light-bg-tertiary: #f1f1f1;
-  --app-light-text-primary: #000; --app-light-text-secondary: #111; --app-light-text-link: #003d9b;
-  --app-light-border-color: #444; --app-light-border-color-stronger: #111;
-  --app-light-accent-primary: #00489e; --app-light-accent-primary-rgb: 0,72,158;
-  --mat-table-background-color: #fff; --mat-table-header-headline-color: #000;
-  --mat-table-row-item-label-text-color: #000; --mat-paginator-container-background-color: #fff;
-  --mat-paginator-container-text-color: #000; --mat-paginator-enabled-icon-color: #000;
-}
-html[data-high-contrast] :focus-visible { outline: 3px solid #00489e; outline-offset: 2px; }
 @media (forced-colors: active) { :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; } }
 
 /* متن فقط برای صفحه‌خوان (اعلام تغییر مسیر و پیام‌های زنده). */

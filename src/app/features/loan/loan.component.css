@@ -5,19 +5,21 @@
   font-weight: 600;
   text-align: center;
   display: inline-block;
-  color: white;
 }
 
 .status-on-loan {
-  background-color: var(--app-info-text); /* blue-500 */
+  background-color: var(--app-info-bg);
+  color: var(--app-info-text);
 }
 
 .status-returned {
-  background-color: var(--app-brand-700); /* green-600 */
+  background-color: var(--app-success-bg);
+  color: var(--app-success-text);
 }
 
 .status-overdue {
-  background-color: var(--app-danger-text); /* red-600 */
+  background-color: var(--app-danger-bg);
+  color: var(--app-danger-text);
 }
 
 .return-scan-panel {

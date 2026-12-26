@@ -57,8 +57,9 @@ import { Permission, permissionLabel as labelForPermission, permissionsForRole }
         </form>
         @if (invitation()) {
           <div class="invite-result" role="status">
-            <p>دعوت <b dir="ltr">{{invitation()!.email}}</b> تا <b>{{invitation()!.expiresAt}}</b> معتبر است. لینک زیر را برای کارمند ارسال کنید:</p>
-            <code dir="ltr">{{invitationLink()}}</code>
+            <p>دعوت <b dir="ltr">{{invitation()!.email}}</b> تا <b>{{invitation()!.expiresAt}}</b> معتبر است. کد دعوت را در اختیار کارمند قرار دهید:</p>
+            <code dir="ltr">{{invitation()!.token}}</code>
+            <p class="help">پس از پذیرش دعوت در سرور، حساب کارمند با رمز انتخابی خودش ساخته می‌شود؛ رمز عبور را به‌جای کارمند وارد نکنید.</p>
           </div>
         }
       </section>
@@ -105,7 +106,7 @@ import { Permission, permissionLabel as labelForPermission, permissionsForRole }
     h2{font-size:1.15rem;margin:0 0 18px}.account-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
     label{display:grid;gap:7px;font-weight:650;font-size:.92rem}input,select{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--app-light-border-color);border-radius:9px;background:var(--app-surface);color:var(--app-brand-text);font:inherit}
     input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--app-success-text);outline-offset:2px}.form-actions{display:flex;gap:10px;align-items:center}
-    button{min-height:40px;border:0;border-radius:9px;padding:9px 15px;font:inherit;font-weight:700;cursor:pointer}.primary{background:var(--app-success-text);color:white;margin-top: 1.9rem;}.secondary{background:var(--app-success-bg);color:var(--app-brand-text)}.danger{background:var(--app-danger-bg);color:var(--app-danger-text)}
+    button{min-height:40px;border:0;border-radius:9px;padding:9px 15px;font:inherit;font-weight:700;cursor:pointer}.primary{background:var(--app-brand-primary);color:var(--app-on-brand);margin-top: 1.9rem;}.secondary{background:var(--app-success-bg);color:var(--app-brand-text)}.danger{background:var(--app-danger-bg);color:var(--app-danger-text)}
     button:disabled{opacity:.6;cursor:wait}.help,.empty{color:var(--app-text-muted);font-size:.9rem;margin:14px 0 0}.username{align-self:center;color:var(--app-text-muted)}
     .section-heading{display:flex;justify-content:space-between;align-items:center}.section-heading h2{margin-bottom:0}.account-list{display:grid;gap:10px;margin-top:18px}
     .list-filters{display:grid;grid-template-columns:minmax(180px,1fr) minmax(150px,.45fr);gap:8px 14px;align-items:center;margin-top:18px}.list-filters label{font-size:.88rem}.list-filters input,.list-filters select{min-height:42px}
@@ -162,11 +163,6 @@ export class StaffAccountsComponent implements OnInit {
   readonly inviteDraft = { email: '', role: 'LIBRARIAN' as StaffRole };
   readonly inviting = signal(false);
   readonly invitation = signal<StaffInvitation | null>(null);
-  readonly invitationLink = computed(() => {
-    const inv = this.invitation();
-    return inv ? `${location.origin}/register?invite=${encodeURIComponent(inv.token)}` : '';
-  });
-
   invite(): void {
     if (this.inviting()) return;
     this.inviting.set(true); this.error.set(null); this.notice.set(null);

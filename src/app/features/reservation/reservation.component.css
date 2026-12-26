@@ -21,8 +21,8 @@
 :host ::ng-deep .fc .fc-col-header-cell-cushion { padding: .5rem .2rem; color: var(--app-light-text-secondary); text-decoration: none; }
 :host ::ng-deep .fc .fc-daygrid-day-frame { min-height: 5.4rem; }
 :host ::ng-deep .fc .fc-daygrid-event { white-space: normal; }
-:host ::ng-deep .fc .reservation-event { background: var(--app-info-text); border-color: var(--app-info-text); color: white; }
-:host ::ng-deep .fc .reservation-expiry-event { background: var(--app-brand-700); border-color: var(--app-brand-link); color: white; }
+:host ::ng-deep .fc .reservation-event { background: var(--app-info-text); border-color: var(--app-info-text); color: var(--app-info-bg); }
+:host ::ng-deep .fc .reservation-expiry-event { background: var(--app-brand-700); border-color: var(--app-brand-link); color: var(--app-on-brand); }
 :host ::ng-deep .fc .fc-day-today { background: rgb(59 130 246 / .12) !important; }
 @media (max-width: 640px) {
   .reservation-calendar { padding: 1rem .65rem; }

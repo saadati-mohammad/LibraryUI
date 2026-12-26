@@ -23,7 +23,7 @@ import { BatchOperationsService } from '../../core/service/batch-operations.serv
     .fields { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; }
     label { display: grid; gap: .35rem; font-weight: 600; }
     input, select { border: 1px solid var(--app-light-border-color-stronger); border-radius: 6px; padding: .6rem; background: var(--app-light-bg-secondary); color: var(--app-light-text-primary); min-height: 44px; }
-    button, .back { border-radius: 6px; min-height: 44px; padding: .6rem 1rem; background: var(--app-brand-primary); color: white; border: 0; cursor: pointer; text-decoration: none; }
+    button, .back { border-radius: 6px; min-height: 44px; padding: .6rem 1rem; background: var(--app-brand-primary); color: var(--app-on-brand); border: 0; cursor: pointer; text-decoration: none; }
     button:disabled { opacity: .55; cursor: not-allowed; }
     .back { display: inline-flex; align-items: center; }
     .notice { padding: .75rem; border-radius: 8px; background: var(--app-light-bg-tertiary); }

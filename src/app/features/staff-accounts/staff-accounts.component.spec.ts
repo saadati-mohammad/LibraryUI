@@ -53,7 +53,7 @@ describe('StaffAccountsComponent effective permissions (row 163)', () => {
     expect(host.textContent).toContain('ساخت دعوت');
   });
 
-  it('row 86: creates an invitation and shows the accept link with the token', () => {
+  it('row 86: creates an invitation and shows the invitation code to hand over', () => {
     const { fixture, host } = render();
     const component = fixture.componentInstance;
     component.inviteDraft.email = 'new@example.com';
@@ -62,8 +62,8 @@ describe('StaffAccountsComponent effective permissions (row 163)', () => {
     fixture.detectChanges();
 
     expect(component.invitation()?.token).toBe('tok-123');
-    expect(component.invitationLink()).toContain('tok-123');
-    expect(host.textContent).toContain('لینک زیر را برای کارمند ارسال کنید');
+    expect(host.querySelector('.invite-result code')?.textContent).toContain('tok-123');
+    expect(host.textContent).toContain('کد دعوت را در اختیار کارمند قرار دهید');
   });
 
   it('updates the preview live when the role changes to ADMIN', () => {
