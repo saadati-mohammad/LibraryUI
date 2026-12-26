@@ -1,5 +1,5 @@
 import type { IScannerControls } from '@zxing/browser';
-import { CameraBarcodeScannerService, computeGuideCropRect, waitForFirstFrame } from './camera-barcode-scanner.service';
+import { CameraBarcodeScannerService, SQUARE_GUIDE_VIEWFINDER, acceptDecodedScan, computeGuideCropRect, waitForFirstFrame } from './camera-barcode-scanner.service';
 
 describe('CameraBarcodeScannerService', () => {
   let service: CameraBarcodeScannerService;
@@ -84,5 +84,27 @@ describe('computeGuideCropRect (row 52)', () => {
     const rect = computeGuideCropRect(16, 12);
     expect(rect.w).toBeGreaterThanOrEqual(8);
     expect(rect.h).toBeGreaterThanOrEqual(8);
+  });
+});
+
+describe('acceptDecodedScan (row 158)', () => {
+  it('accepts a valid ISBN-13 and strips the EAN-5 addon', () => {
+    expect(acceptDecodedScan('9780306406157', 'ean_13')).toBe('9780306406157');
+    expect(acceptDecodedScan('978030640615750000', 'EAN_13')).toBe('9780306406157');
+  });
+
+  it('rejects an ISBN-13 with a bad check digit but passes Code128 payloads through', () => {
+    expect(acceptDecodedScan('9780306406158', 'ean_13')).toBeNull();
+    expect(acceptDecodedScan('9780306406158', 'code_128')).toBe('9780306406158');
+    expect(acceptDecodedScan('ITEM-0042', 'data_matrix')).toBe('ITEM-0042');
+    expect(acceptDecodedScan('  ', 'qr_code')).toBeNull();
+    expect(acceptDecodedScan(null)).toBeNull();
+  });
+
+  it('keeps the square guide crop inside the frame', () => {
+    const rect = computeGuideCropRect(1200, 900, SQUARE_GUIDE_VIEWFINDER);
+    expect(rect.x + rect.w).toBeLessThanOrEqual(1200);
+    expect(rect.y + rect.h).toBeLessThanOrEqual(900);
+    expect(rect.w).toBeGreaterThan(0);
   });
 });

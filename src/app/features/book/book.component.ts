@@ -32,6 +32,7 @@ import { FilePickerComponent } from "../../shared/component/file-picker/file-pic
 import { BookMetadata, BookMetadataService } from "../../core/service/book-metadata.service";
 import { PhoneBarcodeRelayService, PhoneScannerSession } from "../../core/service/phone-barcode-relay.service";
 import { isValidIsbn, isbn13To10, isbn10To13, normalizeIsbn } from "../../core/util/isbn.util";
+import { normalizeFaInput } from "../../core/util/persian-text.util";
 import { PagedFilterPage } from '../../shared/component/paged-filter-page';
 import { BookFormFactory, todayIso } from './book-form.factory';
 import { InputDeviceService } from '../../core/service/input-device.service';
@@ -259,7 +260,14 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
   loadBooks(): void {
     this.bookListSubscription?.unsubscribe();
     this.isLoadingTable = true;
-    const filters: BookFilterModel = this.bookFiltersForm.value;
+    const filters: BookFilterModel = { ...this.bookFiltersForm.value };
+    // Row 125: normalize Persian/Arabic-script input before it reaches the API.
+    for (const key of ['title', 'author', 'translator', 'publisher', 'subject', 'description', 'summary', 'language', 'edition', 'librarySection', 'shelfCode'] as const) {
+      const value = filters[key];
+      if (typeof value === 'string' && value) filters[key] = normalizeFaInput(value);
+    }
+    if (filters.isbn10) filters.isbn10 = normalizeIsbn(filters.isbn10);
+    if (filters.isbn13) filters.isbn13 = normalizeIsbn(filters.isbn13);
     const cleanFilters: Partial<BookFilterModel> = {};
     Object.entries(filters).forEach(([key, value]) => {
       if (value !== null && value !== undefined && value !== '' && !(typeof value === 'number' && isNaN(value))) {

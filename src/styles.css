@@ -631,6 +631,11 @@ small {
 /* Optional display preferences. Components that use semantic tokens inherit contrast. */
 html[data-text-size='large'] { font-size: max(18px, 2.35vh); }
 html[data-text-size='larger'] { font-size: max(20px, 2.6vh); }
+/* Dyslexia-friendly reading mode (row 38): roomier leading/spacing. Letter-spacing is
+   deliberately untouched — it would break the joins of Persian script. */
+html[data-dyslexia] body { line-height: 2; word-spacing: 0.08em; font-weight: 500; }
+html[data-dyslexia] p, html[data-dyslexia] li, html[data-dyslexia] td { line-height: 2; }
+
 html[data-high-contrast] {
   --app-light-bg-primary: #fff; --app-light-bg-secondary: #fff; --app-light-bg-tertiary: #f1f1f1;
   --app-light-text-primary: #000; --app-light-text-secondary: #111; --app-light-text-link: #003d9b;

@@ -1,8 +1,8 @@
 import { Component, DestroyRef, inject, Input, OnDestroy, OnInit, PLATFORM_ID, ChangeDetectionStrategy } from '@angular/core';
 import { TableColumn, ListComponent } from '../../shared/component/list/list.component';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { ReactiveFormsModule, FormGroup } from '@angular/forms';
-import { RouterLink, ActivatedRoute } from '@angular/router';
+import { FormsModule, ReactiveFormsModule, FormGroup } from '@angular/forms';
+import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -24,6 +24,8 @@ import { PersonService } from '../../core/service/person.service';
 import { ImageLoaderService } from '../../core/service/image-loader.service';
 import { PaginatedResponse } from '../../core/model/paginated-response.model';
 import { downloadUrl, EXCEL_FILE_RULES, IMAGE_FILE_RULES, storedImageToFile } from '../../shared/util/file.util';
+import { KeyboardWedgeScannerDirective } from '../../shared/directive/keyboard-wedge-scanner.directive';
+import { normalizeFaInput, normalizePhone, toEnglishDigits } from '../../core/util/persian-text.util';
 import { ConfirmationService } from '../../shared/service/confirmation.service';
 import { DateInputComponent } from '../../shared/component/date-input/date-input.component';
 import { FilePickerComponent } from '../../shared/component/file-picker/file-picker.component';
@@ -44,7 +46,7 @@ export enum FormOperation {
     MatInputModule, MatIconModule, MatButtonModule, MatTooltipModule,
     MatMenuModule, MatProgressSpinnerModule, MatExpansionModule, MatCheckboxModule,
     MatSlideToggleModule, MatCardModule, MatSnackBarModule, ListComponent, ModalComponent,
-    DateInputComponent, FilePickerComponent, RouterLink,
+    DateInputComponent, FilePickerComponent, RouterLink, FormsModule, KeyboardWedgeScannerDirective,
   ],
   templateUrl: './person.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -92,6 +94,7 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
 
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   private personFormFactory = inject(PersonFormFactory);
   private personService = inject(PersonService);
@@ -152,7 +155,13 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
 
   loadPersons(): void {
     this.isLoadingTable = true;
-    const filters: PersonFilterModel = this.personFiltersForm.value;
+    const filters: PersonFilterModel = { ...this.personFiltersForm.value };
+    // Row 125: Arabic-script variants and Persian digits never reach the API.
+    if (filters.firstName) filters.firstName = normalizeFaInput(filters.firstName);
+    if (filters.lastName) filters.lastName = normalizeFaInput(filters.lastName);
+    if (filters.email) filters.email = normalizeFaInput(filters.email).toLowerCase();
+    if (filters.phone) filters.phone = normalizePhone(filters.phone);
+    if (filters.nationalId) filters.nationalId = toEnglishDigits(filters.nationalId).replace(/\D/g, '');
 
     this.personService.getPersonList(filters, this.currentPage, this.pageSize, 'id,desc')
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -177,6 +186,35 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
   }
 
   protected override reloadPage(): void { this.loadPersons(); }
+
+  memberCardScanValue = '';
+  memberCardScanMessage = '';
+
+  /** Row 160 — member-card scan (national code encoded on the card) via the HID wedge profile. */
+  onMemberCardScan(code: string): void {
+    this.memberCardScanValue = code;
+    this.scanMemberCard(code);
+  }
+
+  scanMemberCard(code: string = this.memberCardScanValue): void {
+    const nationalId = toEnglishDigits(code).replace(/\D/g, '');
+    if (!/^\d{10}$/.test(nationalId)) {
+      this.memberCardScanMessage = 'کد ملی روی کارت باید ۱۰ رقم باشد.';
+      return;
+    }
+    this.memberCardScanMessage = '';
+    this.personService.getPersonList({ active: true, nationalId }, 0, 5).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: result => {
+        const matches = (result.content ?? []).filter(person => person.nationalId === nationalId);
+        if (matches.length === 1 && matches[0].id != null) {
+          void this.router.navigate(['/person', matches[0].id, 'summary']);
+        } else {
+          this.memberCardScanMessage = matches.length > 1 ? 'چند عضو با این کد ملی پیدا شد؛ از فهرست انتخاب کنید.' : 'عضوی با این کد ملی پیدا نشد.';
+        }
+      },
+      error: () => { this.memberCardScanMessage = 'جست‌وجوی کارت عضو انجام نشد. دوباره تلاش کنید.'; },
+    });
+  }
 
   applyFilters(): void {
     this.resetPageAndReload();

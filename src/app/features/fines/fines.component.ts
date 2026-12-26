@@ -8,6 +8,7 @@ import { PaginatedResponse } from '../../core/model/paginated-response.model';
 import { apiErrorMessage } from '../../core/util/api-error.util';
 import { PrintReceiptComponent, ReceiptField } from '../../shared/component/print-receipt/print-receipt.component';
 import { ConfirmationService } from '../../shared/service/confirmation.service';
+import { formatFaNumber } from '../../core/util/persian-text.util';
 
 interface Fine { id: number; personId: number; personName: string; loanId: number | null; amount: number; paidAmount: number; outstandingAmount: number; currency: string; reason: string; status: string; createdAt: string; }
 interface Payment { id: number; amount: number; currency: string; method: string; referenceCode: string | null; createdAt: string; }
@@ -29,6 +30,8 @@ export class FinesComponent implements OnInit {
   selected: Fine | null = null; paymentAmount: number | null = null; method = 'CASH'; reference = ''; waiverReason = '';
   payments: Payment[] = []; ledger: LedgerEntry[] = []; paymentsLoading = false; ledgerLoading = false; paymentsError = ''; ledgerError = '';
   ngOnInit(): void { this.load(); }
+  /** Grouped Persian digits for money amounts (row 125); the currency code still follows. */
+  money(value: number | null | undefined): string { return formatFaNumber(value ?? 0); }
   load(page = 0): void {
     if (this.loading) return; this.loading = true; this.listError = '';
     let params = new HttpParams().set('page', page).set('size', 20);

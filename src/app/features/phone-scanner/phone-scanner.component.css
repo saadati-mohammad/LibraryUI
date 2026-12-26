@@ -30,7 +30,7 @@ input { min-width: 0; flex: 1; min-height: 48px; border: 1px solid var(--app-bra
 @media (max-width: 420px) { .phone-page { padding: 12px; } .scanner-card { padding: 20px 16px; border-radius: 17px; } .manual-row { flex-direction: column; } }
 
 .viewfinder { position:absolute; inset:0; pointer-events:none; }
-.vf-mask { position:absolute; inset:25% 12%; border:2px solid rgb(255 255 255 / .85); border-radius:12px; box-shadow:0 0 0 100vmax rgb(0 0 0 / .55); }
+.vf-mask { position:absolute; inset:15% 20%; border:2px solid rgb(255 255 255 / .85); border-radius:12px; box-shadow:0 0 0 100vmax rgb(0 0 0 / .55); }
 .vf-corner { position:absolute; width:26px; height:26px; border:3px solid var(--app-brand-300); }
 .vf-tl { inset-inline-start:12%; top:25%; border-inline-end:0; border-bottom:0; border-radius:10px 0 0 0; }
 .vf-tr { inset-inline-end:12%; top:25%; border-inline-start:0; border-bottom:0; border-radius:0 10px 0 0; }
