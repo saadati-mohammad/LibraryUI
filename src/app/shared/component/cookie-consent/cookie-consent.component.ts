@@ -43,7 +43,8 @@ export type CookieConsentChoice = 'all' | 'essential';
     .cookie-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
     .cookie-actions button { min-height: 44px; padding: .5rem 1.1rem; border-radius: var(--app-radius-md, .5rem); border: 1px solid var(--app-light-border-color-stronger); background: var(--app-surface); color: inherit; cursor: pointer; font: inherit; }
     .cookie-actions button.primary { background: var(--app-brand-primary); border-color: var(--app-brand-primary); color: var(--app-on-brand); font-weight: 700; }
-    a { color: var(--app-brand-link); }
+    /* Axe link-in-text-block: links inside prose must not rely on color alone. */
+    a { color: var(--app-brand-link); text-decoration: underline; text-underline-offset: .25em; }
   `],
 })
 export class CookieConsentComponent {
