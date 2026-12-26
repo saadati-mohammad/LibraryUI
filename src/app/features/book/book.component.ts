@@ -178,6 +178,10 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     BOOK_LANGUAGES.filter(name => !query || normalizeFaInput(name).toLowerCase().includes(query.toLowerCase())),
   );
 
+  /** Row 42: existing book found by the typed ISBN while adding; null when none. */
+  duplicateIsbnBook: BookModel | null = null;
+  private lastIsbnChecked = '';
+
   onAuthorityCreate(kind: AuthorityKind, name: string): void {
     this.authorities.create(kind, name).subscribe({
       error: () => this.toast.error('ثبت پدیدآور جدید ناموفق بود؛ نام همچنان در فرم نگه داشته شد.'),
@@ -243,6 +247,47 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     });
 
     this.watchFilters(this.bookFiltersForm);
+    this.watchIsbnDuplicates();
+  }
+
+  /** Row 42: debounced duplicate-ISBN lookup for the add-book form. */
+  private watchIsbnDuplicates(): void {
+    for (const kind of ['isbn10', 'isbn13'] as const) {
+      this.bookForm.get(kind)?.valueChanges.pipe(
+        debounceTime(600),
+        takeUntilDestroyed(this.destroyRef),
+      ).subscribe(() => this.checkDuplicateIsbn(kind));
+    }
+  }
+
+  private checkDuplicateIsbn(kind: 'isbn10' | 'isbn13'): void {
+    if (this.currentFormOperation !== FormOperation.ADD) {
+      this.duplicateIsbnBook = null;
+      return;
+    }
+    const raw = String(this.bookForm.get(kind)?.value ?? '');
+    const digits = normalizeIsbn(raw);
+    const expectedLength = kind === 'isbn13' ? 13 : 10;
+    if (digits.length !== expectedLength || digits === this.lastIsbnChecked) {
+      if (digits.length !== expectedLength) this.duplicateIsbnBook = null;
+      return;
+    }
+    this.lastIsbnChecked = digits;
+    const filters = kind === 'isbn13' ? { isbn13: digits } : { isbn10: digits };
+    this.bookService.getBookList(filters as Partial<BookFilterModel>, 0, 5).pipe(
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next: page => {
+        this.duplicateIsbnBook = page.content.find(book => {
+          const c13 = normalizeIsbn(book.isbn13 ?? '');
+          const c10 = normalizeIsbn(book.isbn10 ?? '');
+          return c13 === digits || c10 === digits
+            || (digits.length === 10 && isbn10To13(digits) === c13)
+            || (digits.length === 13 && isbn13To10(digits) === c10);
+        }) ?? null;
+      },
+      error: () => { this.duplicateIsbnBook = null; },
+    });
   }
 
   isInputSourceAllowed(source: string): boolean {
@@ -296,6 +341,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
       { columnDef: 'publisher', header: 'ناشر', cell: (element: BookModel) => `${element.publisher || '---'}` },
       { columnDef: 'publicationYear', header: 'سال انتشار', sortKey: 'publicationDate', numeric: true, cell: (element: BookModel) => element.publicationDate ? `${element.publicationDate.slice(0, 4)}` : '---' },
       { columnDef: 'copyCount', header: 'نسخه‌ها', numeric: true, cell: (element: BookModel) => element.copyCount != null ? `${element.copyCount}` : '---' },
+      { columnDef: 'availability', header: 'موجودی', numeric: true, cell: (element: BookModel) => element.availableCopies != null && element.copyCount != null ? `${element.availableCopies} از ${element.copyCount}` : element.copyCount != null ? `${element.copyCount}` : '---' },
       { columnDef: 'location', header: 'محل', cell: (element: BookModel) => [element.librarySection, element.shelfCode, element.rowNumbers, element.columnNumber].filter(Boolean).join(' · ') || '---' },
       { columnDef: 'deweyDecimal', header: 'رده دیویی', cell: (element: BookModel) => `${element.deweyDecimal || '---'}` },
       { columnDef: 'active', header: 'وضعیت', cell: (element: BookModel) => element.active ? 'فعال' : 'غیرفعال', badgeClass: (element: BookModel) => element.active ? 'status-badge status-active' : 'status-badge status-inactive' }
@@ -372,6 +418,8 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     this.stopCameraScan();
     this.bookForm.enable();
     this.currentFormOperation = operation;
+    this.duplicateIsbnBook = null;
+    this.lastIsbnChecked = '';
     this.bookForm.reset({ active: true, bookCoverFile: null });
     if (operation === FormOperation.ADD) {
       const draft = this.formDrafts.load<Record<string, unknown>>('book-add');

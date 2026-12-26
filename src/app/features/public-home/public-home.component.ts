@@ -71,6 +71,23 @@ export class PublicHomeComponent implements OnInit {
     track.scrollBy({ left: -direction * step, behavior: 'smooth' });
   }
 
+  /** Row 133: touch/pointer swipe on the newest-books track (content follows the finger). */
+  private carouselSwipeStartX: number | null = null;
+
+  onCarouselPointerDown(event: PointerEvent): void {
+    if ((event.target as HTMLElement).closest('a,button,input,select,textarea')) return;
+    this.carouselSwipeStartX = event.clientX;
+  }
+
+  onCarouselPointerUp(event: PointerEvent): void {
+    const startX = this.carouselSwipeStartX;
+    this.carouselSwipeStartX = null;
+    if (startX === null) return;
+    const delta = event.clientX - startX;
+    if (delta <= -48) this.scrollNewest(1);
+    else if (delta >= 48) this.scrollNewest(-1);
+  }
+
   onCarouselKeydown(event: KeyboardEvent): void {
     if (event.key === 'ArrowLeft') { this.scrollNewest(1); event.preventDefault(); }
     else if (event.key === 'ArrowRight') { this.scrollNewest(-1); event.preventDefault(); }

@@ -515,6 +515,12 @@
           @if (bookForm.get('isbn13')?.hasError('isbnChecksum') && bookForm.get('isbn13')?.touched) {
             <small id="bookIsbn13Error" class="text-red-700 text-sm mt-1 block" role="alert">شابک ۱۳ رقمی معتبر نیست؛ رقم کنترلی را بررسی کنید.</small>
           }
+          @if (duplicateIsbnBook; as existing) {
+            <div class="duplicate-isbn-alert" role="alert">
+              <span>این شابک قبلاً برای کتاب «{{ existing.title }}» ثبت شده است.</span>
+              <button type="button" class="duplicate-isbn-action" (click)="openBookModal(FormOperationEnum.UPDATE, existing)">افزودن نسخه به این کتاب</button>
+            </div>
+          }
         </div>
       </div>
 

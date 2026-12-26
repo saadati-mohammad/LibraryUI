@@ -28,6 +28,8 @@ export interface BookModel {
    */
   hasCover?: boolean;
   copyCount?: number | null;
+  /** Row 43: concurrently available copies when the backend provides the count. */
+  availableCopies?: number | null;
   librarySection?: string | null;
   shelfCode?: string | null;
   rowNumbers?: string | null;
