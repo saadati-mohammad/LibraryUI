@@ -1,4 +1,83 @@
-<main class="admin-page" dir="rtl" lang="fa"><h1>تنظیمات سامانه</h1><p class="intro">این صفحه فقط مقادیر موجود را ویرایش می‌کند. معنا، اعتبار و تأثیر هر کلید را پیش از تغییر با مستندات بک‌اند بررسی کنید؛ این API تنظیمات را به‌صورت متن آزاد ذخیره می‌کند. اطلاعات محرمانه را در آن وارد نکنید.</p>
-@if(error){<p class="error" role="alert">{{error}}</p>}@if(message){<p class="notice" role="status">{{message}}</p>}
-@if(selected;as setting){<section class="panel"><h2>ویرایش <bdi>{{setting.settingKey}}</bdi></h2><form (ngSubmit)="save()"><label>مقدار <textarea name="value" [(ngModel)]="value" [disabled]="saving" maxlength="4000" rows="4"></textarea></label><label>توضیح <textarea name="description" [(ngModel)]="description" [disabled]="saving" maxlength="1000" rows="2"></textarea></label><div class="row"><button [disabled]="saving">{{saving?'در حال ذخیره…':'ذخیره تغییر'}}</button><button class="secondary" type="button" [disabled]="saving" (click)="cancel()">انصراف</button></div></form></section>}
-<section class="panel"><div class="row"><h2>کلیدهای موجود</h2><button type="button" class="secondary" [disabled]="loading || saving" (click)="load()">بازخوانی</button></div>@if(loading){<p role="status">در حال دریافت تنظیمات…</p>}@else if(!settings.length && !error){<p>تنظیمی ثبت نشده است.</p>}@for(item of settings;track item.settingKey){<article class="record"><h3><bdi>{{item.settingKey}}</bdi></h3><p>{{item.description || 'بدون توضیح'}} · آخرین تغییر: {{item.updatedAt}} · {{item.updatedBy || 'نامشخص'}}</p><button type="button" class="secondary" [disabled]="saving" (click)="edit(item)">مشاهده و ویرایش مقدار</button></article>}</section></main>
+<main class="admin-page" dir="rtl" lang="fa">
+  <h1>تنظیمات سامانه</h1>
+  <p class="intro">
+    کلیدهای شناخته‌شدهٔ سرور با نوع، مقدار پیش‌فرض و اثر عملی نمایش داده می‌شوند و مقدارشان پیش از ذخیره
+    اعتبارسنجی می‌شود. کلیدهای ناشناخته فقط با هشدار ویرایش می‌شوند و ممکن است اثری در سرور نداشته باشند.
+    پیش از ذخیره، مقدار فعلی از سرور بازخوانی می‌شود تا تغییر همزمانِ مدیر دیگر بی‌صدا بازنویسی نشود.
+  </p>
+  @if (error) { <p class="error" role="alert">{{ error }}</p> }
+  @if (message) { <p class="notice" role="status">{{ message }}</p> }
+
+  <div class="row">
+    <label>جست‌وجو <input name="query" [(ngModel)]="query" maxlength="120" placeholder="کلید یا توضیح…"></label>
+    <button type="button" class="secondary" [disabled]="loading || saving" (click)="load()">بازخوانی</button>
+    <button type="button" [disabled]="saving" (click)="startCreate()">{{ creating ? 'بستن ساخت کلید' : 'ایجاد کلید جدید' }}</button>
+  </div>
+
+  @if (creating) {
+    <section class="panel" aria-labelledby="createSettingTitle">
+      <h2 id="createSettingTitle">ایجاد کلید جدید</h2>
+      <form (ngSubmit)="create()" class="row">
+        <label>کلید <input name="newKey" [(ngModel)]="newKey" maxlength="120" dir="ltr" placeholder="group.settingName" required></label>
+        <label for="newSettingValue">مقدار
+          <input id="newSettingValue" name="newValue" [(ngModel)]="newValue" maxlength="4000" dir="ltr" [placeholder]="newValuePlaceholder">
+        </label>
+        <label>توضیح <input name="newDescription" [(ngModel)]="newDescription" maxlength="1000"></label>
+        <button [disabled]="saving">{{ saving ? 'در حال ساخت…' : 'ساخت کلید' }}</button>
+      </form>
+      @if (schemaOf(newKey.trim()); as schema) {
+        <p>نوع: {{ schema.type }} · پیش‌فرض سرور: <bdi>{{ schema.defaultValue }}</bdi> · اثر: {{ schema.effect }}</p>
+      } @else if (newKey.trim()) {
+        <p role="note">این کلید در کاتالوگ شناخته‌شده نیست؛ ممکن است در سرور اثری نداشته باشد.</p>
+      }
+    </section>
+  }
+
+  @if (selected; as setting) {
+    <section class="panel" aria-labelledby="editSettingTitle">
+      <h2 id="editSettingTitle">ویرایش <bdi>{{ setting.settingKey }}</bdi></h2>
+      @if (schemaOf(setting.settingKey); as schema) {
+        <p>نوع: {{ schema.type }} · پیش‌فرض سرور: <bdi>{{ schema.defaultValue }}</bdi> · اثر: {{ schema.effect }}</p>
+      } @else {
+        <p role="note">این کلید در کاتالوگ شناخته‌شده نیست؛ ذخیره فقط با هشدار انجام می‌شود.</p>
+      }
+      <form (ngSubmit)="save()">
+        <label>مقدار
+          <textarea name="value" [(ngModel)]="value" [disabled]="saving" maxlength="4000" rows="3" dir="ltr"></textarea>
+        </label>
+        <label>توضیح
+          <input name="description" [(ngModel)]="description" [disabled]="saving" maxlength="1000">
+        </label>
+        <div class="row">
+          <button [disabled]="saving">{{ saving ? 'در حال ذخیره…' : 'ذخیره' }}</button>
+          <button type="button" class="secondary" [disabled]="saving" (click)="cancel()">انصراف</button>
+        </div>
+      </form>
+    </section>
+  }
+
+  <section class="panel" aria-label="کلیدهای تنظیمات">
+    @if (loading) {
+      <p role="status">در حال دریافت تنظیمات…</p>
+    } @else if (!settings.length) {
+      <p>تنظیمی در سرور ثبت نشده است.</p>
+    } @else {
+      @for (view of groupedSettings(); track view.group) {
+        <h2>{{ view.group }}</h2>
+        @for (setting of view.items; track setting.settingKey) {
+          <article class="record">
+            <h3><bdi>{{ setting.settingKey }}</bdi></h3>
+            <p>
+              @if (setting.description) { {{ setting.description }} · }
+              به‌روزرسانی: {{ setting.updatedAt }}<span aria-hidden="true"> · </span>توسط: {{ setting.updatedBy || 'نامشخص' }}
+            </p>
+            @if (schemaOf(setting.settingKey); as schema) {
+              <p>نوع: {{ schema.type }} · پیش‌فرض: <bdi>{{ schema.defaultValue }}</bdi> · اثر: {{ schema.effect }}</p>
+            }
+            <button type="button" class="secondary" [disabled]="saving || loading" (click)="edit(setting)">ویرایش</button>
+          </article>
+        }
+      }
+    }
+  </section>
+</main>

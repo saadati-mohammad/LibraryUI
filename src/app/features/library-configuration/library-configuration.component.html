@@ -1,6 +1,6 @@
 <main class="admin-page" dir="rtl" lang="fa">
   <h1>شعب، مکان‌ها و تعطیلات</h1>
-  <p class="intro" role="note">تعطیلات در این صفحه فقط ثبت می‌شوند و در API فعلی مصرف تأییدشده‌ای در محاسبات سررسید ندارند؛ پیش از اتکا به آن‌ها برای مهلت بازگشت، اسناد سرور را بررسی کنید.</p>
+  <p class="intro" role="note">تعطیلات با تاریخ دقیق در محاسبهٔ سررسید امانت و تمدید توسط سرور اعمال می‌شوند (سررسید روی روز تعطیل یا جمعه نمی‌افتد). تعطیلات «با تکرار سالانه» فعلاً فقط ثبت و در تقویم نمایش داده می‌شوند و در محاسبه لحاظ نمی‌شوند.</p>
   <p class="intro">این صفحه قابلیت‌های موجود سرور را نمایش می‌دهد. ویرایش و حذف شعبه و مکان در API فعلی وجود ندارد. ثبت تعطیلی تضمین نمی‌کند که همهٔ گردش‌های سررسید از آن استفاده کنند.</p>
   @if(operationError){<p class="error" role="alert">{{operationError}}</p>}
   @if(message){<p class="notice" role="status">{{message}}</p>}
@@ -20,7 +20,9 @@
       <label>کد <input name="locationCode" [(ngModel)]="location.code" maxlength="120" required></label><label>بخش <input name="section" [(ngModel)]="location.section" maxlength="120"></label><label>قفسه <input name="shelf" [(ngModel)]="location.shelf" maxlength="120"></label><label>ردیف <input name="rowLabel" [(ngModel)]="location.rowLabel" maxlength="40"></label><label>ستون <input name="columnLabel" [(ngModel)]="location.columnLabel" maxlength="40"></label>
     </div><button [disabled]="saving || locationsLoading">ثبت مکان</button></form>
   </section>}
-  <section class="panel"><h2>تعطیلات</h2><p>تاریخ ورودی میلادی است. تکرار سالانه تنها ثبت می‌شود؛ اعمال آن در محاسبات سررسید تأیید نشده است.</p><button type="button" class="secondary" [disabled]="holidaysLoading || saving" (click)="loadHolidays()">بازخوانی تعطیلات</button>
+  <section class="panel"><h2>تعطیلات</h2><p>تاریخ ورودی میلادی است. تقویم زیر تعطیلات ماه را نشان می‌دهد؛ خانهٔ برجسته یعنی روز تعطیل. تکرار سالانه فقط برای نمایش تقویمی است.</p>
+    <div class="row holiday-cal-nav"><button type="button" class="secondary" (click)="shiftCalendarMonth(-1)">ماه قبل</button><strong>{{calendarLabel}}</strong><button type="button" class="secondary" (click)="shiftCalendarMonth(1)">ماه بعد</button></div>
+    <table class="holiday-cal" aria-label="تقویم تعطیلات"><thead><tr><th>شنبه</th><th>یکشنبه</th><th>دوشنبه</th><th>سه‌شنبه</th><th>چهارشنبه</th><th>پنجشنبه</th><th>جمعه</th></tr></thead><tbody>@for (week of calendarWeeks; track $index) {<tr>@for (cell of week; track cell.dateKey) {<td [class.holiday]="cell.holidayName" [class.outside]="!cell.inMonth" [title]="cell.holidayName || ''">{{cell.day}}</td>}</tr>}</tbody></table><button type="button" class="secondary" [disabled]="holidaysLoading || saving" (click)="loadHolidays()">بازخوانی تعطیلات</button>
     @if(holidaysLoading){<p role="status">در حال دریافت تعطیلات…</p>}@else if(holidaysError){<p class="error" role="alert">{{holidaysError}}</p>}@else if(!holidays.length){<p>تعطیلی ثبت نشده است.</p>}
     @for(item of holidays;track item.id){<article class="record"><p>{{item.date}} · {{item.name || 'بدون نام'}} · {{item.recurring ? 'تکرار سالانه ثبت شده' : 'بدون تکرار'}}</p><button type="button" [disabled]="saving" (click)="deleteHoliday(item)">حذف تعطیلی</button></article>}
     <h3>ثبت تعطیلی</h3><form (ngSubmit)="createHoliday()"><div class="grid"><label for="holidayDate">تاریخ تعطیلی <app-date-input inputId="holidayDate" name="date" [(ngModel)]="holiday.date" [required]="true"></app-date-input></label><label>نام <input name="holidayName" [(ngModel)]="holiday.name" maxlength="200"></label><label class="checkbox"><input type="checkbox" name="recurring" [(ngModel)]="holiday.recurring"> تکرار سالانه</label></div><button [disabled]="saving || holidaysLoading">ثبت تعطیلی</button></form>

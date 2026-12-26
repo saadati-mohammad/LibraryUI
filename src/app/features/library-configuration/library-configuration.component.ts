@@ -10,6 +10,53 @@ import { LibraryBranchService } from '../../core/service/library-branch.service'
 import { LibraryBranch, ShelfLocation } from '../../core/model/library-branch.model';
 import { DateInputComponent } from '../../shared/component/date-input/date-input.component';
 
+export interface HolidayCalendarCell {
+  dateKey: string;
+  day: number;
+  inMonth: boolean;
+  holidayName: string | null;
+}
+
+const pad2 = (value: number): string => String(value).padStart(2, '0');
+
+/**
+ * Rows 74/188: one month grid (Saturday-first weeks, 6×7) for the holidays
+ * calendar. Exact-date holidays always mark their cell; recurring holidays
+ * mark the same month/day in every year (display only — the server currently
+ * applies exact dates when computing due dates).
+ */
+export function buildHolidayMonth(
+  year: number,
+  monthIndex: number,
+  holidays: readonly { date: string; name: string | null; recurring?: boolean | null }[],
+): HolidayCalendarCell[] {
+  const byDate = new Map<string, string>();
+  const recurringByMonthDay = new Map<string, string>();
+  for (const holiday of holidays) {
+    const name = holiday.name || 'تعطیل';
+    byDate.set(holiday.date, name);
+    if (holiday.recurring) recurringByMonthDay.set(holiday.date.slice(5), name);
+  }
+  const first = new Date(Date.UTC(year, monthIndex, 1));
+  const leading = (first.getUTCDay() + 1) % 7; // Saturday-first offset
+  const start = new Date(Date.UTC(year, monthIndex, 1 - leading));
+  const cells: HolidayCalendarCell[] = [];
+  for (let i = 0; i < 42; i += 1) {
+    const day = new Date(start.getTime() + i * 86_400_000);
+    const y = day.getUTCFullYear();
+    const m = day.getUTCMonth();
+    const d = day.getUTCDate();
+    const dateKey = `${y}-${pad2(m + 1)}-${pad2(d)}`;
+    cells.push({
+      dateKey,
+      day: d,
+      inMonth: y === year && m === monthIndex,
+      holidayName: byDate.get(dateKey) ?? recurringByMonthDay.get(dateKey.slice(5)) ?? null,
+    });
+  }
+  return cells;
+}
+
 type Branch = LibraryBranch;
 type Location = ShelfLocation;
 interface Holiday { id: number; date: string; name: string | null; recurring: boolean | null; }
@@ -32,6 +79,31 @@ export class LibraryConfigurationComponent implements OnInit {
   branch = { code: '', name: '', address: '', hours: '' };
   location = { code: '', section: '', shelf: '', rowLabel: '', columnLabel: '' };
   holiday = { date: null as string | null, name: '', recurring: false };
+  /** Row 188: month shown in the holidays calendar (Gregorian, Saturday-first). */
+  calendarYear = new Date().getFullYear();
+  calendarMonth = new Date().getMonth();
+
+  get calendarCells(): HolidayCalendarCell[] {
+    return buildHolidayMonth(this.calendarYear, this.calendarMonth, this.holidays);
+  }
+
+  get calendarWeeks(): HolidayCalendarCell[][] {
+    const cells = this.calendarCells;
+    const weeks: HolidayCalendarCell[][] = [];
+    for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
+    return weeks;
+  }
+
+  get calendarLabel(): string {
+    return new Date(Date.UTC(this.calendarYear, this.calendarMonth, 1))
+      .toLocaleDateString('fa-IR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  }
+
+  shiftCalendarMonth(delta: number): void {
+    const next = new Date(Date.UTC(this.calendarYear, this.calendarMonth + delta, 1));
+    this.calendarYear = next.getUTCFullYear();
+    this.calendarMonth = next.getUTCMonth();
+  }
 
   ngOnInit(): void { this.loadBranches(); this.loadHolidays(); }
   loadBranches(): void {

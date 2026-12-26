@@ -125,6 +125,9 @@ describe('LoanComponent', () => {
             'ON_LOAN',
             'OVERDUE',
             'RETURNED',
+            'LOST',
+            'DAMAGED',
+            'CLAIMED_RETURNED',
         ]);
         // The native <select> is gone.
         expect((fixture.nativeElement as HTMLElement).querySelector('select')).toBeNull();

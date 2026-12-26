@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { SettingsComponent } from './settings.component';
+import { SettingsComponent, settingGroup, validateSettingValue } from './settings.component';
 import { ConfirmationService } from '../../shared/service/confirmation.service';
 
 const SETTING = {
@@ -75,7 +75,11 @@ describe('SettingsComponent (row 185)', () => {
   it('saves an edited value after confirmation and reloads', async () => {
     component.edit(SETTING as never);
     component.value = 'مقدار تازه';
-    await component.save();
+    const pending = component.save();
+    http
+      .expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/settings/library.name'))
+      .flush(SETTING);
+    await pending;
 
     const put = http.expectOne(
       (req) => req.method === 'PUT' && req.url.endsWith('/admin/settings/library.name'),
@@ -90,7 +94,11 @@ describe('SettingsComponent (row 185)', () => {
   it('keeps a 403 save failure visible with reload guidance', async () => {
     component.edit(SETTING as never);
     component.value = 'مقدار تازه';
-    await component.save();
+    const pending = component.save();
+    http
+      .expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/settings/library.name'))
+      .flush(SETTING);
+    await pending;
 
     http
       .expectOne((req) => req.method === 'PUT' && req.url.endsWith('/admin/settings/library.name'))
@@ -115,5 +123,33 @@ describe('SettingsComponent (row 185)', () => {
     const open = http.match(listUrl);
     expect(open.length).toBe(1);
     open[0].flush([SETTING]);
+  });
+});
+
+
+describe('setting schema validation (rows 14/183)', () => {
+  it('enforces integer ranges for known keys', () => {
+    expect(validateSettingValue('loans.defaultMaxActiveLoans', '7')).toBeNull();
+    expect(validateSettingValue('loans.defaultMaxActiveLoans', '0')).toContain('دست‌کم');
+    expect(validateSettingValue('loans.defaultMaxActiveLoans', 'abc')).toContain('عدد صحیح');
+    expect(validateSettingValue('reservation.max-active-per-person', '51')).toContain('حداکثر');
+  });
+
+  it('enforces boolean and currency shapes', () => {
+    expect(validateSettingValue('loans.blockOnOutstandingFines', 'true')).toBeNull();
+    expect(validateSettingValue('loans.blockOnOutstandingFines', 'yes')).toContain('true یا false');
+    expect(validateSettingValue('feature.newCheckout', 'false')).toBeNull();
+    expect(validateSettingValue('feature.newCheckout', '1')).toContain('true یا false');
+    expect(validateSettingValue('fines.currency', 'IRR')).toBeNull();
+    expect(validateSettingValue('fines.currency', 'irr')).toContain('سه حرف بزرگ');
+  });
+
+  it('does not block unknown keys but groups by prefix', () => {
+    expect(validateSettingValue('library.name', 'هر مقدار آزاد')).toBeNull();
+    expect(settingGroup('loans.defaultMaxActiveLoans')).toBe('امانت');
+    expect(settingGroup('reservation.max-active-per-person')).toBe('رزرو');
+    expect(settingGroup('fines.currency')).toBe('جریمه');
+    expect(settingGroup('feature.x')).toBe('قابلیت‌ها');
+    expect(settingGroup('library.name')).toBe('سایر');
   });
 });

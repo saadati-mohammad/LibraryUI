@@ -1,0 +1,75 @@
+<main class="admin-page" dir="rtl" lang="fa">
+  <h1>صندوق نقدی</h1>
+  <p class="intro">
+    جلسه‌های صندوق را باز و بسته کنید؛ جمع روزانه از همین فهرست محاسبه می‌شود:
+    «موجودی پایانی امروز» جمع مبالغ پایانی جلسه‌های بسته‌شدهٔ امروز و «اختلاف امروز»
+    جمع (پایانی منهای افتتاحیه) است. نام بازکننده و بستنده از حساب واردشده گرفته می‌شود.
+  </p>
+  @if (error) { <p class="error" role="alert">{{ error }}</p> }
+  @if (message) { <p class="notice" role="status">{{ message }}</p> }
+
+  <section class="panel" aria-labelledby="openCashTitle">
+    <h2 id="openCashTitle">باز کردن جلسهٔ جدید</h2>
+    <form class="row" (ngSubmit)="openSession()">
+      <label>مبلغ افتتاحیه
+        <input name="openingAmount" [(ngModel)]="openingAmount" type="number" min="0" step="1" inputmode="numeric" required>
+      </label>
+      <label>یادداشت (اختیاری)
+        <input name="note" [(ngModel)]="note" maxlength="500">
+      </label>
+      <button [disabled]="saving || loading">{{ saving ? 'در حال انجام…' : 'باز کردن جلسه' }}</button>
+    </form>
+  </section>
+
+  <section class="panel" aria-label="جمع روزانه صندوق">
+    <h2>جمع امروز</h2>
+    <p>
+      جلسه‌های بسته‌شدهٔ امروز: {{ todaySummary.closedToday }} ·
+      موجودی پایانی امروز: {{ todaySummary.closingTotal }} ·
+      اختلاف امروز: {{ todaySummary.differenceTotal }}
+    </p>
+  </section>
+
+  @if (closingFor; as session) {
+    <section class="panel" aria-labelledby="closeCashTitle">
+      <h2 id="closeCashTitle">بستن جلسهٔ {{ session.openedBy || session.id }}</h2>
+      <form class="row" (ngSubmit)="closeSession()">
+        <label>مبلغ پایانی
+          <input name="closingAmount" [(ngModel)]="closingAmount" type="number" min="0" step="1" inputmode="numeric" required>
+        </label>
+        <button [disabled]="saving">{{ saving ? 'در حال بستن…' : 'بستن جلسه' }}</button>
+        <button type="button" class="secondary" [disabled]="saving" (click)="closingFor = null; closingAmount = null">انصراف</button>
+      </form>
+    </section>
+  }
+
+  <section class="panel" aria-label="جلسات صندوق">
+    <div class="row">
+      <h2>جلسه‌ها</h2>
+      <button type="button" class="secondary" [disabled]="loading || saving" (click)="load()">بازخوانی</button>
+    </div>
+    @if (loading) {
+      <p role="status">در حال دریافت جلسه‌ها…</p>
+    } @else if (!sessions.length) {
+      <p>جلسه‌ای ثبت نشده است.</p>
+    } @else {
+      @for (session of sessions; track session.id) {
+        <article class="record">
+          <h3>جلسهٔ {{ session.id }} — {{ session.openedBy || 'نامشخص' }}</h3>
+          <p>
+            باز شده: {{ session.openedAt }} · افتتاحیه: {{ session.openingAmount ?? 'نامشخص' }}
+            @if (session.closedAt) {
+              · بسته شده: {{ session.closedAt }} · پایانی: {{ session.closingAmount ?? 'نامشخص' }} · توسط: {{ session.closedBy || 'نامشخص' }}
+            } @else {
+              · وضعیت: باز
+            }
+          </p>
+          @if (session.note) { <p>{{ session.note }}</p> }
+          @if (!session.closedAt) {
+            <button type="button" class="secondary" [disabled]="saving" (click)="startClose(session)">بستن این جلسه</button>
+          }
+        </article>
+      }
+    }
+  </section>
+</main>

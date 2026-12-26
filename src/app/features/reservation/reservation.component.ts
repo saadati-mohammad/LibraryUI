@@ -1,4 +1,4 @@
-import { Router } from '@angular/router';
+import { RouterLink, Router } from '@angular/router';
 import { isPlatformBrowser } from '@angular/common';
 import {
   Component,
@@ -47,6 +47,7 @@ import { ConfirmationService } from '../../shared/service/confirmation.service';
 import { FullCalendarComponent, FullCalendarModule } from '@fullcalendar/angular';
 import { viewChild } from '@angular/core';
 import type { CalendarOptions, DayCellInfo, EventInput } from 'fullcalendar';
+import type { EventClickInfo } from 'fullcalendar';
 import dayGridPlugin from 'fullcalendar/daygrid';
 import classicTheme from 'fullcalendar/themes/classic';
 import faLocale from 'fullcalendar/locales/fa';
@@ -123,6 +124,7 @@ const RESERVATION_STATUS_CLASSES: Record<string, string> = {
   standalone: true,
   imports: [FaIconComponent, 
     ReactiveFormsModule,
+    RouterLink,
     MatAutocompleteModule,
     MatButtonModule,
     MatFormFieldModule,
@@ -141,6 +143,10 @@ const RESERVATION_STATUS_CLASSES: Record<string, string> = {
 })
 export class ReservationComponent implements OnInit {
   calendarVisible = false;
+  /** Row 72: reservation behind the clicked calendar event (details popover). */
+  selectedEvent: ReservationModel | null = null;
+  /** Row 72: text filter applied to the loaded active reservations in the calendar. */
+  calendarFilter = '';
   calendarTitle = '';
   calendarOptions: CalendarOptions = {};
   private readonly calendarComponent = viewChild(FullCalendarComponent);
@@ -474,6 +480,7 @@ export class ReservationComponent implements OnInit {
           : 'jalali-other-month';
       },
       events: [],
+      eventClick: (arg: EventClickInfo) => this.onEventClick(arg),
       eventDisplay: 'block',
       eventTimeFormat: { hour: 'numeric', minute: '2-digit', meridiem: false },
       noEventsContent: 'رزروی در این ماه ثبت نشده است',
@@ -487,8 +494,28 @@ export class ReservationComponent implements OnInit {
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
   }
 
+  /** Row 72: clicking an event opens its reservation details popover. */
+  private onEventClick(info: EventClickInfo): void {
+    const match = /^(?:reservation|expiry)-(\d+)$/.exec(info.event.id);
+    const id = match ? Number(match[1]) : NaN;
+    this.selectedEvent = this.reservations.find((r) => r.id === id) ?? null;
+  }
+
+  closeEventDetails(): void {
+    this.selectedEvent = null;
+  }
+
+  setCalendarFilter(value: string): void {
+    this.calendarFilter = value;
+    this.updateCalendarEvents();
+  }
+
   private updateCalendarEvents(): void {
-    const events: EventInput[] = this.reservations.flatMap((reservation) => [
+    const needle = this.calendarFilter.trim().toLowerCase();
+    const visible = needle
+      ? this.reservations.filter((r) => `${r.bookTitle ?? ''} ${this.personName(r)}`.toLowerCase().includes(needle))
+      : this.reservations;
+    const events: EventInput[] = visible.flatMap((reservation) => [
       { id: `reservation-${reservation.id}`, title: `${reservation.bookTitle || 'کتاب'} · ${this.personName(reservation)}`, start: reservation.reservationDate, allDay: true, classNames: ['reservation-event'] },
       { id: `expiry-${reservation.id}`, title: `انقضا: ${reservation.bookTitle || 'کتاب'}`, start: reservation.expiryDate, allDay: true, classNames: ['reservation-expiry-event'] },
     ]);

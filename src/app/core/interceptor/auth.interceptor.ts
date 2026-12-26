@@ -1,7 +1,7 @@
 import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { catchError, throwError } from 'rxjs';
+import { catchError, retry, throwError, timer } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../service/auth.service';
 import { SESSION_EXPIRED_REASON } from '../service/session-notice.service';
@@ -127,6 +127,19 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     : req;
 
   return next(authReq).pipe(
+    // Row 127: transient network failures (status 0, no response) on idempotent
+    // reads are retried twice with backoff. Server errors (5xx) are NOT retried
+    // here — they surface immediately so operators see them; token refresh
+    // remains dependent on the backend contract (noted in the checklist).
+    retry({
+      count: 2,
+      delay: (error, retryCount) => {
+        const status = error instanceof HttpErrorResponse ? error.status : 0;
+        const method = authReq.method.toUpperCase();
+        const retryable = (method === 'GET' || method === 'HEAD') && status === 0;
+        return retryable ? timer(300 * retryCount) : throwError(() => error);
+      },
+    }),
     catchError((error: unknown) => {
       const isUnauthorized = error instanceof HttpErrorResponse && error.status === 401;
 

@@ -176,7 +176,7 @@
       <!-- بدنه کارت محتوا: لیست کتاب‌ها -->
       <div class="px-6 py-4">
         <!-- کامپوننت سفارشی app-list بدون تغییر -->
-        <app-list [tableTitle]="tableTitle" [columns]="columns" [data]="data" [showPaginator]="true"
+        <app-list [tableTitle]="tableTitle" [columns]="columns" [data]="data" [showPaginator]="true" [rowDetailEnabled]="true"
           [pageSizeOptions]="pageSizeOptions" [actionsTemplate]="bookActionsTemplate" [isLoading]="isLoadingTable"
           [totalItems]="totalElements" [currentPage]="currentPage" [pageSize]="pageSize"
           storageKey="books" [exportable]="true"

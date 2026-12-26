@@ -6,7 +6,7 @@ import { Subscription } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { apiErrorMessage } from '../../core/util/api-error.util';
 
-type HistoryType = 'book' | 'person' | 'loan' | 'reservation';
+type HistoryType = 'book' | 'person' | 'loan' | 'reservation' | 'message';
 interface Revision { revision: number; entity: Record<string, unknown> | null; }
 interface DisplayRevision { revision: number; fields: { label: string; value: string }[]; }
 
@@ -16,6 +16,8 @@ const FIELDS: Record<HistoryType, { key: string; label: string }[]> = {
   person: [{ key: 'active', label: 'فعال' }, { key: 'membershipType', label: 'نوع عضویت' }],
   loan: [{ key: 'status', label: 'وضعیت' }, { key: 'loanDate', label: 'تاریخ امانت' }, { key: 'dueDate', label: 'سررسید' }, { key: 'returnDate', label: 'تاریخ بازگشت' }],
   reservation: [{ key: 'status', label: 'وضعیت' }, { key: 'reservationDate', label: 'تاریخ رزرو' }],
+  // Row 193: message body is private correspondence and deliberately excluded.
+  message: [{ key: 'subject', label: 'موضوع' }, { key: 'messageStatus', label: 'وضعیت' }, { key: 'sender', label: 'فرستنده' }, { key: 'recipient', label: 'گیرنده' }],
 };
 @Component({ selector: 'app-history', imports: [RouterLink], changeDetection: ChangeDetectionStrategy.Eager, templateUrl: './history.component.html', styleUrl: '../admin/admin-page.css' })
 export class HistoryComponent implements OnInit {

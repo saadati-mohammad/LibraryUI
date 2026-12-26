@@ -72,8 +72,25 @@
           <h2>{{calendarTitle}}</h2>
           <button type="button" aria-label="ماه قبل" (click)="moveCalendarMonth(-1)"><app-fa-icon name="chevron_left"></app-fa-icon></button>
         </div>
+        <label class="calendar-filter">فیلتر رویدادها <input type="search" dir="rtl" placeholder="کتاب یا عضو…" aria-label="فیلتر رویدادهای تقویم" (input)="setCalendarFilter($any($event.target).value)"></label>
         <div class="calendar-legend"><span><i class="reservation-dot"></i> تاریخ رزرو</span><span><i class="expiry-dot"></i> تاریخ انقضا</span></div>
         <full-calendar [options]="calendarOptions"></full-calendar>
+        @if (selectedEvent; as reservation) {
+          <div class="event-popover" role="dialog" aria-label="جزئیات رویداد رزرو">
+            <div class="event-popover-head">
+              <h3>جزئیات رزرو</h3>
+              <button type="button" (click)="closeEventDetails()" aria-label="بستن جزئیات رویداد">✕</button>
+            </div>
+            <dl>
+              <div><dt>کتاب</dt><dd><bdi>{{reservation.bookTitle || 'نامشخص'}}</bdi></dd></div>
+              <div><dt>عضو</dt><dd>{{personName(reservation)}}</dd></div>
+              <div><dt>تاریخ رزرو</dt><dd>{{reservation.reservationDate}}</dd></div>
+              <div><dt>انقضا</dt><dd>{{reservation.expiryDate}}</dd></div>
+              <div><dt>وضعیت</dt><dd>{{reservation.status}}</dd></div>
+            </dl>
+            <a [routerLink]="['/history', 'reservation', reservation.id]">تاریخچهٔ تغییرات رزرو</a>
+          </div>
+        }
       </section>
     }
 
@@ -98,6 +115,7 @@
 
 <!-- قالب ستون عملیات -->
 <ng-template #reservationActionsTemplate let-reservationRow>
+  <a [routerLink]="['/history', 'reservation', reservationRow.id]" [attr.aria-label]="'تاریخچهٔ رزرو ' + (reservationRow.bookTitle || '')" matTooltip="تاریخچه تغییرات" class="text-indigo-700 mx-1"><app-fa-icon aria-hidden="true" name="history"></app-fa-icon></a>
   <button
     type="button"
     class="text-green-700 hover:text-green-900 transition-colors duration-200 mx-1"

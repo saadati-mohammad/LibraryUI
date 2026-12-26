@@ -460,3 +460,66 @@
 .lux-table input[type="checkbox"]{width:22px;height:22px;accent-color:var(--accent)}
 
 .numeric-cell{display:block;text-align:end;font-variant-numeric:tabular-nums}
+
+/* Row 31: row detail drawer */
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 1040;
+}
+
+.detail-drawer {
+  position: fixed;
+  top: 0;
+  inset-inline-end: 0;
+  height: 100dvh;
+  width: min(420px, 92vw);
+  background: var(--app-surface, #fff);
+  color: var(--app-light-text-primary, #111);
+  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.25);
+  z-index: 1041;
+  overflow-y: auto;
+  padding: 1rem;
+  animation: drawer-in 180ms ease-out;
+}
+
+@keyframes drawer-in {
+  from { transform: translateX(-12px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detail-drawer { animation: none; }
+}
+
+.drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.drawer-close {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.drawer-body {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.drawer-field dt {
+  font-weight: 700;
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+
+.drawer-field dd {
+  margin: 0.15rem 0 0;
+  overflow-wrap: anywhere;
+}

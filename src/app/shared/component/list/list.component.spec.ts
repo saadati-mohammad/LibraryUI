@@ -105,6 +105,20 @@ describe('ListComponent (rows 30/31/119)', () => {
     expect(cmp.columnWidth('name')).toBe(90);
   });
 
+  it('opens the row detail drawer with column values (row 31)', () => {
+    const cmp = setup({ rowDetailEnabled: true });
+    const row = cmp.data[0];
+    cmp.openRowDetail(row);
+    expect(cmp.detailRow).toBe(row);
+    expect(cmp.detailValue(cmp.columns[0], row)).toBe('الف');
+    expect(cmp.displayedColumns).toContain('__detail');
+    fixture.detectChanges();
+    expect(host.querySelector('.detail-drawer')).not.toBeNull();
+    expect(host.querySelector('.detail-drawer')?.textContent).toContain('الف');
+    cmp.closeRowDetail();
+    expect(cmp.detailRow).toBeNull();
+  });
+
   it('renders the empty-state action button and emits on click', () => {
     const cmp = setup({ emptyActionLabel: 'افزودن' }, []);
     const emitted = { count: 0 };

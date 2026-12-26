@@ -126,7 +126,7 @@
       </div>
       <!-- بدنه کارت محتوا: لیست اعضا -->
       <div class="px-6 py-4">
-        <app-list [tableTitle]="tableTitle" [columns]="columns" [data]="data" [showPaginator]="true"
+        <app-list [tableTitle]="tableTitle" [columns]="columns" [data]="data" [showPaginator]="true" [rowDetailEnabled]="true"
           [pageSizeOptions]="pageSizeOptions" [actionsTemplate]="personActionsTemplate" [isLoading]="isLoadingTable"
           [totalItems]="totalElements" [currentPage]="currentPage" [pageSize]="pageSize"
           [emptyIcon]="'group_off'" [emptyMessage]="'عضوی برای نمایش وجود ندارد.'"
@@ -144,6 +144,7 @@
 <!-- قالب ستون عملیات -->
 <ng-template #personActionsTemplate let-personRow>
   <a [routerLink]="['/person', personRow.id, 'summary']" [attr.aria-label]="'خلاصه عضو '+personRow.firstName+' '+personRow.lastName" matTooltip="خلاصه عضو" class="text-indigo-700 mx-1"><app-fa-icon aria-hidden="true" name="summarize"></app-fa-icon></a>
+  <a [routerLink]="['/history', 'person', personRow.id]" [attr.aria-label]="'تاریخچهٔ ' + personRow.firstName + ' ' + personRow.lastName" matTooltip="تاریخچه تغییرات" class="text-indigo-700 mx-1"><app-fa-icon aria-hidden="true" name="history"></app-fa-icon></a>
   <button class="text-blue-700 hover:text-blue-900 transition-colors duration-200 mx-1"
     [matTooltip]="'ویرایش ' + personRow.firstName + ' ' + personRow.lastName"
     (click)="openPersonModal(FormOperationEnum.UPDATE, personRow)" aria-label="ویرایش عضو">

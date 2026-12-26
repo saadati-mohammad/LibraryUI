@@ -94,6 +94,8 @@ export class DashboardComponent implements OnInit {
   readonly summary = signal<DashboardSummaryModel | null>(null);
   /** Month labels paired with counts, used by the accessible table fallback. */
   readonly monthlyRows = signal<{ label: string; count: number }[]>([]);
+  /** Card values while the count-up runs; ends exactly on the server values. */
+  readonly displayedCounts = signal<Record<string, number>>({});
 
   readonly monthlyLoansChartData: ChartConfiguration<'bar'>['data'] = {
     labels: [],
@@ -192,6 +194,7 @@ export class DashboardComponent implements OnInit {
 
   private applySummary(summary: DashboardSummaryModel): void {
     this.summary.set(summary);
+    this.runCountUp(summary);
 
     const series: MonthlyLoanCount[] = Array.isArray(summary?.monthlyLoans)
       ? summary.monthlyLoans
@@ -207,6 +210,38 @@ export class DashboardComponent implements OnInit {
         count: counts[index],
       })),
     );
+  }
+
+  /** Row 123: animate the four cards from 0 to the server values, ~600ms.
+      With `prefers-reduced-motion` the finals are shown immediately. */
+  private static readonly COUNT_FIELDS = ['totalBooks', 'totalPersons', 'activeLoans', 'overdueLoans', 'activeReservations'] as const;
+
+  private runCountUp(summary: DashboardSummaryModel): void {
+    const finals: Record<string, number> = {};
+    for (const field of DashboardComponent.COUNT_FIELDS) {
+      finals[field] = Number(summary[field]) || 0;
+    }
+    const prefersReduced = this.isBrowser && typeof window.matchMedia === 'function'
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced || typeof window.requestAnimationFrame !== 'function') {
+      this.displayedCounts.set(finals);
+      return;
+    }
+    if (this.destroyRef.destroyed) return;
+    const startedAt = performance.now();
+    const tick = (now: number) => {
+      if (this.destroyRef.destroyed) return;
+      const progress = Math.min(1, (now - startedAt) / 600);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const current: Record<string, number> = {};
+      for (const field of DashboardComponent.COUNT_FIELDS) {
+        current[field] = Math.round(finals[field] * eased);
+      }
+      this.displayedCounts.set(current);
+      if (progress < 1) window.requestAnimationFrame(tick);
+      else this.displayedCounts.set(finals);
+    };
+    window.requestAnimationFrame(tick);
   }
 
   private resetChart(): void {

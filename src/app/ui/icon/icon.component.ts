@@ -7,7 +7,7 @@ import {
   faGauge, faGear, faIdBadge, faImage, faInbox, faInfo, faKeyboard, faList, faLock, faMagnifyingGlass,
   faMoneyBillWave, faMoon, faPlus, faPrint, faReply, faRightFromBracket, faRightToBracket, faRotateRight,
   faFilter, faPenToSquare, faShapes, faShieldHalved, faSun, faTrashCan, faTriangleExclamation, faUser, faUserCheck, faUserGear,
-  faUsers, faXmark, faBuilding, faBoxesStacked, faCamera,
+  faUsers, faXmark, faBuilding, faBoxesStacked, faCamera, faBolt, faExpand, faUndo,
   type IconDefinition,
 } from '@fortawesome/free-solid-svg-icons';
 
@@ -70,6 +70,9 @@ const ICONS: Record<string, IconDefinition> = {
   notifications: faBell,
   payments: faMoneyBillWave,
   photo_camera: faCamera,
+  bolt: faBolt,
+  fullscreen: faExpand,
+  undo: faUndo,
   person: faUser,
   person_search: faUserCheck,
   print: faPrint,

@@ -20,6 +20,12 @@
           <app-fa-icon name="add" class="text-xl ml-2" aria-hidden="true"></app-fa-icon>
           ثبت امانت جدید
         </button>
+        <button type="button" (click)="openQuickDesk()"
+          class="flex items-center bg-indigo-700 hover:bg-indigo-800 text-white font-semibold py-2 px-4 rounded-lg shadow-md transition-colors duration-200"
+          matTooltip="میز تمام‌صفحهٔ اسکن سریع (میان‌بر /)" aria-label="باز کردن میز امانت سریع">
+          <app-fa-icon name="bolt" class="text-xl ml-2" aria-hidden="true"></app-fa-icon>
+          میز امانت سریع
+        </button>
       </div>
     </div>
 
@@ -97,7 +103,7 @@
           <p class="return-scan-status mt-2 text-sm" role="status" aria-live="polite">{{returnScanStatus || 'پس از اسکن، سامانه امانت فعال را پیدا می‌کند و برای تأیید بازگشت از شما می‌پرسد.'}}</p>
         </div>
       }
-      <app-list [tableTitle]="tableTitle" [columns]="columns" [data]="data" [showPaginator]="true"
+      <app-list [tableTitle]="tableTitle" [columns]="columns" [data]="data" [showPaginator]="true" [rowDetailEnabled]="true"
         [pageSizeOptions]="pageSizeOptions" [actionsTemplate]="loanActionsTemplate" [isLoading]="isLoadingTable"
         [totalItems]="totalElements" [currentPage]="currentPage" [pageSize]="pageSize"
         [emptyIcon]="'assignment_return'" [emptyMessage]="'امانتی برای نمایش وجود ندارد.'"
@@ -123,6 +129,8 @@
       <app-fa-icon aria-hidden="true" name="assignment_turned_in"></app-fa-icon>
     </button>
   }
+  <button type="button" class="text-indigo-700 mx-1" (click)="openLoanOps(loanRow)" [attr.aria-label]="'عملیات تکمیلی امانت ' + loanRow.bookTitle" matTooltip="عملیات تکمیلی: تغییر سررسید و وضعیت با دلیل"><app-fa-icon aria-hidden="true" name="settings"></app-fa-icon></button>
+  <a [routerLink]="['/history', 'loan', loanRow.id]" [attr.aria-label]="'تاریخچهٔ امانت ' + loanRow.bookTitle" matTooltip="تاریخچه تغییرات" class="text-indigo-700 mx-1"><app-fa-icon aria-hidden="true" name="history"></app-fa-icon></a>
 </ng-template>
 
 <!-- مودال ثبت امانت -->

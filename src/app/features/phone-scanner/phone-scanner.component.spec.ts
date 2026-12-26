@@ -36,7 +36,10 @@ describe('phone scanner queue', () => {
 
   it('persists the in-flight scan and prevents concurrent retries', () => {
     component.submitBarcode('9780306406157', false);
-    expect(JSON.parse(localStorage.getItem('library.phone-scanner.queue.7')!)).toEqual(['9780306406157']);
+    // scannerIdempotency is on: each queued scan persists its UUID submission id.
+    expect(JSON.parse(localStorage.getItem('library.phone-scanner.queue.7')!)).toEqual([
+      { barcode: '9780306406157', submissionId: expect.any(String) },
+    ]);
     component.submitBarcode('', false); component.submitBarcode('', false);
     expect(submit).toHaveBeenCalledTimes(1);
     responses[0].next({ barcode: '9780306406157' } as ScannedBarcode);
