@@ -1,5 +1,43 @@
-<footer class="release-info" aria-label="اطلاعات نسخه">
-  <span>نسخه: <bdi dir="ltr">{{ version() || 'نامشخص' }}</bdi></span>
-  <span aria-hidden="true"> · </span>
-  <span>آماده‌سازی استقرار: {{ readyAt() || 'نامشخص' }}</span>
+<footer class="site-footer">
+  <div class="footer-grid">
+    <section aria-labelledby="footer-about-title">
+      <h2 id="footer-about-title">{{ info.name }}</h2>
+      <address>
+        {{ info.address }}<br>
+        تلفن: <a [attr.href]="'tel:' + info.phoneHref">{{ info.phoneDisplay }}</a><br>
+        ایمیل: <a [attr.href]="'mailto:' + info.email">{{ info.email }}</a>
+      </address>
+    </section>
+    <nav aria-label="پیوندهای اطلاعاتی کتابخانه">
+      <h2>کتابخانه</h2>
+      <ul>
+        <li><a routerLink="/about">دربارهٔ ما</a></li>
+        <li><a routerLink="/hours">ساعات کاری</a></li>
+        <li><a routerLink="/contact">تماس</a></li>
+        <li><a routerLink="/rules">قوانین استفاده</a></li>
+        <li><a routerLink="/faq">پرسش‌های متداول</a></li>
+      </ul>
+    </nav>
+    <nav aria-label="حریم خصوصی و دسترس‌پذیری">
+      <h2>حریم خصوصی و دسترس‌پذیری</h2>
+      <ul>
+        <li><a routerLink="/privacy">حریم خصوصی و کوکی‌ها</a></li>
+        <li><a routerLink="/accessibility">بیانیهٔ دسترس‌پذیری</a></li>
+        <li><button type="button" class="footer-link-button" (click)="reopenCookieConsent()">تنظیمات کوکی</button></li>
+      </ul>
+    </nav>
+    <section aria-labelledby="footer-hours-title">
+      <h2 id="footer-hours-title">ساعات کاری</h2>
+      <ul>
+        @for (row of info.hours; track row.days) {
+          <li>{{ row.days }}: {{ row.value }}</li>
+        }
+      </ul>
+    </section>
+  </div>
+  <div class="release-info" aria-label="اطلاعات نسخه">
+    <span>نسخه: <bdi dir="ltr">{{ version() || 'نامشخص' }}</bdi></span>
+    <span aria-hidden="true"> · </span>
+    <span>آماده‌سازی استقرار: {{ readyAt() || 'نامشخص' }}</span>
+  </div>
 </footer>

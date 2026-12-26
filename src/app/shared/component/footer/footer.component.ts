@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { LIBRARY_INFO } from '../../../core/config/library-info';
 
 interface ReleaseInfo {
   version: string | null;
@@ -7,11 +9,18 @@ interface ReleaseInfo {
 
 @Component({
   selector: 'app-footer',
+  imports: [RouterLink],
   templateUrl: './footer.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './footer.component.css',
 })
 export class FooterComponent implements OnDestroy {
+  readonly info = LIBRARY_INFO;
+
+  /** Reopen the cookie-consent banner so the stored choice can be changed (row 132). */
+  reopenCookieConsent(): void {
+    window.dispatchEvent(new Event('library:cookie-consent:reopen'));
+  }
   readonly version = signal<string | null>(null);
   readonly readyAt = signal<string | null>(null);
   private readonly controller = new AbortController();
