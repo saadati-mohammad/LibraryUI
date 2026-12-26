@@ -41,7 +41,7 @@ test('visitor finds a persisted title from the public home and opens its public 
   await result.click();
   await expect(page).toHaveURL(/\/books\/\d+/);
   await expect(page.getByRole('heading', { name: title })).toBeVisible();
-  await expect(page.getByText('نویسنده مهمان')).toBeVisible();
+  await expect(page.locator('article.book-detail').getByText('نویسنده مهمان')).toBeVisible();
 
   await page.goBack();
   await expect(page).toHaveURL(/\/catalog\?q=/);
