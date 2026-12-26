@@ -10,8 +10,8 @@ export class PublicCatalogService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiUrl}/public`;
 
-  list(options: { q?: string; subject?: string; page?: number; sort?: string } = {}): Observable<PaginatedResponse<PublicBook>> {
-    let params = new HttpParams().set('page', options.page ?? 0).set('size', 12)
+  list(options: { q?: string; subject?: string; page?: number; size?: number; sort?: string } = {}): Observable<PaginatedResponse<PublicBook>> {
+    let params = new HttpParams().set('page', options.page ?? 0).set('size', options.size ?? 12)
       .set('sort', options.sort ?? 'id,desc');
     if (options.q?.trim()) params = params.set('q', options.q.trim());
     if (options.subject?.trim()) params = params.set('subject', options.subject.trim());

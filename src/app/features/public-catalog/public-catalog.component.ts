@@ -4,7 +4,8 @@ import { debounceTime, distinctUntilChanged, map, switchMap } from 'rxjs/operato
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
-import { normalizePersianSearch } from '../../core/util/persian-text.util';
+import { formatFaNumber, normalizePersianSearch } from '../../core/util/persian-text.util';
+import { normalizeIsbn } from '../../core/util/isbn.util';
 import { coverColor } from '../../core/util/cover-color.util';
 import { PublicBook, PublicCategory } from '../../core/model/public-catalog.model';
 import { PublicCatalogService } from '../../core/service/public-catalog.service';
@@ -30,6 +31,10 @@ export class PublicCatalogComponent implements OnInit {
   readonly query = signal('');
   readonly subject = signal('');
   readonly sort = signal('id,desc');
+  /** Search scope (row 75): all/title/author funnel into `q`; isbn normalizes separators first. */
+  readonly scope = signal<'all' | 'title' | 'author' | 'isbn'>('all');
+  /** True once a response actually carries loan counts, enabling the popularity sort (row 134). */
+  readonly popularityAvailable = signal(false);
   readonly page = signal(0);
   readonly totalPages = signal(0);
   readonly totalElements = signal(0);
@@ -65,7 +70,9 @@ export class PublicCatalogComponent implements OnInit {
       const page = Number(params.get('page') ?? 0);
       this.page.set(Number.isSafeInteger(page) && page >= 0 ? page : 0);
       const sort = params.get('sort') ?? 'id,desc';
-      this.sort.set(['relevance', 'id,desc', 'title,asc', 'author,asc', 'publicationDate,desc'].includes(sort) ? sort : 'id,desc');
+      this.sort.set(['relevance', 'id,desc', 'title,asc', 'author,asc', 'publicationDate,desc', 'loanCount,desc'].includes(sort) ? sort : 'id,desc');
+      const scope = params.get('scope') ?? 'all';
+      this.scope.set(scope === 'title' || scope === 'author' || scope === 'isbn' ? scope : 'all');
       this.load();
     });
   }
@@ -73,7 +80,22 @@ export class PublicCatalogComponent implements OnInit {
   submitSearch(query: string): void {
     this.rememberSearch(query);
     this.showSuggestions.set(false);
-    this.navigate({ q: normalizePersianSearch(query) || null, page: null });
+    const normalized = normalizePersianSearch(query);
+    // Row 75: an ISBN-scoped search strips separators/Persian digits before it hits the API.
+    const effective = this.scope() === 'isbn' && normalized ? normalizeIsbn(normalized) : normalized;
+    this.navigate({ q: effective || null, scope: this.scope() === 'all' ? null : this.scope(), page: null });
+  }
+  changeScope(scope: string): void {
+    this.scope.set(scope === 'title' || scope === 'author' || scope === 'isbn' ? scope : 'all');
+    this.navigate({ scope: this.scope() === 'all' ? null : this.scope(), page: null });
+  }
+  clearScope(): void { this.changeScope('all'); }
+  /** Row 76: «۲ از ۳ موجود» when the projection sends availability, otherwise the plain copy count. */
+  availabilityLabel(book: PublicBook): string {
+    if (book.availableCopies != null && book.copyCount != null) {
+      return `${formatFaNumber(book.availableCopies)} از ${formatFaNumber(book.copyCount)} موجود`;
+    }
+    return book.copyCount != null ? `${formatFaNumber(book.copyCount)} نسخه` : '';
   }
   onSearchInput(value: string): void {
     this.suggestTerm.set(value);
@@ -104,7 +126,7 @@ export class PublicCatalogComponent implements OnInit {
   changeSort(sort: string): void { this.navigate({ sort, page: null }); }
   go(delta: number): void { this.navigate({ page: Math.max(0, this.page() + delta) }); }
   retry(): void { this.load(); }
-  clearFilters(): void { this.router.navigate([], { relativeTo: this.route, queryParams: { q: null, subject: null, page: null, sort: null }, queryParamsHandling: 'merge' }); }
+  clearFilters(): void { this.router.navigate([], { relativeTo: this.route, queryParams: { q: null, subject: null, page: null, sort: null, scope: null }, queryParamsHandling: 'merge' }); }
   markCoverFailed(id: number): void { this.failedCovers.update(ids => new Set([...ids, id])); }
   readonly coverColor = coverColor;
   initials(title: string): string { return (title.trim().split(/\s+/u).filter(Boolean).slice(0, 2).map(word => Array.from(word)[0]).join('') || 'ک'); }
@@ -117,7 +139,7 @@ export class PublicCatalogComponent implements OnInit {
     this.loadSubscription?.unsubscribe();
     this.loading.set(true); this.error.set(false);
     this.loadSubscription = this.service.list({ q: this.query(), subject: this.subject(), page: this.page(), sort: this.sort() })
-      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: result => { this.books.set(result.content); this.totalPages.set(result.totalPages); this.totalElements.set(result.totalElements); this.loading.set(false); },
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: result => { this.books.set(result.content); this.totalPages.set(result.totalPages); this.totalElements.set(result.totalElements); this.loading.set(false); if (!this.popularityAvailable() && result.content.some(book => typeof book.loanCount === 'number')) this.popularityAvailable.set(true); },
         error: () => { this.error.set(true); this.loading.set(false); } });
   }
 }

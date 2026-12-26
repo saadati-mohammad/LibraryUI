@@ -2,3 +2,24 @@
 @media(max-width:900px){.hero{grid-template-columns:1fr .8fr;gap:12px}.hero-art{transform:scale(.88)}.book-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.how-section{gap:34px}}
 @media(max-width:650px){.section-wrap{width:calc(100% - 32px)}.hero{display:block;min-height:0;padding:46px 20px 32px;background:linear-gradient(160deg,var(--app-page-bg) 0%,var(--app-page-bg) 72%,var(--app-light-border-color) 72%)}.hero h1{font-size:clamp(2.25rem,10vw,3.2rem)}.intro{font-size:1rem;margin-block:14px 20px}.search-box{height:auto;min-height:56px;border-radius:13px;padding-inline-start:12px;gap:5px}.search-box input{font-size:.88rem}.search-box button{padding:11px 13px;white-space:nowrap}.hero-actions{gap:8px;flex-wrap:wrap}.primary-action{padding:11px 14px}.hero-art{height:300px;max-width:340px;transform:scale(.75);transform-origin:top center;margin-top:24px;margin-bottom:-55px}.sun{width:260px;height:260px;inset-inline-end: 42px;top:4px}.book{bottom:35px}.book-front{height:245px;width:105px;inset-inline-end: 118px;padding:40px 14px}.book-front b{font-size:1.15rem}.book-mid{height:215px;inset-inline-end: 156px;width:106px}.book-back{height:190px;inset-inline-end: 60px;width:106px}.art-caption{bottom:0;inset-inline-end: 8px}.discovery{padding-block:52px 56px}.section-heading{align-items:center;margin-bottom:18px}.section-heading h2,.how-section h2{font-size:1.55rem}.section-heading>a{font-size:.85rem;padding:6px}.book-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.cover{height:168px}.book-copy{padding:11px}.book-copy h3{font-size:.92rem}.categories-section{padding-block:48px}.category-grid{grid-template-columns:1fr}.category-card{padding:13px}.how-section{padding-block:55px;grid-template-columns:1fr;gap:27px}.footer-inner{display:grid;grid-template-columns:1fr;gap:14px}.footer-inner p{line-height:1.7}}
 @media(prefers-reduced-motion:reduce){.book-card{transition:none}}
+
+/* Row 133: hero scope, live stats bar, newest carousel, welcome empty state, category collage. */
+.scope-select{flex:0 0 auto;min-height:44px;border:1px solid var(--app-brand-300);border-radius:10px;background:var(--app-surface);color:var(--ink);font:inherit;padding:0 8px;max-width:8.5rem}
+.stats-bar{display:flex;flex-wrap:wrap;gap:12px 40px;padding-block:22px;border-bottom:1px solid var(--line)}
+.stats-bar p{margin:0;display:flex;flex-direction:column;gap:2px}
+.stats-bar strong{font-size:1.35rem;color:var(--green)}
+.stats-bar span{color:var(--muted);font-size:.9rem}
+.stats-bar a{color:var(--app-brand-link)}
+.carousel-wrap{display:flex;align-items:center;gap:10px}
+.carousel-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-block:6px;flex:1;min-width:0;scrollbar-width:thin}
+.carousel-track .book-card{flex:0 0 min(240px,72vw);scroll-snap-align:start}
+.carousel-track:focus-visible{outline:2px solid var(--app-brand-text);outline-offset:3px;border-radius:12px}
+.carousel-btn{flex:0 0 44px;width:44px;height:44px;border-radius:50%;border:1px solid var(--app-brand-300);background:var(--app-surface);color:var(--green);font-size:1.5rem;line-height:1;cursor:pointer;display:grid;place-items:center}
+.carousel-btn:hover{background:var(--app-light-bg-secondary)}
+.welcome-empty{padding:34px;border:1px dashed var(--app-brand-300);border-radius:16px;background:var(--app-light-bg-secondary);color:var(--ink);line-height:1.9}
+.welcome-empty h3{margin:0 0 8px;font-size:1.3rem}
+.welcome-empty a{color:var(--app-brand-link);font-weight:700}
+.collage{display:flex;flex:0 0 auto}
+.collage img{width:34px;height:48px;object-fit:cover;border-radius:4px;border:1px solid var(--line);margin-inline-end:-10px;background:var(--app-light-bg-tertiary)}
+.collage img:last-child{margin-inline-end:0}
+@media(prefers-reduced-motion:reduce){.carousel-track{scroll-behavior:auto}}

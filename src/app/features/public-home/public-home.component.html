@@ -8,6 +8,10 @@
       <form class="search-box" (submit)="$event.preventDefault(); search(query.value)">
         <label class="visually-hidden" for="home-search">جست‌وجوی عنوان، نویسنده یا موضوع</label>
         <span aria-hidden="true">⌕</span>
+        <label class="visually-hidden" for="home-scope">محدودهٔ جست‌وجو</label>
+        <select id="home-scope" class="scope-select" [value]="scope()" (change)="scope.set($any($event.target).value)">
+          <option value="all">همه‌چیز</option><option value="title">عنوان</option><option value="author">نویسنده</option><option value="isbn">شابک</option>
+        </select>
         <input #query id="home-search" type="search" placeholder="عنوان، نویسنده یا موضوع کتاب…" autocomplete="off">
         <button type="submit">جست‌وجو</button>
       </form>
@@ -20,13 +24,27 @@
     </div>
   </section>
 
+  <section class="stats-bar section-wrap" aria-label="آمار زندهٔ کتابخانه">
+    <p><strong>{{ totalTitles() === null ? '…' : formatNumber(totalTitles()!) }}</strong><span>عنوان در فهرست</span></p>
+    <p><strong>{{ categoriesLoading() ? '…' : formatNumber(categoryTotal()) }}</strong><span>موضوع فعال</span></p>
+    <p><strong>امروز: {{ todayHours }}</strong><span><a routerLink="/hours">ساعات کاری و تماس</a></span></p>
+  </section>
+
   <section class="discovery section-wrap" aria-labelledby="new-books-title">
     <div class="section-heading"><div><p class="eyebrow">از قفسه‌های کتابخانه</p><h2 id="new-books-title">تازه در فهرست</h2></div><a routerLink="/catalog">همهٔ کتاب‌ها <span aria-hidden="true">←</span></a></div>
     @if (loading()) { <p class="status" role="status">در حال دریافت فهرست کتاب‌ها…</p> }
     @else if (failed()) { <div class="status" role="alert"><p>فهرست اکنون در دسترس نیست.</p><button type="button" (click)="retryBooks()">تلاش دوباره</button></div> }
-    @else if (books().length === 0) { <p class="status">هنوز کتابی برای نمایش ثبت نشده است. به‌زودی دوباره سر بزنید.</p> }
+    @else if (books().length === 0) {
+      <div class="welcome-empty" role="status">
+        <h3>به کتابخانهٔ تازه خوش آمدید</h3>
+        <p>هنوز کتابی در فهرست ثبت نشده است؛ به‌زودی با افزوده‌شدن عنوان‌های نخست، تازه‌ها اینجا نمایش داده می‌شوند.</p>
+        <p><a routerLink="/catalog">مشاهدهٔ فهرست کتاب‌ها</a> · <a routerLink="/login">ورود کارکنان برای افزودن کتاب</a></p>
+      </div>
+    }
     @else {
-      <div class="book-grid">
+      <div class="carousel-wrap">
+        <button type="button" class="carousel-btn" (click)="scrollNewest(-1)" aria-label="کتاب‌های تازهٔ قبلی"><span aria-hidden="true">‹</span></button>
+        <div class="book-grid carousel-track" id="newest-carousel-track" tabindex="0" role="region" aria-label="کاروسل تازه‌های فهرست؛ با کلیدهای جهت‌دار حرکت کنید" (keydown)="onCarouselKeydown($event)">
         @for (book of books(); track book.id) {
           <a class="book-card" [routerLink]="['/books', book.id]">
             <div class="cover" [class.with-image]="book.hasCover">
@@ -36,6 +54,8 @@
             <div class="book-copy"><span class="book-subject">{{ book.subject || 'عنوان منتخب' }}</span><h3>{{ book.title }}</h3><p>{{ book.author }}</p></div>
           </a>
         }
+        </div>
+        <button type="button" class="carousel-btn" (click)="scrollNewest(1)" aria-label="کتاب‌های تازهٔ بعدی"><span aria-hidden="true">›</span></button>
       </div>
     }
   </section>
@@ -45,7 +65,7 @@
     @if (categoriesLoading()) { <p class="muted" role="status">در حال دریافت موضوع‌ها…</p> }
     @else if (categoriesFailed()) { <div class="status" role="alert"><p>دریافت موضوع‌ها ممکن نشد.</p><button type="button" (click)="retryCategories()">تلاش دوباره</button></div> }
     @else if (categories().length) { <div class="category-grid">
-      @for (category of categories(); track category.name) { <a class="category-card" routerLink="/catalog" [queryParams]="{subject: category.name}"><span aria-hidden="true">✳</span><span><strong>{{ category.name }}</strong><small>{{ category.titleCount }} عنوان</small></span><b aria-hidden="true">←</b></a> }
+      @for (category of categories(); track category.name) { <a class="category-card" routerLink="/catalog" [queryParams]="{subject: category.name}">@if (categoryCovers()[category.name]?.length) { <span class="collage">@for (coverId of categoryCovers()[category.name]; track coverId) { <img [src]="cover(coverId)" alt="" loading="lazy"> }</span> } @else { <span aria-hidden="true">✳</span> }<span><strong>{{ category.name }}</strong><small>{{ category.titleCount }} عنوان</small></span><b aria-hidden="true">←</b></a> }
     </div> } @else { <p class="muted">هنوز موضوعی در فهرست کتابخانه ثبت نشده است.</p> }
   </div></section>
 

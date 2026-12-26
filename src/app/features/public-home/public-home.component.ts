@@ -3,6 +3,8 @@ import { Meta, Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { PublicBook, PublicCategory } from '../../core/model/public-catalog.model';
 import { PublicCatalogService } from '../../core/service/public-catalog.service';
+import { LIBRARY_INFO } from '../../core/config/library-info';
+import { formatFaNumber } from '../../core/util/persian-text.util';
 import { PublicNavComponent } from '../../shared/component/public-nav/public-nav.component';
 
 @Component({
@@ -18,6 +20,13 @@ export class PublicHomeComponent implements OnInit {
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
 
+  readonly info = LIBRARY_INFO;
+  /** Hero search scope (row 133), forwarded to the catalog as `scope`. */
+  readonly scope = signal<'all' | 'title' | 'author' | 'isbn'>('all');
+  readonly totalTitles = signal<number | null>(null);
+  readonly categoryTotal = signal(0);
+  /** Up to three cover ids per category for the collage cards (row 133). */
+  readonly categoryCovers = signal<Record<string, number[]>>({});
   readonly books = signal<PublicBook[]>([]);
   readonly categories = signal<PublicCategory[]>([]);
   readonly loading = signal(true);
@@ -28,20 +37,44 @@ export class PublicHomeComponent implements OnInit {
   ngOnInit(): void {
     this.title.setTitle('کتابخانه | کشف کتاب‌های تازه');
     this.meta.updateTag({ name: 'description', content: 'در فهرست کتابخانه جست‌وجو کنید، موضوع‌های گوناگون را ببینید و کتاب بعدی‌تان را پیدا کنید.' });
-    this.catalog.list({ page: 0, sort: 'id,desc' }).subscribe({
-      next: page => { this.books.set(page.content); this.loading.set(false); },
-      error: () => { this.failed.set(true); this.loading.set(false); },
-    });
+    this.loadBooks();
     this.loadCategories();
   }
 
-  retryBooks(): void {
+  retryBooks(): void { this.loadBooks(); }
+
+  private loadBooks(): void {
     this.loading.set(true);
     this.failed.set(false);
     this.catalog.list({ page: 0, sort: 'id,desc' }).subscribe({
-      next: page => { this.books.set(page.content); this.loading.set(false); },
+      next: page => { this.books.set(page.content); this.totalTitles.set(page.totalElements); this.loading.set(false); },
       error: () => { this.failed.set(true); this.loading.set(false); },
     });
+  }
+
+  /** Today's opening range from the shared library info (rows 80, 133). */
+  readonly todayHours = (() => {
+    const weekday = new Intl.DateTimeFormat('fa-IR', { weekday: 'long' }).format(new Date());
+    if (weekday === 'جمعه') return LIBRARY_INFO.hours[2].value;
+    if (weekday === 'پنجشنبه') return LIBRARY_INFO.hours[1].value;
+    return LIBRARY_INFO.hours[0].value;
+  })();
+
+  readonly formatNumber = (value: number): string => formatFaNumber(value);
+
+  /** Carousel paging (row 133): in RTL, «next» moves scrollLeft toward the inline end. */
+  scrollNewest(direction: 1 | -1): void {
+    const track = document.getElementById('newest-carousel-track');
+    if (!track) return;
+    const card = track.querySelector<HTMLElement>('.book-card');
+    const step = card ? card.offsetWidth + 20 : 300;
+    track.scrollBy({ left: -direction * step, behavior: 'smooth' });
+  }
+
+  onCarouselKeydown(event: KeyboardEvent): void {
+    if (event.key === 'ArrowLeft') { this.scrollNewest(1); event.preventDefault(); }
+    else if (event.key === 'ArrowRight') { this.scrollNewest(-1); event.preventDefault(); }
+    else if (event.key === 'Home') { document.getElementById('newest-carousel-track')?.scrollTo({ left: 0, behavior: 'smooth' }); event.preventDefault(); }
   }
 
   retryCategories(): void { this.loadCategories(); }
@@ -50,13 +83,33 @@ export class PublicHomeComponent implements OnInit {
     this.categoriesLoading.set(true);
     this.categoriesFailed.set(false);
     this.catalog.categories().subscribe({
-      next: rows => { this.categories.set(rows.slice(0, 8)); this.categoriesLoading.set(false); },
+      next: rows => {
+        this.categoryTotal.set(rows.length);
+        this.categories.set(rows.slice(0, 8));
+        this.categoriesLoading.set(false);
+        this.loadCategoryCovers(rows.slice(0, 6));
+      },
       error: () => { this.categoriesFailed.set(true); this.categoriesLoading.set(false); },
     });
   }
 
+  private loadCategoryCovers(rows: PublicCategory[]): void {
+    for (const category of rows) {
+      this.catalog.list({ subject: category.name, page: 0, size: 6 }).subscribe({
+        next: page => {
+          const ids = page.content.filter(book => book.hasCover).slice(0, 3).map(book => book.id);
+          if (ids.length) this.categoryCovers.update(current => ({ ...current, [category.name]: ids }));
+        },
+        error: () => undefined,
+      });
+    }
+  }
+
   search(query: string): void {
-    this.router.navigate(['/catalog'], { queryParams: query.trim() ? { q: query.trim() } : {} });
+    const params: Record<string, string> = {};
+    if (query.trim()) params['q'] = query.trim();
+    if (this.scope() !== 'all') params['scope'] = this.scope();
+    this.router.navigate(['/catalog'], { queryParams: params });
   }
 
   cover(bookId: number): string { return this.catalog.coverUrl(bookId); }
