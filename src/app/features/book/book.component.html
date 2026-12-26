@@ -65,7 +65,7 @@
               @if (filterPanelOpenState) {
                 <span>مخفی کردن فیلترها</span>
               }
-              <!-- text-yellow-800 (#854d0e) روی سفید ≈ ۷.۴:۱ — نسخه قبلی text-yellow-500
+              <!-- text-yellow-800 (var(--app-warning-text)) روی سفید ≈ ۷.۴:۱ — نسخه قبلی text-yellow-500
               تنها ۱.۹:۱ بود و در WCAG AA رد می‌شد. -->
               @if (bookFiltersForm.dirty && !filterPanelOpenState) {
                 <span class="text-yellow-800">

@@ -5,7 +5,7 @@
   font-size: 0.8125rem;
   font-weight: 500;
   /* ~5.9:1 روی سفید — منطبق با WCAG AA برای متن بدنه */
-  color: #b3261e;
+  color: var(--app-danger-text);
 }
 
 .reservation-calendar { padding: 1.25rem 1.5rem 1.75rem; border-top: 1px solid var(--app-light-border-color-stronger); }
@@ -14,15 +14,15 @@
 .calendar-toolbar button { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; color: var(--app-light-text-primary); background: var(--app-light-bg-tertiary); border: 1px solid var(--app-light-border-color-stronger); border-radius: .5rem; cursor: pointer; }
 .calendar-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; margin: 0 0 1rem; color: var(--app-light-text-secondary); font-size: .875rem; }
 .calendar-legend span { display: inline-flex; align-items: center; gap: .4rem; }
-.calendar-legend i { width: .65rem; height: .65rem; border-radius: 50%; background: #2563eb; }
-.calendar-legend .expiry-dot { background: #c2410c; }
+.calendar-legend i { width: .65rem; height: .65rem; border-radius: 50%; background: var(--app-info-text); }
+.calendar-legend .expiry-dot { background: var(--app-brand-700); }
 :host ::ng-deep .fc { font-family: var(--app-font-family); color: var(--app-light-text-primary); }
 :host ::ng-deep .fc .fc-daygrid-day-number { padding: .35rem; color: var(--app-light-text-primary); text-decoration: none; }
 :host ::ng-deep .fc .fc-col-header-cell-cushion { padding: .5rem .2rem; color: var(--app-light-text-secondary); text-decoration: none; }
 :host ::ng-deep .fc .fc-daygrid-day-frame { min-height: 5.4rem; }
 :host ::ng-deep .fc .fc-daygrid-event { white-space: normal; }
-:host ::ng-deep .fc .reservation-event { background: #1d4ed8; border-color: #1d4ed8; color: white; }
-:host ::ng-deep .fc .reservation-expiry-event { background: #9a3412; border-color: #9a3412; color: white; }
+:host ::ng-deep .fc .reservation-event { background: var(--app-info-text); border-color: var(--app-info-text); color: white; }
+:host ::ng-deep .fc .reservation-expiry-event { background: var(--app-brand-700); border-color: var(--app-brand-link); color: white; }
 :host ::ng-deep .fc .fc-day-today { background: rgb(59 130 246 / .12) !important; }
 @media (max-width: 640px) {
   .reservation-calendar { padding: 1rem .65rem; }

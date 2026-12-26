@@ -9,48 +9,48 @@
 }
 
 .status-on-loan {
-  background-color: #3b82f6; /* blue-500 */
+  background-color: var(--app-info-text); /* blue-500 */
 }
 
 .status-returned {
-  background-color: #16a34a; /* green-600 */
+  background-color: var(--app-brand-700); /* green-600 */
 }
 
 .status-overdue {
-  background-color: #dc2626; /* red-600 */
+  background-color: var(--app-danger-text); /* red-600 */
 }
 
 .return-scan-panel {
-  color: #052e16;
+  color: var(--app-brand-text);
 }
 
 .return-scan-label,
 .return-scan-status {
-  color: #052e16;
+  color: var(--app-brand-text);
 }
 
 .return-scan-input {
-  color: #111827;
-  background-color: #fff;
+  color: var(--app-light-text-primary);
+  background-color: var(--app-surface);
 }
 
 :host-context([data-theme="dark"]) .return-scan-panel {
-  color: #ecfdf5;
-  background-color: #12372b;
-  border-color: #34745d;
+  color: var(--app-on-dark-success);
+  background-color: var(--app-dark-panel);
+  border-color: var(--app-brand-link);
 }
 
 :host-context([data-theme="dark"]) .return-scan-label,
 :host-context([data-theme="dark"]) .return-scan-status {
-  color: #ecfdf5;
+  color: var(--app-on-dark-success);
 }
 
 :host-context([data-theme="dark"]) .return-scan-input {
-  color: #f8fafc;
-  background-color: #17212b;
-  border-color: #729b8b;
+  color: var(--app-info-text);
+  background-color: var(--app-dark-panel);
+  border-color: var(--app-brand-link);
 }
 
 :host-context([data-theme="dark"]) .return-scan-input::placeholder {
-  color: #cbd5e1;
+  color: var(--app-info-text);
 }

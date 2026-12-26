@@ -7,8 +7,8 @@
 }
 
 .app-header {
-  background-color: #0a192f;
-  color: #ccd6f6;
+  background-color: var(--app-header-bg);
+  color: var(--app-on-dark-text);
   height: 64px;
   padding: 0 24px;
 
@@ -31,7 +31,7 @@
     .app-title {
       font-size: 1.5rem;
       font-weight: bold;
-      color: #d4af37;
+      color: var(--app-accent-gold);
       letter-spacing: 0.5px;
     }
   }
@@ -42,7 +42,7 @@
     gap: 8px;
 
     a[mat-button] {
-      color: #ffffff;
+      color: var(--app-on-brand);
       padding: 8px 16px;
       border-radius: 8px;
       transition: background-color 0.3s ease, color 0.3s ease, transform 0.2s ease, box-shadow 0.3s ease;
@@ -60,19 +60,19 @@
       }
 
       &:hover {
-        background-color: #172a45;
-        color: #d4af37;
+        background-color: var(--app-brand-text);
+        color: var(--app-accent-gold);
         transform: translateY(-2px);
       }
 
       &.active-nav-link {
         background-color: transparent;
-        color: #d4af37;
+        color: var(--app-accent-gold);
         font-weight: bold;
-        box-shadow: inset 0 -3px 0 #d4af37;
+        box-shadow: inset 0 -3px 0 var(--app-accent-gold);
 
         mat-icon {
-          color: #d4af37;
+          color: var(--app-accent-gold);
         }
       }
     }
@@ -85,10 +85,10 @@
   .user-info-container {
     display: flex;
     align-items: center;
-    color: #ccd6f6;
+    color: var(--app-on-dark-text);
 
     .mat-mdc-icon-button {
-      color: #ccd6f6;
+      color: var(--app-on-dark-text);
 
       &:hover {
         background-color: rgba(255, 255, 255, 0.08);
@@ -108,31 +108,31 @@
 
       .user-role {
         font-size: 0.8rem;
-        color: #ffffff;
+        color: var(--app-on-brand);
       }
     }
   }
 }
 
 ::ng-deep .mat-mdc-menu-panel {
-  background-color: #172a45 !important;
+  background-color: var(--app-brand-text) !important;
   border: 1px solid rgba(212, 175, 55, 0.2) !important;
 
   .mat-mdc-menu-item {
-    color: #ccd6f6 !important;
+    color: var(--app-on-dark-text) !important;
     font-family: var(--app-font-family) !important;
 
     .mat-icon {
-      color: #ffffff !important;
+      color: var(--app-on-brand) !important;
       margin-inline-start: 10px !important;
     }
 
     &:hover {
-      background-color: #0f2340 !important;
-      color: #d4af37 !important;
+      background-color: var(--app-header-bg) !important;
+      color: var(--app-accent-gold) !important;
 
       .mat-icon {
-        color: #d4af37 !important;
+        color: var(--app-accent-gold) !important;
       }
     }
   }
@@ -143,8 +143,8 @@
 }
 
 /* Keep the keyboard skip link available without covering the page. */
-.skip-link { position: fixed; inset-block-start: .5rem; inset-inline-start: .5rem; z-index: 3000; transform: translateY(-200%); padding: .75rem 1rem; border-radius: .5rem; background: #fff; color: #12372f; font-weight: 700; }
-.skip-link:focus { transform: none; outline: 3px solid #b77900; outline-offset: 2px; }
+.skip-link { position: fixed; inset-block-start: .5rem; inset-inline-start: .5rem; z-index: 3000; transform: translateY(-200%); padding: .75rem 1rem; border-radius: .5rem; background: var(--app-surface); color: var(--app-brand-text); font-weight: 700; }
+.skip-link:focus { transform: none; outline: 3px solid var(--app-warning-text); outline-offset: 2px; }
 #main-content:focus { outline: none; }
 @media (forced-colors: active) { .skip-link:focus { border: 2px solid CanvasText; } }
 
@@ -154,7 +154,7 @@
 @media print { .staff-breadcrumb { display:none; } }
 
 /* نوار پیشرفت ناوبری — position:fixed تا CLS ایجاد نکند. */
-.route-progress { position: fixed; inset-block-start: 0; inset-inline: 0; height: 3px; z-index: 4000; background: linear-gradient(90deg, transparent, #d4af37, transparent); background-size: 50% 100%; background-repeat: no-repeat; animation: route-progress-slide 1.1s ease-in-out infinite; }
+.route-progress { position: fixed; inset-block-start: 0; inset-inline: 0; height: 3px; z-index: 4000; background: linear-gradient(90deg, transparent, var(--app-accent-gold), transparent); background-size: 50% 100%; background-repeat: no-repeat; animation: route-progress-slide 1.1s ease-in-out infinite; }
 @keyframes route-progress-slide { 0% { background-position: -50% 0; } 100% { background-position: 150% 0; } }
-@media (prefers-reduced-motion: reduce) { .route-progress { animation: none; background: #d4af37; } }
+@media (prefers-reduced-motion: reduce) { .route-progress { animation: none; background: var(--app-accent-gold); } }
 @media print { .route-progress { display: none; } }

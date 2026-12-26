@@ -83,7 +83,7 @@
   font-size: 2.5rem;
   width: 2.5rem;
   height: 2.5rem;
-  color: #8a94a6;
+  color: var(--app-info-text);
 }
 
 .empty-chart p {

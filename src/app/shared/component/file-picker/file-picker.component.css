@@ -148,8 +148,8 @@
   margin: 0;
   font-size: 0.8125rem;
   font-weight: 500;
-  /* #b3261e on white is ~5.9:1 — AA for body text, unlike the old amber hints. */
-  color: #b3261e;
+  /* var(--app-danger-text) on white is ~5.9:1 — AA for body text, unlike the old amber hints. */
+  color: var(--app-danger-text);
 }
 
 /* Visually hidden but available to assistive tech. */

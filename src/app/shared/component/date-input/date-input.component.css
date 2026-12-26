@@ -14,9 +14,9 @@
 .jalali-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .2rem; text-align: center; }
 .weekday { padding: .35rem 0; color: var(--app-light-text-secondary); font-size: .78rem; font-weight: 600; }
 .day { display: grid; place-items: center; min-height: 2.25rem; padding: .15rem; color: inherit; background: transparent; border: 0; border-radius: 50%; cursor: pointer; }
-.day:hover:not(:disabled), .day.selected { color: #fff; background: var(--app-light-accent-primary); }
+.day:hover:not(:disabled), .day.selected { color: var(--app-on-brand); background: var(--app-light-accent-primary); }
 .day:disabled { color: var(--app-light-text-secondary); opacity: .45; cursor: not-allowed; }
 [data-theme="dark"] .date-input-native, [data-theme="dark"] .jalali-picker { color: var(--app-dark-text-primary); background: var(--app-dark-bg-secondary); border-color: var(--app-dark-border-color-stronger); }
 [data-theme="dark"] .date-input-trigger { color: var(--app-dark-text-secondary); background: var(--app-dark-bg-tertiary); border-color: var(--app-dark-border-color-stronger); }
 [data-theme="dark"] .weekday { color: var(--app-dark-text-secondary); }
-[data-theme="dark"] .day:hover:not(:disabled), [data-theme="dark"] .day.selected { color: #fff; }
+[data-theme="dark"] .day:hover:not(:disabled), [data-theme="dark"] .day.selected { color: var(--app-on-brand); }
