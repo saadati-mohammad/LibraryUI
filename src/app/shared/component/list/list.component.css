@@ -478,8 +478,8 @@
   inset-inline-end: 0;
   height: 100dvh;
   width: min(420px, 92vw);
-  background: var(--app-surface, #fff);
-  color: var(--app-light-text-primary, #111);
+  background: var(--app-surface);
+  color: var(--app-light-text-primary);
   box-shadow: -8px 0 24px rgba(0, 0, 0, 0.25);
   z-index: 1041;
   overflow-y: auto;
