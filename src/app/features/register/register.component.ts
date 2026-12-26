@@ -5,10 +5,12 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/service/auth.service';
 import { PublicNavComponent } from '../../shared/component/public-nav/public-nav.component';
+import { PasswordFieldComponent } from '../../ui/password-field/password-field.component';
+import { PhoneInputComponent } from '../../ui/phone-input/phone-input.component';
 
 @Component({
   selector: 'app-register',
-  imports: [FormsModule, RouterLink, PublicNavComponent],
+  imports: [FormsModule, RouterLink, PublicNavComponent, PasswordFieldComponent, PhoneInputComponent],
   template: `
     <app-public-nav />
     <main class="register-page">
@@ -35,18 +37,15 @@ import { PublicNavComponent } from '../../shared/component/public-nav/public-nav
             <small id="nationalIdHelp">برای اتصال حساب به پروندهٔ عضویت کتابخانه</small>
             @if (showError(nationalIdField)) { <small class="field-error" id="nationalIdError">کد ملی باید دقیقاً ۱۰ رقم انگلیسی باشد.</small> }
           </label>
-          <label>شمارهٔ همراه <span class="optional">اختیاری</span><input name="phone" [(ngModel)]="phone" type="tel" autocomplete="tel" maxlength="30" dir="ltr"></label>
-          <div class="field-group"><label for="register-password">گذرواژه</label>
-            <span class="password-control"><input id="register-password" name="password" [(ngModel)]="password" #passwordField="ngModel" [type]="showPassword() ? 'text' : 'password'" autocomplete="new-password" required minlength="12" maxlength="128" [attr.aria-invalid]="showError(passwordField)" aria-describedby="passwordHelp passwordError"><button class="reveal" type="button" (click)="showPassword.update(value => !value)" [attr.aria-pressed]="showPassword()" [attr.aria-label]="showPassword() ? 'پنهان‌کردن گذرواژه' : 'نمایش گذرواژه'">{{ showPassword() ? 'پنهان' : 'نمایش' }}</button></span>
-            <small id="passwordHelp">حداقل ۱۲ نویسه</small>
-            @if (showError(passwordField)) { <small class="field-error" id="passwordError">گذرواژه باید دست‌کم ۱۲ نویسه داشته باشد.</small> }
-            <small class="requirement" [class.met]="password.length >= 12">{{ password.length >= 12 ? '✓' : '○' }} حداقل ۱۲ نویسه</small>
-          </div>
-          <div class="field-group"><label for="register-confirm-password">تکرار گذرواژه</label>
-            <span class="password-control"><input id="register-confirm-password" name="confirmPassword" [(ngModel)]="confirmPassword" #confirmField="ngModel" [type]="showConfirmPassword() ? 'text' : 'password'" autocomplete="new-password" required minlength="12" maxlength="128" [attr.aria-invalid]="showError(confirmField) || passwordMismatch" aria-describedby="confirmError"><button class="reveal" type="button" (click)="showConfirmPassword.update(value => !value)" [attr.aria-pressed]="showConfirmPassword()" [attr.aria-label]="showConfirmPassword() ? 'پنهان‌کردن رمز' : 'نمایش رمز'">{{ showConfirmPassword() ? 'پنهان' : 'نمایش' }}</button></span>
-            @if (showError(confirmField) || passwordMismatch) { <small class="field-error" id="confirmError">{{ passwordMismatch ? 'تکرار گذرواژه با گذرواژه یکسان نیست.' : 'تکرار گذرواژه را وارد کنید.' }}</small> }
-            <small class="requirement" [class.met]="password.length > 0 && password === confirmPassword">{{ password.length > 0 && password === confirmPassword ? '✓' : '○' }} گذرواژه‌ها یکسان باشند</small>
-          </div>
+          <app-phone-input name="phone" [(ngModel)]="phone" label="شمارهٔ همراه (اختیاری)" [maxLength]="30" />
+          <app-password-field id="register-password" name="password" [(ngModel)]="password" #passwordField="ngModel"
+            label="گذرواژه" [required]="true" [minLength]="12" [maxLength]="128"
+            [showError]="showError(passwordField)" errorText="گذرواژه باید دست‌کم ۱۲ نویسه داشته باشد." />
+          <app-password-field id="register-confirm-password" name="confirmPassword" [(ngModel)]="confirmPassword" #confirmField="ngModel"
+            label="تکرار گذرواژه" [required]="true" [minLength]="12" [maxLength]="128" [showStrength]="false"
+            [showError]="showError(confirmField) || passwordMismatch"
+            [errorText]="passwordMismatch ? 'تکرار گذرواژه با گذرواژه یکسان نیست.' : 'تکرار گذرواژه را وارد کنید.'" />
+          @if (password.length > 0 && password === confirmPassword) { <small class="requirement met">✓ گذرواژه‌ها یکسان باشند</small> }
           @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
           <button type="submit" [disabled]="loading()" [attr.aria-busy]="loading()">{{ loading() ? 'در حال ایجاد حساب…' : 'ایجاد حساب' }}</button>
         </form>
@@ -70,8 +69,6 @@ export class RegisterComponent {
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly submitted = signal(false);
-  readonly showPassword = signal(false);
-  readonly showConfirmPassword = signal(false);
 
   get passwordMismatch(): boolean { return this.confirmPassword.length > 0 && this.password !== this.confirmPassword; }
 

@@ -28,6 +28,7 @@ describe('persian text utilities (rows 35/84/125)', () => {
   it('normalizes Iranian phone numbers to the domestic shape', () => {
     expect(normalizePhone('+98 912 345 6789')).toBe('09123456789');
     expect(normalizePhone('0098-912-345-6789')).toBe('09123456789');
+    expect(normalizePhone('+98 0912 345 6789')).toBe('09123456789');
     expect(normalizePhone('۰۹۱۲ ۳۴۵ ۶۷۸۹')).toBe('09123456789');
     expect(isValidIranianMobile('09123456789')).toBe(true);
     expect(isValidIranianMobile('8123456789')).toBe(false);
