@@ -64,6 +64,13 @@
               }
             </div>
           </summary>
+          <form class="member-card-scan" (ngSubmit)="scanMemberCard()">
+            <label>اسکن کارت عضو (کد ملی روی کارت)
+              <input name="memberCardScan" [(ngModel)]="memberCardScanValue" dir="ltr" autocomplete="off" [appKeyboardWedgeScanner]="null" (scanDetected)="onMemberCardScan($event)" (scanRejected)="memberCardScanMessage = $event">
+            </label>
+            <button type="submit">یافتن عضو</button>
+            @if (memberCardScanMessage) { <p role="status">{{ memberCardScanMessage }}</p> }
+          </form>
           <form [formGroup]="personFiltersForm" (ngSubmit)="applyFilters()"
             class="mt-4 bg-gray-50 p-6 rounded-lg shadow-inner">
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -140,7 +147,9 @@
           [totalItems]="totalElements" [currentPage]="currentPage" [pageSize]="pageSize"
           [emptyIcon]="'group_off'" [emptyMessage]="'عضوی برای نمایش وجود ندارد.'"
           [emptyHint]="'برای افزودن عضو جدید از دکمه «افزودن عضو جدید» استفاده کنید.'"
-          (pageChanged)="handlePageEvent($event)">
+          storageKey="persons" [exportable]="true"
+          emptyActionLabel="افزودن عضو جدید" (emptyAction)="openAddPersonModal()"
+          (sortChange)="onListSort($event)" (pageChanged)="handlePageEvent($event)">
         </app-list>
       </div>
     </div>
@@ -316,7 +325,7 @@
       <div class="mt-6 space-y-3">
         <!-- ورودی فایل بومی با انتخاب‌گر دسترس‌پذیر: نام/حجم فایل، پیش‌نمایش، حذف،
         کشیدن‌ورهاکردن و اعتبارسنجی نوع/حجم. -->
-        <app-file-picker inputId="personProfilePicture" testId="person-picture-input"
+        <app-file-picker inputId="personProfilePicture" testId="person-picture-input" [crop]="true" [allowUrl]="true"
           formControlName="profilePicture" label="عکس پروفایل" buttonLabel="انتخاب تصویر پروفایل"
           accept="image/*" [rules]="imageRules" [preview]="true" [currentPreviewUrl]="picturePreviewUrl"
           [hint]="'فرمت‌های تصویری تا ۲ مگابایت.'" (fileChange)="onPictureFileChange()"

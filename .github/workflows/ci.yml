@@ -66,6 +66,10 @@ jobs:
       # ردیف ۹۹: هیچ خاصیت فیزیکی left/right در CSS نباید بماند.
       - name: CSS uses logical properties only
         run: node scripts/check-logical-css.mjs
+      - name: Design-token colors meet AA contrast
+        run: node scripts/check-color-contrast.mjs 2>&1 | tee ci-logs/contrast.log
+      - name: No hardcoded hex colors outside tokens
+        run: node scripts/check-hardcoded-colors.mjs 2>&1 | tee ci-logs/colors.log
       # ردیف ۳۷: متن دیده‌شدهٔ UI نباید اصطلاح انگلیسی/فنیِ فهرست‌شده داشته باشد.
       - name: UI copy has no denied English terms
         run: node scripts/check-ui-texts.mjs 2>&1 | tee ci-logs/ui-texts.log

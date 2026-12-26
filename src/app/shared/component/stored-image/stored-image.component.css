@@ -23,8 +23,8 @@
   border-radius: var(--app-border-radius-small, 4px);
   border: 1px dashed var(--app-light-border-color-stronger);
   background-color: var(--app-light-bg-tertiary);
-  /* #5b6472 on #f1f4f7 is ~5.3:1 — AA for non-text content. */
-  color: #5b6472;
+  /* var(--app-info-text) on var(--app-info-text) is ~5.3:1 — AA for non-text content. */
+  color: var(--app-info-text);
 }
 
 .stored-image-placeholder mat-icon {
@@ -39,7 +39,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 8px;
-  color: #f0f5f2;
+  color: var(--app-brand-300);
   font-weight: 800;
   font-size: 1.15rem;
   line-height: 1;

@@ -9,7 +9,7 @@ import { MatInputModule } from "@angular/material/input";
 import { MatMenuModule } from "@angular/material/menu";
 import { MatSelectModule } from "@angular/material/select";
 import { MatTooltipModule } from "@angular/material/tooltip";
-import { Observable, Subscription, catchError, interval, of, switchMap } from "rxjs";
+import { Observable, Subscription, catchError, debounceTime, interval, of, switchMap } from "rxjs";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { BookFilterModel, BookModel } from "../../core/model/bookModel";
 import { BookService } from "../../core/service/book.service";
@@ -22,7 +22,12 @@ import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { MatSnackBar, MatSnackBarModule } from "@angular/material/snack-bar";
+import { ToastService } from '../../core/service/toast.service';
+import { CatalogAuthorityService, type AuthorityKind } from '../../core/service/catalog-authority.service';
+import { AutocompleteComponent } from '../../ui/autocomplete/autocomplete.component';
+import { FormDraftService } from '../../core/service/form-draft.service';
+import { focusFirstInvalid } from '../../core/util/form-focus.util';
+import { type UnsavedChangesAware } from '../../core/guard/unsaved-changes.guard';
 import { MatCardModule } from "@angular/material/card";
 import { ImageLoaderService } from "../../core/service/image-loader.service";
 import { downloadUrl, EXCEL_FILE_RULES, IMAGE_FILE_RULES, storedImageToFile } from "../../shared/util/file.util";
@@ -32,6 +37,7 @@ import { FilePickerComponent } from "../../shared/component/file-picker/file-pic
 import { BookMetadata, BookMetadataService } from "../../core/service/book-metadata.service";
 import { PhoneBarcodeRelayService, PhoneScannerSession } from "../../core/service/phone-barcode-relay.service";
 import { isValidIsbn, isbn13To10, isbn10To13, normalizeIsbn } from "../../core/util/isbn.util";
+import { normalizeFaInput } from "../../core/util/persian-text.util";
 import { PagedFilterPage } from '../../shared/component/paged-filter-page';
 import { BookFormFactory, todayIso } from './book-form.factory';
 import { InputDeviceService } from '../../core/service/input-device.service';
@@ -45,10 +51,14 @@ export enum FormOperation {
   VIEW = 'VIEW' // اضافه کردن حالت مشاهده
 }
 
+
+/** Row 106: static language suggestions (no authority endpoint for languages). */
+const BOOK_LANGUAGES = ['فارسی', 'انگلیسی', 'عربی', 'فرانسوی', 'آلمانی', 'روسی', 'ترکی استانبولی', 'اردو', 'پشتو', 'کردی', 'ترکمنی', 'اسپانیایی', 'ایتالیایی', 'ژاپنی', 'چینی'];
 @Component({
   selector: 'app-book',
   standalone: true,
   imports: [
+    AutocompleteComponent,
     ReactiveFormsModule,
     CommonModule,
     RouterLink,
@@ -64,7 +74,7 @@ export enum FormOperation {
     MatCheckboxModule,
     MatSlideToggleModule,
     MatCardModule,
-    MatSnackBarModule,
+    
     ListComponent,
     ModalComponent,
     DateInputComponent,
@@ -75,7 +85,7 @@ export enum FormOperation {
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./book.component.css']
 })
-export class BookComponent extends PagedFilterPage<BookModel> implements OnInit, OnDestroy {
+export class BookComponent extends PagedFilterPage<BookModel> implements OnInit, OnDestroy, UnsavedChangesAware {
   @Input() isSlaveMode = false;
 
   tableTitle = 'لیست کتاب‌ها';
@@ -107,6 +117,15 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
   private currentEditingBookId: number | null = null;
 
   override pageSizeOptions: number[] = [5, 10, 25, 50, 100];
+  /** Server sort from the list headers (rows 31/119); '' restores the id default. */
+  private listSort = '';
+  sortParam(): string { return this.listSort || 'id,desc'; }
+  openAddBookModal(): void { this.openBookModal(this.FormOperationEnum.ADD); }
+  onListSort(event: { sortKey: string; direction: 'asc' | 'desc' | '' }): void {
+    this.listSort = event.direction ? `${event.sortKey},${event.direction}` : '';
+    this.currentPage = 0;
+    this.loadBooks();
+  }
 
   bookFiltersForm: FormGroup;
   filterPanelOpenState = false;
@@ -149,7 +168,23 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
   private fb = inject(FormBuilder);
   private bookService = inject(BookService);
   private imageLoader = inject(ImageLoaderService);
-  private snackBar = inject(MatSnackBar);
+  private toast = inject(ToastService);
+  private readonly authorities = inject(CatalogAuthorityService);
+
+  /** Row 106: combobox loaders for the editor's authority-backed fields. */
+  readonly authorSuggestions = (query: string) => this.authorities.search('authors', query);
+  readonly publisherSuggestions = (query: string) => this.authorities.search('publishers', query);
+  readonly subjectSuggestions = (query: string) => this.authorities.search('subjects', query);
+  readonly languageSuggestions = (query: string) => of(
+    BOOK_LANGUAGES.filter(name => !query || normalizeFaInput(name).toLowerCase().includes(query.toLowerCase())),
+  );
+
+  onAuthorityCreate(kind: AuthorityKind, name: string): void {
+    this.authorities.create(kind, name).subscribe({
+      error: () => this.toast.error('ثبت پدیدآور جدید ناموفق بود؛ نام همچنان در فرم نگه داشته شد.'),
+    });
+  }
+  private readonly formDrafts = inject(FormDraftService);
   private confirmation = inject(ConfirmationService);
   private readonly metadata = inject(BookMetadataService);
   private readonly inputDevices = inject(InputDeviceService);
@@ -191,6 +226,13 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     super();
     this.bookForm = this.bookForms.createEditorForm();
     this.bookFiltersForm = this.bookForms.createFiltersForm();
+    // Row 120: persist in-progress create drafts so a refresh or accidental
+    // navigation does not lose a long book-registration form.
+    this.bookForm.valueChanges.pipe(debounceTime(600), takeUntilDestroyed(this.destroyRef)).subscribe(value => {
+      if (this.isBookModalVisible && this.currentFormOperation === FormOperation.ADD && this.bookForm.dirty) {
+        this.formDrafts.save('book-add', value);
+      }
+    });
   }
 
   ngOnInit(): void {
@@ -245,12 +287,17 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
         defaultImage: './assets/pics/default-pic.png', // تصویر پیش‌فرض مخصوص کتاب
         cell: (element: BookModel) => `جلد کتاب ${element.title}` // برای متن alt
       },
-      { columnDef: 'title', header: 'عنوان کتاب', cell: (element: BookModel) => `${element.title}`, cellClass: () => 'emphasize' },
+      { columnDef: 'title', header: 'عنوان کتاب', sortKey: 'title', cell: (element: BookModel) => `${element.title}`, cellClass: () => 'emphasize' },
       { columnDef: 'work', header: 'اثر', cell: (element: BookModel) => element.workTitle ? `${element.workTitle}${element.workId != null ? ' · ' + element.workId : ''}` : (element.workId != null ? `شناسه ${element.workId}` : '---') },
-      { columnDef: 'author', header: 'نویسنده', cell: (element: BookModel) => `${element.author}`, cellClass: () => 'emphasize' },
+      { columnDef: 'author', header: 'نویسنده', sortKey: 'author', cell: (element: BookModel) => `${element.author}`, cellClass: () => 'emphasize' },
       { columnDef: 'translator', header: 'مترجم', cell: (element: BookModel) => `${element.translator || '---'}`, cellClass: () => 'emphasize' },
       { columnDef: 'subject', header: 'موضوع', cell: (element: BookModel) => `${element.subject || '---'}` },
       { columnDef: 'isbn10', header: 'شابک ۱۰', cell: (element: BookModel) => `${element.isbn10 || '---'}` },
+      { columnDef: 'isbn13', header: 'شابک ۱۳', cell: (element: BookModel) => `${element.isbn13 || '---'}` },
+      { columnDef: 'publisher', header: 'ناشر', cell: (element: BookModel) => `${element.publisher || '---'}` },
+      { columnDef: 'publicationYear', header: 'سال انتشار', sortKey: 'publicationDate', numeric: true, cell: (element: BookModel) => element.publicationDate ? `${element.publicationDate.slice(0, 4)}` : '---' },
+      { columnDef: 'copyCount', header: 'نسخه‌ها', numeric: true, cell: (element: BookModel) => element.copyCount != null ? `${element.copyCount}` : '---' },
+      { columnDef: 'location', header: 'محل', cell: (element: BookModel) => [element.librarySection, element.shelfCode, element.rowNumbers, element.columnNumber].filter(Boolean).join(' · ') || '---' },
       { columnDef: 'deweyDecimal', header: 'رده دیویی', cell: (element: BookModel) => `${element.deweyDecimal || '---'}` },
       { columnDef: 'active', header: 'وضعیت', cell: (element: BookModel) => element.active ? 'فعال' : 'غیرفعال', badgeClass: (element: BookModel) => element.active ? 'status-badge status-active' : 'status-badge status-inactive' }
     ];
@@ -259,7 +306,14 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
   loadBooks(): void {
     this.bookListSubscription?.unsubscribe();
     this.isLoadingTable = true;
-    const filters: BookFilterModel = this.bookFiltersForm.value;
+    const filters: BookFilterModel = { ...this.bookFiltersForm.value };
+    // Row 125: normalize Persian/Arabic-script input before it reaches the API.
+    for (const key of ['title', 'author', 'translator', 'publisher', 'subject', 'description', 'summary', 'language', 'edition', 'librarySection', 'shelfCode'] as const) {
+      const value = filters[key];
+      if (typeof value === 'string' && value) filters[key] = normalizeFaInput(value);
+    }
+    if (filters.isbn10) filters.isbn10 = normalizeIsbn(filters.isbn10);
+    if (filters.isbn13) filters.isbn13 = normalizeIsbn(filters.isbn13);
     const cleanFilters: Partial<BookFilterModel> = {};
     Object.entries(filters).forEach(([key, value]) => {
       if (value !== null && value !== undefined && value !== '' && !(typeof value === 'number' && isNaN(value))) {
@@ -267,7 +321,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
       }
     });
 
-    this.bookListSubscription = this.bookService.getBookList(cleanFilters, this.currentPage, this.pageSize, 'id,desc')
+    this.bookListSubscription = this.bookService.getBookList(cleanFilters, this.currentPage, this.pageSize, this.sortParam())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
       next: (response: PaginatedResponse<BookModel>) => {
@@ -286,7 +340,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
       error: (err) => {
         console.error('Error loading books:', err);
         if (isPlatformBrowser(this.platformId)) { // بررسی پلتفرم
-          this.snackBar.open('خطا در بارگذاری لیست کتاب‌ها.', 'بستن', { duration: 5000, direction: 'rtl' });
+          this.toast.show('خطا در بارگذاری لیست کتاب‌ها.', { duration: 5000 });
         }
         this.data = [];
         this.totalElements = 0;
@@ -320,6 +374,13 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     this.bookForm.enable();
     this.currentFormOperation = operation;
     this.bookForm.reset({ active: true, bookCoverFile: null });
+    if (operation === FormOperation.ADD) {
+      const draft = this.formDrafts.load<Record<string, unknown>>('book-add');
+      if (draft) {
+        this.bookForm.patchValue(draft);
+        this.toast.info('پیش‌نویس ذخیره‌شدهٔ فرم بازیابی شد.');
+      }
+    }
     this.fileError = null;
     this.currentEditingBookId = null;
     this.originalWorkId = book?.workId ?? null;
@@ -855,6 +916,11 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     return storedImageToFile(cover, 'book-cover.jpg');
   }
 
+  /** Row 120: leaving the page with unsaved modal edits prompts via the route guard. */
+  hasUnsavedChanges(): boolean {
+    return this.isBookModalVisible && this.bookForm.dirty;
+  }
+
   onBookModalClose(): void {
     this.continuousScanMode = false;
     this.closePhoneScannerSession();
@@ -868,7 +934,9 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     if (this.bookForm.invalid) {
       this.bookForm.markAllAsTouched();
       if (isPlatformBrowser(this.platformId)) {
-        this.snackBar.open('لطفاً تمامی فیلدهای ضروری را به درستی پر کنید.', 'بستن', { duration: 3000, direction: 'rtl' });
+        // Row 120: land on the first problem instead of only toasting about it.
+        focusFirstInvalid(document.querySelector('app-modal') ?? document);
+        this.toast.show('لطفاً تمامی فیلدهای ضروری را به درستی پر کنید.', { duration: 3000 });
       }
       return;
     }
@@ -906,10 +974,11 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     serviceCall.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         if (isPlatformBrowser(this.platformId)) {
-          this.snackBar.open(successMessage, 'بستن', { duration: 3000, direction: 'rtl' });
+          this.toast.show(successMessage, { duration: 3000 });
         }
         // The stored bytes changed (or were deleted): drop the cached object URL so the
         // list re-reads them instead of showing a stale image.
+        if (this.currentFormOperation === FormOperation.ADD) this.formDrafts.clear('book-add');
         this.imageLoader.forget('cover', this.currentEditingBookId);
         this.isSubmitting = false;
         if (this.currentFormOperation === FormOperation.ADD && this.continuousScanMode) {
@@ -932,7 +1001,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
         console.error('Error submitting book:', error);
         const backendError = error.error?.message || error.error?.title || error.message || 'خطا در ثبت اطلاعات کتاب.';
         if (isPlatformBrowser(this.platformId)) {
-          this.snackBar.open(`خطا: ${backendError} لطفاً دوباره تلاش کنید.`, 'بستن', { duration: 5000, direction: 'rtl' });
+          this.toast.show(`خطا: ${backendError} لطفاً دوباره تلاش کنید.`, { duration: 5000 });
         }
         this.isSubmitting = false;
         if (this.continuousScanMode) {
@@ -964,7 +1033,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
   async deleteBook(book: BookModel): Promise<void> {
     if (!book.id) {
       if (isPlatformBrowser(this.platformId)) {
-        this.snackBar.open('امکان حذف کتاب بدون شناسه وجود ندارد.', 'بستن', { duration: 3000, direction: 'rtl' });
+        this.toast.show('امکان حذف کتاب بدون شناسه وجود ندارد.', { duration: 3000 });
       }
       return;
     }
@@ -983,7 +1052,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     this.bookService.deleteBook(book.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         if (isPlatformBrowser(this.platformId)) {
-          this.snackBar.open(`کتاب "${book.title}" با موفقیت حذف شد.`, 'بستن', { duration: 3000, direction: 'rtl' });
+          this.toast.show(`کتاب "${book.title}" با موفقیت حذف شد.`, { duration: 3000 });
         }
         // Deactivated server-side (soft delete): release its cached cover too.
         this.imageLoader.forget('cover', book.id);
@@ -995,7 +1064,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
       error: (err) => {
         console.error('Error deleting book:', err);
         if (isPlatformBrowser(this.platformId)) {
-          this.snackBar.open('خطا در حذف کتاب. لطفاً دوباره تلاش کنید.', 'بستن', { duration: 5000, direction: 'rtl' });
+          this.toast.show('خطا در حذف کتاب. لطفاً دوباره تلاش کنید.', { duration: 5000 });
         }
       }
     });
@@ -1076,7 +1145,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
           ? `${result.imported ?? 0} کتاب وارد شد و ${skipped} ردیف تکراری نادیده گرفته شد.${duplicateRows}`
           : `${result.imported ?? 0} کتاب از فایل اکسل با موفقیت وارد شد.`;
         if (isPlatformBrowser(this.platformId)) {
-          this.snackBar.open(message, 'بستن', { duration: 9000, direction: 'rtl' });
+          this.toast.show(message, { duration: 9000 });
         }
         this.loadBooks(); // Refresh the book list
       },
@@ -1096,7 +1165,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     const errorMessage = apiMessage || response.message || 'خطا در پردازش فایل. لطفاً فایل را بررسی کرده و دوباره تلاش کنید.';
     this.importError = errorMessage;
     if (isPlatformBrowser(this.platformId)) {
-      this.snackBar.open(`خطا: ${errorMessage}`, 'بستن', { duration: 7000, direction: 'rtl' });
+      this.toast.show(`خطا: ${errorMessage}`, { duration: 7000 });
     }
   }
 

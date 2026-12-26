@@ -17,10 +17,10 @@ import { ConnectivityService } from '../../../core/service/connectivity.service'
   `,
   styles: `
     .page{min-height:60vh;display:grid;place-content:center;gap:.75rem;text-align:center;padding:2rem 1rem}
-    .code{font-size:3rem;font-weight:800;color:var(--app-light-border-color,#9aa0a6);margin:0}
+    .code{font-size:3rem;font-weight:800;color:var(--app-light-border-color,var(--app-text-muted));margin:0}
     h1{margin:0;font-size:1.5rem}
     p{margin:0;line-height:1.9}
-    a{color:#155e4b;font-weight:600}
+    a{color:var(--app-brand-link);font-weight:600}
   `,
 })
 export class ForbiddenComponent {}
@@ -43,12 +43,12 @@ export class ForbiddenComponent {}
   `,
   styles: `
     .page{min-height:60vh;display:grid;place-content:center;gap:.75rem;text-align:center;padding:2rem 1rem}
-    .code{font-size:3rem;font-weight:800;color:var(--app-light-border-color,#9aa0a6);margin:0}
+    .code{font-size:3rem;font-weight:800;color:var(--app-light-border-color,var(--app-text-muted));margin:0}
     h1{margin:0;font-size:1.5rem}
     p{margin:0;line-height:1.9}
     .actions{display:flex;gap:.75rem;justify-content:center;align-items:center}
-    a{color:#155e4b;font-weight:600}
-    button{min-height:44px;padding:.5rem 1.25rem;border:0;border-radius:8px;background:#155e4b;color:#fff;cursor:pointer;font:inherit}
+    a{color:var(--app-brand-link);font-weight:600}
+    button{min-height:44px;padding:.5rem 1.25rem;border:0;border-radius:8px;background:var(--app-brand-primary);color:var(--app-on-brand);cursor:pointer;font:inherit}
   `,
 })
 export class ServerErrorComponent {
@@ -75,12 +75,12 @@ export class ServerErrorComponent {
   `,
   styles: `
     .page{min-height:60vh;display:grid;place-content:center;gap:.75rem;text-align:center;padding:2rem 1rem}
-    .code{font-size:2rem;font-weight:800;color:var(--app-light-border-color,#9aa0a6);margin:0}
+    .code{font-size:2rem;font-weight:800;color:var(--app-light-border-color,var(--app-text-muted));margin:0}
     h1{margin:0;font-size:1.5rem}
     p{margin:0;line-height:1.9}
     .actions{display:flex;gap:.75rem;justify-content:center;align-items:center}
-    a{color:#155e4b;font-weight:600}
-    button{min-height:44px;padding:.5rem 1.25rem;border:0;border-radius:8px;background:#155e4b;color:#fff;cursor:pointer;font:inherit}
+    a{color:var(--app-brand-link);font-weight:600}
+    button{min-height:44px;padding:.5rem 1.25rem;border:0;border-radius:8px;background:var(--app-brand-primary);color:var(--app-on-brand);cursor:pointer;font:inherit}
   `,
 })
 export class OfflineComponent {

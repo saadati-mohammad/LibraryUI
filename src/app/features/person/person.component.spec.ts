@@ -97,9 +97,11 @@ describe('PersonComponent', () => {
     it('still offers فعال / غیرفعال / همه in the status select', () => {
         // Scoped to the filter panel: the modal's `mat-slide-toggle` also renders an internal
         // `mat-select`, so a document-wide query would be ambiguous.
-        const filtersForm = (fixture.nativeElement as HTMLElement).querySelector('form') as HTMLElement;
+        // Row 160 added a member-card scan form before the filters; scope to the form that owns the status select.
+        const filtersForm = [...(fixture.nativeElement as HTMLElement).querySelectorAll('form')]
+          .find(candidate => candidate.querySelector('mat-select[formcontrolname="active"]')) ?? null;
         expect(filtersForm).not.toBeNull();
-        expect(filtersForm.querySelector('mat-select[formcontrolname="active"]')).not.toBeNull();
+        expect(filtersForm!.querySelector('mat-select[formcontrolname="active"]')).not.toBeNull();
 
         component.personFiltersForm.get('active')?.setValue(false);
         expect(component.personFiltersForm.get('active')?.value).toBe(false);

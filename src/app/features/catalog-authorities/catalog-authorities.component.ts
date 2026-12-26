@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { apiErrorMessage } from '../../core/util/api-error.util';
+import { compareFa } from '../../core/util/persian-text.util';
 
 type AuthorityType = 'authors' | 'publishers' | 'subjects';
 interface Authority { id: number; name: string; sortName?: string | null; authorityRef?: string | null; place?: string | null; scheme?: string | null; code?: string | null; }
@@ -34,7 +35,7 @@ export class CatalogAuthoritiesComponent implements OnInit {
     const type = this.selected;
     const params = type !== 'publishers' && this.query.trim() ? new HttpParams().set('q', this.query.trim()) : new HttpParams();
     this.request = this.http.get<Authority[]>(`${this.url}/${type}`, { params }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
-      next: items => { this.items = items; this.loading = false; },
+      next: items => { this.items = [...items].sort((a, b) => compareFa(a.name, b.name)); this.loading = false; },
       error: error => { this.error = apiErrorMessage(error, 'فهرست دریافت نشد.'); this.loading = false; },
     });
   }

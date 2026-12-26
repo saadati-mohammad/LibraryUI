@@ -1,8 +1,9 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guard/auth.guard';
-import { staffGuard } from './core/guard/staff.guard';
 import { memberGuard } from './core/guard/member.guard';
-import { adminGuard } from './core/guard/admin.guard';
+import { permissionGuard } from './core/guard/permission.guard';
+import { unsavedChangesGuard } from './core/guard/unsaved-changes.guard';
+import { PERMISSIONS } from './core/security/permissions';
 
 /**
  * Public discovery routes expose only the read-only catalog projection. Staff workflows
@@ -43,22 +44,29 @@ export const routes: Routes = [
   },
   { path: 'verify-email', title: 'تأیید ایمیل — کتابخانه', data: { invitation: false }, loadComponent: () => import('./features/identity/identity-action.component').then(m => m.IdentityActionComponent) },
   { path: 'accept-invitation', title: 'پذیرش دعوت — کتابخانه', data: { invitation: true }, loadComponent: () => import('./features/identity/identity-action.component').then(m => m.IdentityActionComponent) },
+  { path: 'about', title: 'دربارهٔ کتابخانه — کتابخانه', data: { staticPage: 'about' }, loadComponent: () => import('./features/static-pages/static-pages.component').then(m => m.StaticPagesComponent) },
+  { path: 'hours', title: 'ساعات کاری — کتابخانه', data: { staticPage: 'hours' }, loadComponent: () => import('./features/static-pages/static-pages.component').then(m => m.StaticPagesComponent) },
+  { path: 'contact', title: 'تماس با کتابخانه — کتابخانه', data: { staticPage: 'contact' }, loadComponent: () => import('./features/static-pages/static-pages.component').then(m => m.StaticPagesComponent) },
+  { path: 'rules', title: 'قوانین استفاده — کتابخانه', data: { staticPage: 'rules' }, loadComponent: () => import('./features/static-pages/static-pages.component').then(m => m.StaticPagesComponent) },
+  { path: 'faq', title: 'پرسش‌های متداول — کتابخانه', data: { staticPage: 'faq' }, loadComponent: () => import('./features/static-pages/static-pages.component').then(m => m.StaticPagesComponent) },
+  { path: 'privacy', title: 'حریم خصوصی — کتابخانه', data: { staticPage: 'privacy' }, loadComponent: () => import('./features/static-pages/static-pages.component').then(m => m.StaticPagesComponent) },
+  { path: 'accessibility', title: 'بیانیهٔ دسترس‌پذیری — کتابخانه', data: { staticPage: 'accessibility' }, loadComponent: () => import('./features/static-pages/static-pages.component').then(m => m.StaticPagesComponent) },
   { path: 'messages', title: 'پیام‌ها — کتابخانه', canActivate: [authGuard], loadComponent: () => import('./features/messages/messages.component').then(m => m.MessagesComponent) },
   { path: 'notifications', title: 'اعلان‌ها — کتابخانه', canActivate: [authGuard], loadComponent: () => import('./features/notifications/notifications.component').then(m => m.NotificationsComponent) },
-  { path: 'fines', title: 'جریمه‌ها — کتابخانه', canActivate: [staffGuard], loadComponent: () => import('./features/fines/fines.component').then(m => m.FinesComponent) },
-  { path: 'reports', title: 'گزارش‌ها — کتابخانه', canActivate: [staffGuard], loadComponent: () => import('./features/reports/reports.component').then(m => m.ReportsComponent) },
-  { path: 'search', title: 'جست‌وجوی کارکنان — کتابخانه', canActivate: [staffGuard], loadComponent: () => import('./features/search/search.component').then(m => m.SearchComponent) },
-  { path: 'membership-plans', title: 'طرح‌های عضویت — کتابخانه', canActivate: [adminGuard], loadComponent: () => import('./features/membership-plans/membership-plans.component').then(m => m.MembershipPlansComponent) },
-  { path: 'settings', title: 'تنظیمات — کتابخانه', canActivate: [adminGuard], loadComponent: () => import('./features/settings/settings.component').then(m => m.SettingsComponent) },
-  { path: 'audit', title: 'ممیزی — کتابخانه', canActivate: [adminGuard], loadComponent: () => import('./features/audit/audit.component').then(m => m.AuditComponent) },
-  { path: 'security-overview', title: 'نمای امنیت و لایسنس — کتابخانه', canActivate: [adminGuard], loadComponent: () => import('./features/security-overview/security-overview.component').then(m => m.SecurityOverviewComponent) },
-  { path: 'migration-preview', title: 'پیش‌نمایش مهاجرت — کتابخانه', canActivate: [adminGuard], loadComponent: () => import('./features/migration-preview/migration-preview.component').then(m => m.MigrationPreviewComponent) },
-  { path: 'collection-register', title: 'دفتر ثبت مجموعه — کتابخانه', canActivate: [adminGuard], loadComponent: () => import('./features/collection-register/collection-register.component').then(m => m.CollectionRegisterComponent) },
-  { path: 'library-configuration', title: 'شعب و تعطیلات — کتابخانه', canActivate: [adminGuard], loadComponent: () => import('./features/library-configuration/library-configuration.component').then(m => m.LibraryConfigurationComponent) },
-  { path: 'history/:type/:id', title: 'تاریخچه — کتابخانه', canActivate: [staffGuard], loadComponent: () => import('./features/history/history.component').then(m => m.HistoryComponent) },
-  { path: 'book/:id/authorities', title: 'پدیدآورندگان و موضوع‌های کتاب — کتابخانه', canActivate: [staffGuard], loadComponent: () => import('./features/book-authorities/book-authorities.component').then(m => m.BookAuthoritiesComponent) },
-  { path: 'catalog-authorities', title: 'ساختار کاتالوگ — کتابخانه', canActivate: [staffGuard], loadComponent: () => import('./features/catalog-authorities/catalog-authorities.component').then(m => m.CatalogAuthoritiesComponent) },
-  { path: 'inventory', title: 'انبارگردانی — کتابخانه', canActivate: [adminGuard], loadComponent: () => import('./features/inventory/inventory.component').then(m => m.InventoryComponent) },
+  { path: 'fines', title: 'جریمه‌ها — کتابخانه', canActivate: [permissionGuard(PERMISSIONS.financeView)], loadComponent: () => import('./features/fines/fines.component').then(m => m.FinesComponent) },
+  { path: 'reports', title: 'گزارش‌ها — کتابخانه', canActivate: [permissionGuard(PERMISSIONS.reportsView)], loadComponent: () => import('./features/reports/reports.component').then(m => m.ReportsComponent) },
+  { path: 'search', title: 'جست‌وجوی کارکنان — کتابخانه', canActivate: [permissionGuard(PERMISSIONS.catalogView)], loadComponent: () => import('./features/search/search.component').then(m => m.SearchComponent) },
+  { path: 'membership-plans', title: 'طرح‌های عضویت — کتابخانه', canActivate: [permissionGuard(PERMISSIONS.plansManage)], loadComponent: () => import('./features/membership-plans/membership-plans.component').then(m => m.MembershipPlansComponent) },
+  { path: 'settings', title: 'تنظیمات — کتابخانه', canActivate: [permissionGuard(PERMISSIONS.settingsManage)], loadComponent: () => import('./features/settings/settings.component').then(m => m.SettingsComponent) },
+  { path: 'audit', title: 'ممیزی — کتابخانه', canActivate: [permissionGuard(PERMISSIONS.auditView)], loadComponent: () => import('./features/audit/audit.component').then(m => m.AuditComponent) },
+  { path: 'security-overview', title: 'نمای امنیت و لایسنس — کتابخانه', canActivate: [permissionGuard(PERMISSIONS.auditView)], loadComponent: () => import('./features/security-overview/security-overview.component').then(m => m.SecurityOverviewComponent) },
+  { path: 'migration-preview', title: 'پیش‌نمایش مهاجرت — کتابخانه', canActivate: [permissionGuard(PERMISSIONS.settingsManage)], loadComponent: () => import('./features/migration-preview/migration-preview.component').then(m => m.MigrationPreviewComponent) },
+  { path: 'collection-register', title: 'دفتر ثبت مجموعه — کتابخانه', canActivate: [permissionGuard(PERMISSIONS.auditView)], loadComponent: () => import('./features/collection-register/collection-register.component').then(m => m.CollectionRegisterComponent) },
+  { path: 'library-configuration', title: 'شعب و تعطیلات — کتابخانه', canActivate: [permissionGuard(PERMISSIONS.settingsManage)], loadComponent: () => import('./features/library-configuration/library-configuration.component').then(m => m.LibraryConfigurationComponent) },
+  { path: 'history/:type/:id', title: 'تاریخچه — کتابخانه', canActivate: [permissionGuard(PERMISSIONS.historyView)], loadComponent: () => import('./features/history/history.component').then(m => m.HistoryComponent) },
+  { path: 'book/:id/authorities', title: 'پدیدآورندگان و موضوع‌های کتاب — کتابخانه', canActivate: [permissionGuard(PERMISSIONS.catalogEdit)], loadComponent: () => import('./features/book-authorities/book-authorities.component').then(m => m.BookAuthoritiesComponent) },
+  { path: 'catalog-authorities', title: 'ساختار کاتالوگ — کتابخانه', canActivate: [permissionGuard(PERMISSIONS.catalogEdit)], loadComponent: () => import('./features/catalog-authorities/catalog-authorities.component').then(m => m.CatalogAuthoritiesComponent) },
+  { path: 'inventory', title: 'انبارگردانی — کتابخانه', canActivate: [permissionGuard(PERMISSIONS.inventoryManage)], loadComponent: () => import('./features/inventory/inventory.component').then(m => m.InventoryComponent) },
   {
     path: 'phone-scan', title: 'اسکن با تلفن — کتابخانه',
     loadComponent: () => import('./features/phone-scanner/phone-scanner.component').then(m => m.PhoneScannerComponent),
@@ -74,49 +82,51 @@ export const routes: Routes = [
   },
   {
     path: 'dashboard', title: 'داشبورد — کتابخانه',
-    canActivate: [authGuard, staffGuard],
+    canActivate: [permissionGuard(PERMISSIONS.catalogView)],
     loadComponent: () =>
       import('./features/dashboard/dashboard.component').then(m => m.DashboardComponent),
   },
   {
     path: 'book', title: 'مدیریت کتاب‌ها — کتابخانه',
-    canActivate: [authGuard, staffGuard],
+    canActivate: [permissionGuard(PERMISSIONS.catalogView)],
+    canDeactivate: [unsavedChangesGuard],
     loadComponent: () => import('./features/book/book.component').then(m => m.BookComponent),
   },
   {
     path: 'works', title: 'مدیریت آثار — کتابخانه',
-    canActivate: [authGuard, staffGuard],
+    canActivate: [permissionGuard(PERMISSIONS.catalogView)],
     loadComponent: () => import('./features/works/works.component').then(m => m.WorksComponent),
   },
   {
     path: 'book/:id/items', title: 'نسخه‌های کتاب — کتابخانه',
-    canActivate: [authGuard, staffGuard],
+    canActivate: [permissionGuard(PERMISSIONS.catalogView)],
     loadComponent: () => import('./features/book-items/book-items.component').then(m => m.BookItemsComponent),
   },
-  { path: 'person/:id/summary', title: 'خلاصه عضو — کتابخانه', canActivate: [staffGuard], loadComponent: () => import('./features/member-summary/member-summary.component').then(m => m.MemberSummaryComponent) },
+  { path: 'person/:id/summary', title: 'خلاصه عضو — کتابخانه', canActivate: [permissionGuard(PERMISSIONS.membersView)], loadComponent: () => import('./features/member-summary/member-summary.component').then(m => m.MemberSummaryComponent) },
   {
     path: 'person', title: 'اعضا — کتابخانه',
-    canActivate: [authGuard, staffGuard],
+    canActivate: [permissionGuard(PERMISSIONS.membersView)],
+    canDeactivate: [unsavedChangesGuard],
     loadComponent: () => import('./features/person/person.component').then(m => m.PersonComponent),
   },
   {
     path: 'staff-accounts', title: 'حساب‌های کارکنان — کتابخانه',
-    canActivate: [adminGuard],
+    canActivate: [permissionGuard(PERMISSIONS.staffManage)],
     loadComponent: () => import('./features/staff-accounts/staff-accounts.component').then(m => m.StaffAccountsComponent),
   },
   {
     path: 'input-devices', title: 'دستگاه‌های ورودی — کتابخانه',
-    canActivate: [adminGuard],
+    canActivate: [permissionGuard(PERMISSIONS.devicesManage)],
     loadComponent: () => import('./features/input-devices/input-devices.component').then(m => m.InputDevicesComponent),
   },
   {
     path: 'loan', title: 'امانت‌ها — کتابخانه',
-    canActivate: [authGuard, staffGuard],
+    canActivate: [permissionGuard(PERMISSIONS.circulationLoan)],
     loadComponent: () => import('./features/loan/loan.component').then(m => m.LoanComponent),
   },
   {
     path: 'reservation', title: 'رزروها — کتابخانه',
-    canActivate: [authGuard, staffGuard],
+    canActivate: [permissionGuard(PERMISSIONS.circulationLoan)],
     loadComponent: () =>
       import('./features/reservation/reservation.component').then(m => m.ReservationComponent),
   },

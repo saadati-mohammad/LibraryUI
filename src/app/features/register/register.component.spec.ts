@@ -56,7 +56,7 @@ describe('RegisterComponent', () => {
     expect(toggles[0].getAttribute('aria-pressed')).toBe('false');
     (toggles[0] as HTMLButtonElement).click();
     fixture.detectChanges();
-    expect((host.querySelector('[name="password"]') as HTMLInputElement).type).toBe('text');
+    expect((host.querySelector('app-password-field input[name="password"]') as HTMLInputElement).type).toBe('text');
     expect(toggles[0].getAttribute('aria-pressed')).toBe('true');
   });
 

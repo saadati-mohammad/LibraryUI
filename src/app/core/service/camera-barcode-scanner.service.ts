@@ -1,6 +1,28 @@
 import { Injectable } from '@angular/core';
 import type { IScannerControls } from '@zxing/browser';
 import type { DecodeHintType as DecodeHintKey } from '@zxing/library';
+import { evaluateScan } from '../util/barcode.util';
+
+/** Native BarcodeDetector formats (row 158), richest first; ZXing fallback mirrors this list. */
+export const NATIVE_BARCODE_FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'qr_code', 'data_matrix'] as const;
+
+export interface DetectedBarcodeLike { rawValue: string; format: string; }
+interface NativeBarcodeDetectorLike { detect(source: HTMLCanvasElement): Promise<DetectedBarcodeLike[]>; }
+export interface GuideRect { x: number; y: number; w: number; h: number }
+
+/** Square-ish guide for QR/DataMatrix pairing screens (row 158); keep in sync with `.vf-mask`. */
+export const SQUARE_GUIDE_VIEWFINDER: GuideRect = { x: 0.2, y: 0.15, w: 0.6, h: 0.7 };
+
+/**
+ * Gate one decoded value through the shared scan evaluation (row 158):
+ * ISBN/EAN-13 check digits must pass, EAN-5 addons are stripped, other
+ * symbologies pass through. Returns null for rejected/empty frames.
+ */
+export function acceptDecodedScan(raw: string | null | undefined, format?: string | null): string | null {
+  if (!raw) return null;
+  const evaluated = evaluateScan(raw, format ?? undefined);
+  return evaluated.accepted ? evaluated.value : null;
+}
 
 export interface CameraScanSession {
   devices: MediaDeviceInfo[];
@@ -21,6 +43,7 @@ export class CameraBarcodeScannerService {
     video: HTMLVideoElement,
     preferredDeviceId: string,
     onFrame: (value: string | null) => void,
+    options?: { guide?: GuideRect },
   ): Promise<CameraScanSession> {
     this.stop();
     const generation = this.generation;
@@ -28,7 +51,7 @@ export class CameraBarcodeScannerService {
       import('@zxing/browser'), import('@zxing/library'),
     ]);
     const hints = new Map<DecodeHintKey, unknown>();
-    hints.set(DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.EAN_13, BarcodeFormat.UPC_A, BarcodeFormat.CODE_128]);
+    hints.set(DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.UPC_A, BarcodeFormat.UPC_E, BarcodeFormat.CODE_128, BarcodeFormat.CODE_39, BarcodeFormat.ITF, BarcodeFormat.QR_CODE, BarcodeFormat.DATA_MATRIX]);
     hints.set(DecodeHintType.TRY_HARDER, true);
     const reader = new BrowserMultiFormatReader(hints);
     const videoConstraints: MediaTrackConstraints = preferredDeviceId
@@ -51,6 +74,10 @@ export class CameraBarcodeScannerService {
       throw new DOMException('Camera startup was cancelled.', 'AbortError');
     }
 
+    // Row 158: prefer the native BarcodeDetector when the browser offers it
+    // (fast, covers QR/DataMatrix); ZXing remains the fallback everywhere else.
+    const DetectorCtor = (globalThis as unknown as { BarcodeDetector?: new (o: { formats: readonly string[] }) => NativeBarcodeDetectorLike }).BarcodeDetector;
+    const nativeDetector = DetectorCtor ? new DetectorCtor({ formats: NATIVE_BARCODE_FORMATS }) : null;
     const canvas = document.createElement('canvas');
     const context = canvas.getContext('2d', { willReadFrequently: true });
     let lastDecodeAt = 0;
@@ -61,12 +88,24 @@ export class CameraBarcodeScannerService {
       if (now - lastDecodeAt < DECODE_INTERVAL_MS) return;
       lastDecodeAt = now;
       if (!context || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !video.videoWidth) return;
-      const crop = computeGuideCropRect(video.videoWidth, video.videoHeight);
+      const crop = computeGuideCropRect(video.videoWidth, video.videoHeight, options?.guide ?? GUIDE_VIEWFINDER);
       if (canvas.width !== crop.w || canvas.height !== crop.h) { canvas.width = crop.w; canvas.height = crop.h; }
       try {
         context.drawImage(video, crop.x, crop.y, crop.w, crop.h, 0, 0, crop.w, crop.h);
-        const result = reader.decodeFromCanvas(canvas);
-        if (generation === this.generation) onFrame(result?.getText() ?? null);
+        if (nativeDetector) {
+          void nativeDetector.detect(canvas).then(results => {
+            if (generation !== this.generation) return;
+            const hit = results?.[0];
+            onFrame(hit ? acceptDecodedScan(hit.rawValue, hit.format) : null);
+          }).catch(() => { if (generation === this.generation) onFrame(null); });
+        } else {
+          const result = reader.decodeFromCanvas(canvas);
+          if (generation === this.generation) {
+            const text = result?.getText() ?? null;
+            const formatName = result ? BarcodeFormat[result.getBarcodeFormat()] : null;
+            onFrame(text ? acceptDecodedScan(text, formatName) : null);
+          }
+        }
       } catch {
         if (generation === this.generation) onFrame(null);
       }

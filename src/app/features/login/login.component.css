@@ -12,10 +12,10 @@
 
 .login-brand { position: relative; z-index: 1; max-width: 100%; padding: 16px max(16px, calc((100vw - 1180px) / 2)); background: var(--app-light-bg-secondary); border-bottom: 1px solid var(--app-light-border-color); }
 .login-brand a { display: inline-flex; align-items: center; gap: 10px; color: var(--app-light-text-primary); text-decoration: none; font-weight: 800; font-size: 1.15rem; }
-.login-brand span { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: #155e4b; color: #fff; box-shadow: 0 4px 10px rgb(21 94 75 / .2); }
+.login-brand span { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: var(--app-brand-primary); color: var(--app-on-brand); box-shadow: 0 4px 10px rgb(21 94 75 / .2); }
 
 .register-prompt { margin: 1rem 0 0; text-align: center; color: var(--app-light-text-secondary); font-size: .9rem; }
-.register-prompt a { color: #155e4b; font-weight: 700; }
+.register-prompt a { color: var(--app-brand-link); font-weight: 700; }
 
 .login-card {
   width: 100%;
@@ -56,12 +56,12 @@
 .login-label { color: var(--app-light-text-primary); font-size: .95rem; font-weight: 600; }
 .login-input-shell { position: relative; display: flex; align-items: center; }
 .login-field-icon { position: absolute; inset-inline-end: .9rem; width: 1.25rem; height: 1.25rem; color: var(--app-light-text-secondary); pointer-events: none; }
-.login-input { width: 100%; min-height: 3.25rem; padding: .75rem 2.9rem .75rem 1rem; border: 1px solid #aeb8c4; border-radius: .7rem; background: var(--app-light-bg-secondary); color: var(--app-light-text-primary); font: inherit; font-size: 1rem; line-height: 1.5; transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease; }
+.login-input { width: 100%; min-height: 3.25rem; padding: .75rem 2.9rem .75rem 1rem; border: 1px solid var(--app-light-border-color-stronger); border-radius: .7rem; background: var(--app-light-bg-secondary); color: var(--app-light-text-primary); font: inherit; font-size: 1rem; line-height: 1.5; transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease; }
 .login-input::placeholder { color: var(--app-light-text-secondary); opacity: .85; }
-.login-input:hover { border-color: #69788a; }
-.login-input:focus-visible { outline: none; border-color: #155e4b; box-shadow: 0 0 0 3px rgb(21 94 75 / .16); }
+.login-input:hover { border-color: var(--app-light-border-color-stronger); }
+.login-input:focus-visible { outline: none; border-color: var(--app-brand-primary); box-shadow: 0 0 0 3px rgb(21 94 75 / .16); }
 .password-input { padding-inline-start: 3rem; }
-.login-field-error { margin: 0; color: #b3261e; font-size: .875rem; font-weight: 600; }
+.login-field-error { margin: 0; color: var(--app-danger-text); font-size: .875rem; font-weight: 600; }
 
 /* Session-expiry notice (the interceptor redirects here with ?reason=session-expired
    instead of opening a snackbar, which kept MatSnackBar in the initial bundle). */
@@ -72,10 +72,10 @@
   margin: 0 0 0.5rem;
   padding: 0.625rem 0.75rem;
   border-radius: var(--app-border-radius-small);
-  background-color: #fff4e5;
-  border: 1px solid #f0b46b;
-  /* #7a4a06 on #fff4e5 is ~7:1 — AA for body text. */
-  color: #7a4a06;
+  background-color: var(--app-warning-bg);
+  border: 1px solid var(--app-warning-border);
+  /* var(--app-warning-text) on var(--app-gold-600) is ~7:1 — AA for body text. */
+  color: var(--app-warning-text);
   font-size: 0.875rem;
 }
 
@@ -87,7 +87,7 @@
 }
 
 .login-error {
-  color: #b3261e;
+  color: var(--app-danger-text);
   margin: 0 0 0.5rem;
   font-size: 0.875rem;
   font-weight: 500;
@@ -130,14 +130,14 @@
 [data-theme="dark"] .login-card { background: var(--app-dark-bg-secondary); border-color: var(--app-dark-border-color-stronger); box-shadow: 0 20px 55px rgb(0 0 0 / .3); }
 [data-theme="dark"] .login-label { color: var(--app-dark-text-primary); }
 [data-theme="dark"] .login-input { color: var(--app-dark-text-primary); background: var(--app-dark-bg-primary); border-color: var(--app-dark-border-color-stronger); }
-[data-theme="dark"] .login-input:focus-visible { border-color: #6fb4a0; box-shadow: 0 0 0 3px rgb(111 180 160 / .2); }
+[data-theme="dark"] .login-input:focus-visible { border-color: var(--app-brand-300); box-shadow: 0 0 0 3px rgb(111 180 160 / .2); }
 
 
 /* ===== ردیف ۱۳۶ — ورود ===== */
 /* دکمهٔ اصلی با رنگ برند (SPEC L1) */
 .submit-button {
-  background: #155e4b;
-  color: #fff;
+  background: var(--app-brand-primary);
+  color: var(--app-on-brand);
   border: 0;
   border-radius: .7rem;
   min-height: 3rem;
@@ -146,11 +146,11 @@
   cursor: pointer;
   transition: background-color .15s ease, box-shadow .15s ease;
 }
-.submit-button:hover:not(:disabled) { background: #10493b; }
+.submit-button:hover:not(:disabled) { background: var(--app-brand-primary-hover); }
 .submit-button:focus-visible { outline: none; box-shadow: 0 0 0 3px rgb(21 94 75 / .35); }
 .submit-button:disabled { opacity: .65; cursor: not-allowed; }
-[data-theme="dark"] .submit-button { background: #2f8f74; color: #06150f; }
-[data-theme="dark"] .submit-button:hover:not(:disabled) { background: #3aa88a; }
+[data-theme="dark"] .submit-button { background: var(--app-brand-on-dark); color: var(--app-on-brand-dark); }
+[data-theme="dark"] .submit-button:hover:not(:disabled) { background: var(--app-brand-on-dark-hover); }
 
 /* پس‌زمینه autofill مرورگرها نباید از رنگ فرم جدا بیفتد */
 .login-input:-webkit-autofill,

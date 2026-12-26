@@ -6,7 +6,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter, Router } from '@angular/router';
 import { By } from '@angular/platform-browser';
 import { MatAutocompleteTrigger } from '@angular/material/autocomplete';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { ToastService } from '../../core/service/toast.service';
 import { of, Subject, throwError } from 'rxjs';
 
 import { LoanComponent } from './loan.component';
@@ -337,14 +337,14 @@ describe('LoanComponent', () => {
 
     it('reports the backend message when renewal fails and reloads the list', async () => {
         loans.renewLoan.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 409, error: { message: 'سقف تمدید تمام شده است' } })));
-        // MatSnackBar در سطح کامپوننت تزریق شده است؛ باید روی همان instance اسپای شود.
-        const snackBar = (component as unknown as { snackBar: MatSnackBar }).snackBar;
-        const openSpy = vi.spyOn(snackBar, 'open');
+        // ToastService در سطح کامپوننت تزریق شده است؛ باید روی همان instance اسپای شود.
+        const toast = (component as unknown as { toast: ToastService }).toast;
+        const openSpy = vi.spyOn(toast, 'show');
 
         await component.renewBook(LOAN);
 
         expect(component.renewingLoanId).toBeNull();
-        expect(openSpy).toHaveBeenCalledWith('سقف تمدید تمام شده است', 'بستن', expect.objectContaining({ direction: 'rtl' }));
+        expect(openSpy).toHaveBeenCalledWith('سقف تمدید تمام شده است', expect.objectContaining({ duration: 5000 }));
         // بارگذاری دوبارهٔ فهرست بعد از خطا
         expect(loans.getLoanList).toHaveBeenCalledTimes(2);
     });

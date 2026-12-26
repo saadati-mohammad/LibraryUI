@@ -5,7 +5,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { ToastService } from '../../core/service/toast.service';
 import { of } from 'rxjs';
 
 import { BookComponent } from './book.component';
@@ -128,8 +128,8 @@ describe('BookComponent', () => {
         books.importBooksFromExcel.mockReturnValue(of({
             success: true, imported: 3, skippedDuplicates: 2, duplicateRows: [4, 8], message: 'ok',
         }));
-        const snackBar = (component as unknown as { snackBar: MatSnackBar }).snackBar;
-        const open = vi.spyOn(snackBar, 'open');
+        const toast = (component as unknown as { toast: ToastService }).toast;
+        const open = vi.spyOn(toast, 'show');
         component.excelImportForm.controls.excelFile.setValue(new File(['xlsx'], 'books.xlsx'));
 
         component.onExcelImportSubmit();
@@ -140,8 +140,7 @@ describe('BookComponent', () => {
         expect(vi.mocked(books.importBooksFromExcel)).toHaveBeenCalledWith(expect.any(File));
         expect(open).toHaveBeenCalledWith(
             expect.stringContaining('3 کتاب وارد شد و 2 ردیف تکراری نادیده گرفته شد. ردیف‌های تکراری: 4، 8.'),
-            'بستن',
-            expect.objectContaining({ duration: 9000, direction: 'rtl' }),
+            expect.objectContaining({ duration: 9000 }),
         );
     });
 

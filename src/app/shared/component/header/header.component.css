@@ -7,8 +7,8 @@
 }
 
 .app-header {
-  background-color: #0a192f;
-  color: #ccd6f6;
+  background-color: var(--app-header-bg);
+  color: var(--app-on-dark-text);
   height: auto;
   min-height: 64px;
   padding: 0 16px;
@@ -41,7 +41,7 @@
     }
 
     a[mat-button] {
-      color: #d7d7d7;
+      color: var(--app-text-muted);
       padding: 8px 12px;
       flex: 0 0 auto;
       border-radius: 8px;
@@ -61,25 +61,25 @@
       }
 
       &:hover {
-        background-color: #172a45;
-        color: #d4af37;
+        background-color: var(--app-brand-text);
+        color: var(--app-accent-gold);
         transform: translateY(-2px);
       }
 
       /* Focus ring must stay visible on the dark toolbar. */
       &:focus-visible {
-        outline: 2px solid #d4af37;
+        outline: 2px solid var(--app-accent-gold);
         outline-offset: 2px;
       }
 
       &.active-nav-link {
         background-color: transparent;
-        color: #d4af37;
+        color: var(--app-accent-gold);
         font-weight: bold;
-        box-shadow: inset 0 -3px 0 #d4af37;
+        box-shadow: inset 0 -3px 0 var(--app-accent-gold);
 
         mat-icon {
-          color: #d4af37;
+          color: var(--app-accent-gold);
         }
       }
     }
@@ -102,33 +102,33 @@
       min-width: 0;
       height: 36px;
       padding: 0 10px;
-      border: 1px solid #23354d;
+      border: 1px solid var(--app-info-border);
       border-radius: 8px;
-      background: #0d1f36;
-      color: #e6edf7;
+      background: var(--app-info-text);
+      color: var(--app-info-bg);
       font: inherit;
       font-size: 0.9rem;
 
       &::placeholder {
-        color: #8892b0;
+        color: var(--app-info-text);
       }
 
       &:focus-visible {
-        outline: 2px solid #d4af37;
+        outline: 2px solid var(--app-accent-gold);
         outline-offset: 1px;
       }
     }
 
     button {
-      --mat-icon-button-icon-color: #ccd6f6;
-      color: #ccd6f6;
+      --mat-icon-button-icon-color: var(--app-on-dark-text);
+      color: var(--app-on-dark-text);
 
       &:hover {
         background-color: rgba(255, 255, 255, 0.08);
       }
 
       &:focus-visible {
-        outline: 2px solid #d4af37;
+        outline: 2px solid var(--app-accent-gold);
         outline-offset: 2px;
       }
     }
@@ -137,7 +137,7 @@
   /* Mobile hamburger: hidden from the sm breakpoint up, where the inline nav appears. */
   .mobile-menu-button {
     display: none;
-    color: #ccd6f6;
+    color: var(--app-on-dark-text);
   }
 
   .user-info {
@@ -150,14 +150,14 @@
     .user-name {
       font-size: 0.9rem;
       font-weight: 600;
-      color: #e6edf7;
+      color: var(--app-on-dark-text);
       white-space: nowrap;
     }
 
     .user-role {
-      /* #a9b6d0 on #0a192f is ~7.4:1 — AA for the small print. */
+      /* var(--app-on-dark-text-secondary) on var(--app-header-bg) is ~7.4:1 — AA for the small print. */
       font-size: 0.75rem;
-      color: #a9b6d0;
+      color: var(--app-on-dark-text-secondary);
       white-space: nowrap;
     }
   }
@@ -166,15 +166,15 @@
   .mobile-menu-button,
   .user-menu-button {
     /* Override Material’s default dark icon colour on this dark toolbar. */
-    --mat-icon-button-icon-color: #ccd6f6;
-    color: #ccd6f6;
+    --mat-icon-button-icon-color: var(--app-on-dark-text);
+    color: var(--app-on-dark-text);
 
     &:hover {
       background-color: rgba(255, 255, 255, 0.08);
     }
 
     &:focus-visible {
-      outline: 2px solid #d4af37;
+      outline: 2px solid var(--app-accent-gold);
       outline-offset: 2px;
     }
   }
@@ -211,26 +211,26 @@
 
 ::ng-deep .mat-mdc-menu-panel.app-header-menu,
 ::ng-deep .mat-mdc-menu-panel {
-  background-color: #172a45 !important;
+  background-color: var(--app-brand-text) !important;
   border: 1px solid rgba(212, 175, 55, 0.2) !important;
 
   .mat-mdc-menu-item {
-    color: #ccd6f6 !important;
+    color: var(--app-on-dark-text) !important;
     font-family: var(--app-font-family) !important;
 
     .mat-icon {
-      color: #a9b6d0 !important;
+      color: var(--app-on-dark-text-secondary) !important;
       margin-inline-start: 10px !important;
     }
 
     &:hover,
     &.active-menu-item {
-      background-color: #0f2340 !important;
-      color: #d4af37 !important;
+      background-color: var(--app-header-bg) !important;
+      color: var(--app-accent-gold) !important;
       font-weight: bold;
 
       .mat-icon {
-        color: #d4af37 !important;
+        color: var(--app-accent-gold) !important;
       }
     }
   }
@@ -243,25 +243,25 @@
 .menu-user-name {
   padding: 8px 16px 0;
   font-weight: 600;
-  color: #e6edf7;
+  color: var(--app-on-dark-text);
 }
 
 .menu-user-role {
   padding: 0 16px 8px;
   font-size: 0.75rem;
-  color: #a9b6d0;
+  color: var(--app-on-dark-text-secondary);
 }
 
-.app-header a[mat-icon-button] { color: #ccd6f6; --mat-icon-button-icon-color: #ccd6f6; position: relative; }
+.app-header a[mat-icon-button] { color: var(--app-on-dark-text); --mat-icon-button-icon-color: var(--app-on-dark-text); position: relative; }
 /* هر دکمهٔ آیکونی هدر (از جمله راهنمای میان‌برها که کلاس ندارد) باید رنگ روشن صریح داشته
    باشد؛ در غیر این صورت رنگ پیش‌فرض تیرهٔ Material روی نوار تیره کنتراست 1.89 می‌سازد. */
-.app-header .mat-mdc-icon-button { color: #ccd6f6; --mat-icon-button-icon-color: #ccd6f6; }
-.unread-count { position: absolute; inset-block-start: 0; inset-inline-end: 0; min-width: 1.1rem; border-radius: 1rem; padding: .05rem .2rem; background: #b91c1c; color: #fff; font-size: .65rem; line-height: 1.1rem; text-align: center; }
+.app-header .mat-mdc-icon-button { color: var(--app-on-dark-text); --mat-icon-button-icon-color: var(--app-on-dark-text); }
+.unread-count { position: absolute; inset-block-start: 0; inset-inline-end: 0; min-width: 1.1rem; border-radius: 1rem; padding: .05rem .2rem; background: var(--app-danger-text); color: var(--app-on-brand); font-size: .65rem; line-height: 1.1rem; text-align: center; }
 
-.toolbar-brand { color:#fff; text-decoration:none; font-weight:700; white-space:nowrap; }
-.navigation-toggle { color:#ccd6f6; --mat-icon-button-icon-color:#ccd6f6; }
+.toolbar-brand { color:var(--app-on-brand); text-decoration:none; font-weight:700; white-space:nowrap; }
+.navigation-toggle { color:var(--app-on-dark-text); --mat-icon-button-icon-color:var(--app-on-dark-text); }
 .nav-backdrop { position:fixed; inset:64px 0 0; background:rgb(0 0 0 / .42); z-index:1001; }
-.staff-navigation { position:fixed; z-index:1002; inset-block:64px 0; inset-inline-start:0; width:min(20rem,85vw); overflow-y:auto; padding:1rem; background:var(--app-light-bg-secondary); color:var(--app-light-text-primary); box-shadow:0 8px 24px #0004; transform:translateX(110%); visibility:hidden; transition:transform .18s ease,visibility .18s; }
+.staff-navigation { position:fixed; z-index:1002; inset-block:64px 0; inset-inline-start:0; width:min(20rem,85vw); overflow-y:auto; padding:1rem; background:var(--app-light-bg-secondary); color:var(--app-light-text-primary); box-shadow:0 8px 24px rgb(0 0 0 / 0.27); transform:translateX(110%); visibility:hidden; transition:transform .18s ease,visibility .18s; }
 .staff-navigation.open { transform:none; visibility:visible; }
 .nav-heading { display:flex; align-items:center; justify-content:space-between; }
 .nav-heading button,.shortcut-help button { min-width:44px; min-height:44px; border:0; background:transparent; color:inherit; font-size:1.5rem; cursor:pointer; }
@@ -269,7 +269,7 @@
 .staff-navigation a { min-height:44px; display:flex; align-items:center; gap:.65rem; padding:.5rem; color:inherit; text-decoration:none; border-radius:.5rem; }
 .staff-navigation a:hover,.staff-navigation a.active-nav-link { background:var(--app-light-bg-tertiary); color:var(--app-light-text-link); }
 .staff-navigation a:focus-visible,.staff-navigation button:focus-visible { outline:3px solid var(--app-light-accent-primary); }
-.shortcut-help { position:fixed; z-index:1002; inset-block-start:4.5rem; inset-inline-end:1rem; max-width:min(23rem,90vw); padding:1rem; border:1px solid var(--app-light-border-color-stronger); border-radius:.75rem; background:var(--app-light-bg-secondary); color:var(--app-light-text-primary); box-shadow:0 8px 24px #0003; }
+.shortcut-help { position:fixed; z-index:1002; inset-block-start:4.5rem; inset-inline-end:1rem; max-width:min(23rem,90vw); padding:1rem; border:1px solid var(--app-light-border-color-stronger); border-radius:.75rem; background:var(--app-light-bg-secondary); color:var(--app-light-text-primary); box-shadow:0 8px 24px rgb(0 0 0 / 0.20); }
 .shortcut-help button { float:inline-end; }
 @media(prefers-reduced-motion:reduce) { .staff-navigation { transition:none; } }
 @media print { .staff-navigation,.nav-backdrop,.shortcut-help { display:none; } }

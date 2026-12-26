@@ -65,7 +65,7 @@
               @if (filterPanelOpenState) {
                 <span>مخفی کردن فیلترها</span>
               }
-              <!-- text-yellow-800 (#854d0e) روی سفید ≈ ۷.۴:۱ — نسخه قبلی text-yellow-500
+              <!-- text-yellow-800 (var(--app-warning-text)) روی سفید ≈ ۷.۴:۱ — نسخه قبلی text-yellow-500
               تنها ۱.۹:۱ بود و در WCAG AA رد می‌شد. -->
               @if (bookFiltersForm.dirty && !filterPanelOpenState) {
                 <span class="text-yellow-800">
@@ -195,7 +195,9 @@
         <app-list [tableTitle]="tableTitle" [columns]="columns" [data]="data" [showPaginator]="true"
           [pageSizeOptions]="pageSizeOptions" [actionsTemplate]="bookActionsTemplate" [isLoading]="isLoadingTable"
           [totalItems]="totalElements" [currentPage]="currentPage" [pageSize]="pageSize"
-          (pageChanged)="handlePageEvent($event)">
+          storageKey="books" [exportable]="true"
+          emptyActionLabel="افزودن اولین کتاب" (emptyAction)="openAddBookModal()"
+          (sortChange)="onListSort($event)" (pageChanged)="handlePageEvent($event)">
         </app-list>
       </div>
     </div>
@@ -444,11 +446,9 @@
           <label for="bookSubjectForm" class="block text-sm font-medium text-gray-700 mb-1">
             موضوع <span class="text-red-700" aria-hidden="true">*</span>
           </label>
-          <input type="text" id="bookSubjectForm" formControlName="subject" placeholder="مثال: داستان خارجی"
-            autocomplete="off" required aria-required="true"
-            class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
-            [attr.aria-invalid]="bookForm.get('subject')?.invalid && bookForm.get('subject')?.touched ? 'true' : null"
-            [attr.aria-describedby]="bookForm.get('subject')?.invalid && bookForm.get('subject')?.touched ? 'bookSubjectError' : null" />
+          <app-autocomplete inputId="bookSubjectForm" formControlName="subject" placeholder="مثال: داستان خارجی"
+            [required]="true" [allowCreate]="true" [loadSuggestions]="subjectSuggestions"
+            describedBy="bookSubjectError" (createRequested)="onAuthorityCreate('subjects', $event)"></app-autocomplete>
           @if (bookForm.get('subject')?.invalid && bookForm.get('subject')?.touched) {
             <small id="bookSubjectError"
               class="text-red-700 text-sm mt-1 block" role="alert">
@@ -463,11 +463,9 @@
           <label for="bookAuthorForm" class="block text-sm font-medium text-gray-700 mb-1">
             نویسنده <span class="text-red-700" aria-hidden="true">*</span>
           </label>
-          <input type="text" id="bookAuthorForm" formControlName="author" placeholder="مثال: آنتوان دوسنت اگزوپری"
-            autocomplete="off" required aria-required="true"
-            class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
-            [attr.aria-invalid]="bookForm.get('author')?.invalid && bookForm.get('author')?.touched ? 'true' : null"
-            [attr.aria-describedby]="bookForm.get('author')?.invalid && bookForm.get('author')?.touched ? 'bookAuthorError' : null" />
+          <app-autocomplete inputId="bookAuthorForm" formControlName="author" placeholder="مثال: آنتوان دوسنت اگزوپری"
+            [required]="true" [allowCreate]="true" [loadSuggestions]="authorSuggestions"
+            describedBy="bookAuthorError" (createRequested)="onAuthorityCreate('authors', $event)"></app-autocomplete>
           @if (bookForm.get('author')?.invalid && bookForm.get('author')?.touched) {
             <small id="bookAuthorError"
               class="text-red-700 text-sm mt-1 block" role="alert">
@@ -562,8 +560,8 @@
           <label for="bookPublisherForm" class="block text-sm font-medium text-gray-700 mb-1">
             ناشر
           </label>
-          <input type="text" id="bookPublisherForm" formControlName="publisher" placeholder="مثال: انتشارات امیرکبیر"
-            class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400" />
+          <app-autocomplete inputId="bookPublisherForm" formControlName="publisher" placeholder="مثال: انتشارات امیرکبیر"
+            [allowCreate]="true" [loadSuggestions]="publisherSuggestions" (createRequested)="onAuthorityCreate('publishers', $event)"></app-autocomplete>
         </div>
         <div>
           <label for="bookPublicationDateForm" class="block text-sm font-medium text-gray-700 mb-1">
@@ -610,8 +608,8 @@
           <label for="bookLanguageForm" class="block text-sm font-medium text-gray-700 mb-1">
             زبان
           </label>
-          <input type="text" id="bookLanguageForm" formControlName="language" placeholder="مثال: فارسی"
-            class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400" />
+          <app-autocomplete inputId="bookLanguageForm" formControlName="language" placeholder="مثال: فارسی"
+            [loadSuggestions]="languageSuggestions"></app-autocomplete>
         </div>
       </div>
 
@@ -700,7 +698,7 @@
         <!-- ورودی فایل بومی با یک انتخاب‌گر سفارشی و دسترس‌پذیر جایگزین شد:
         نام و حجم فایل، پیش‌نمایش تصویر، حذف فایل، کشیدن‌ورهاکردن و
         اعتبارسنجی نوع/حجم با پیام فارسی. -->
-        <app-file-picker
+        <app-file-picker [crop]="true" [allowUrl]="true"
           inputId="bookCoverFileForm"
           testId="book-cover-input"
           formControlName="bookCoverFile"

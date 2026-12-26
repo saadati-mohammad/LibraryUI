@@ -9,12 +9,16 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { AuthService } from '../../../core/service/auth.service';
 import { NotificationCounterService } from '../../../core/service/notification-counter.service';
 import { ThemeChoice, ThemeService } from '../../../core/service/theme.service';
+import { PermissionService } from '../../../core/service/permission.service';
+import { PERMISSIONS, Permission } from '../../../core/security/permissions';
 import { normalizePersianSearch } from '../../../core/util/persian-text.util';
 
 interface NavLink {
   path: string;
   label: string;
   icon: string;
+  /** Row 128: link is shown only when the signed-in role holds this permission. */
+  permission?: Permission;
 }
 
 /** Persona/role label for the signed-in operator. */
@@ -41,6 +45,7 @@ const ROLE_LABELS: Record<string, string> = {
 export class HeaderComponent {
   private readonly auth = inject(AuthService);
   private readonly themeService = inject(ThemeService);
+  private readonly permissions = inject(PermissionService);
   private readonly router = inject(Router);
   /**
    * شمارندهٔ اعلان‌ها اکنون در `NotificationCounterService` می‌نشیند (ردیف ۱۸۱):
@@ -96,24 +101,28 @@ export class HeaderComponent {
 
   readonly staffGroups: { label: string; links: NavLink[] }[] = [
     { label: 'کتابخانه', links: [
-      {path:'/dashboard',label:'داشبورد',icon:'dashboard'}, {path:'/search',label:'جست‌وجو',icon:'search'},
-      {path:'/messages',label:'پیام‌ها',icon:'mail'}, {path:'/notifications',label:'اعلان‌ها',icon:'notifications'}] },
+      {path:'/dashboard',permission:PERMISSIONS.catalogView,label:'داشبورد',icon:'dashboard'}, {path:'/search',permission:PERMISSIONS.catalogView,label:'جست‌وجو',icon:'search'},
+      {path:'/messages',permission:PERMISSIONS.messagesUse,label:'پیام‌ها',icon:'mail'}, {path:'/notifications',permission:PERMISSIONS.messagesUse,label:'اعلان‌ها',icon:'notifications'}] },
     { label: 'گردش امانت', links: [
-      {path:'/loan',label:'امانت‌ها',icon:'assignment_return'}, {path:'/reservation',label:'رزروها',icon:'event_available'},
-      {path:'/fines',label:'جریمه‌ها',icon:'payments'}, {path:'/reports',label:'گزارش‌ها',icon:'assessment'}] },
+      {path:'/loan',permission:PERMISSIONS.circulationLoan,label:'امانت‌ها',icon:'assignment_return'}, {path:'/reservation',permission:PERMISSIONS.circulationLoan,label:'رزروها',icon:'event_available'},
+      {path:'/fines',permission:PERMISSIONS.financeView,label:'جریمه‌ها',icon:'payments'}, {path:'/reports',permission:PERMISSIONS.reportsView,label:'گزارش‌ها',icon:'assessment'}] },
     { label: 'کاتالوگ و اعضا', links: [
-      {path:'/book',label:'کتاب‌ها',icon:'menu_book'}, {path:'/works',label:'آثار',icon:'auto_stories'},
-      {path:'/catalog-authorities',label:'ساختار کاتالوگ',icon:'library_books'}, {path:'/person',label:'اعضا',icon:'groups'}] },
+      {path:'/book',permission:PERMISSIONS.catalogView,label:'کتاب‌ها',icon:'menu_book'}, {path:'/works',permission:PERMISSIONS.catalogView,label:'آثار',icon:'auto_stories'},
+      {path:'/catalog-authorities',permission:PERMISSIONS.catalogEdit,label:'ساختار کاتالوگ',icon:'library_books'}, {path:'/person',permission:PERMISSIONS.membersView,label:'اعضا',icon:'groups'}] },
   ];
   readonly adminGroup = {label:'مدیریت', links: [
-    {path:'/membership-plans',label:'طرح‌های عضویت',icon:'badge'}, {path:'/settings',label:'تنظیمات',icon:'settings'},
-    {path:'/security-overview',label:'امنیت و لایسنس',icon:'security'}, {path:'/migration-preview',label:'پیش‌نمایش مهاجرت',icon:'upload_file'},
-    {path:'/collection-register',label:'دفتر مجموعه',icon:'library_add'}, {path:'/library-configuration',label:'شعب و تعطیلات',icon:'apartment'},
-    {path:'/audit',label:'ممیزی',icon:'history'}, {path:'/inventory',label:'انبارگردانی',icon:'inventory_2'},
-    {path:'/staff-accounts',label:'حساب‌های کارکنان',icon:'manage_accounts'}, {path:'/input-devices',label:'دستگاه‌های ورودی',icon:'devices'},
+    {path:'/membership-plans',permission:PERMISSIONS.plansManage,label:'طرح‌های عضویت',icon:'badge'}, {path:'/settings',permission:PERMISSIONS.settingsManage,label:'تنظیمات',icon:'settings'},
+    {path:'/security-overview',permission:PERMISSIONS.auditView,label:'امنیت و لایسنس',icon:'security'}, {path:'/migration-preview',permission:PERMISSIONS.settingsManage,label:'پیش‌نمایش مهاجرت',icon:'upload_file'},
+    {path:'/collection-register',permission:PERMISSIONS.auditView,label:'دفتر مجموعه',icon:'library_add'}, {path:'/library-configuration',permission:PERMISSIONS.settingsManage,label:'شعب و تعطیلات',icon:'apartment'},
+    {path:'/audit',permission:PERMISSIONS.auditView,label:'ممیزی',icon:'history'}, {path:'/inventory',permission:PERMISSIONS.inventoryManage,label:'انبارگردانی',icon:'inventory_2'},
+    {path:'/staff-accounts',permission:PERMISSIONS.staffManage,label:'حساب‌های کارکنان',icon:'manage_accounts'}, {path:'/input-devices',permission:PERMISSIONS.devicesManage,label:'دستگاه‌های ورودی',icon:'devices'},
   ]};
   get navGroups(): {label: string; links: NavLink[]}[] {
-    return this.auth.role()?.toUpperCase() === 'ADMIN' ? [...this.staffGroups, this.adminGroup] : this.staffGroups;
+    // Row 128: menu visibility follows effective permissions, not raw role checks;
+    // groups left empty by filtering are dropped entirely.
+    return [...this.staffGroups, this.adminGroup]
+      .map(group => ({ label: group.label, links: group.links.filter(link => !link.permission || this.permissions.has(link.permission)) }))
+      .filter(group => group.links.length > 0);
   }
   closeNavigation(): void {
     const focusWasInside = typeof document !== 'undefined' && !!document.getElementById('staff-navigation')?.contains(document.activeElement);

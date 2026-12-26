@@ -1,13 +1,13 @@
 .excel-import-button {
-  background-color: #166534;
+  background-color: var(--app-dark-panel);
 }
 
 .excel-import-button:hover {
-  background-color: #14532d;
+  background-color: var(--app-dark-panel);
 }
 
 .excel-import-button:focus-visible {
-  outline: 3px solid #74b89a;
+  outline: 3px solid var(--app-brand-300);
   outline-offset: 2px;
 }
 
@@ -16,7 +16,7 @@
   width: min(100%, 32rem);
   overflow: hidden;
   border-radius: 0.75rem;
-  background: #111827;
+  background: var(--app-light-text-primary);
 }
 .barcode-camera-preview {
   display: block;
@@ -24,7 +24,7 @@
   max-height: 20rem;
   aspect-ratio: 4 / 3;
   object-fit: cover;
-  background: #111827;
+  background: var(--app-light-text-primary);
   transform-origin: center;
   transition: transform 0.18s ease;
 }
@@ -42,7 +42,7 @@
   border-radius: 12px;
   box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.55);
 }
-.vf-corner { position: absolute; width: 26px; height: 26px; border: 3px solid #7ee0b8; }
+.vf-corner { position: absolute; width: 26px; height: 26px; border: 3px solid var(--app-brand-300); }
 .vf-tl { inset-inline-start: 12%; top: 25%; border-inline-end: 0; border-bottom: 0; border-radius: 10px 0 0 0; }
 .vf-tr { inset-inline-end: 12%; top: 25%; border-inline-start: 0; border-bottom: 0; border-radius: 0 10px 0 0; }
 .vf-bl { inset-inline-start: 12%; bottom: 25%; border-inline-end: 0; border-top: 0; border-radius: 0 0 0 10px; }
@@ -53,8 +53,8 @@
   inset-inline-end: 12%;
   top: 25%;
   height: 2px;
-  background: #ff4c4c;
-  box-shadow: 0 0 6px #ff4c4c;
+  background: var(--app-danger-text);
+  box-shadow: 0 0 6px var(--app-danger-text);
   animation: vf-scan 2.2s ease-in-out infinite alternate;
 }
 @keyframes vf-scan { to { top: calc(75% - 2px); } }

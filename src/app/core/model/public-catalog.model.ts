@@ -13,6 +13,10 @@ export interface PublicBook {
   language: string | null;
   edition: string | null;
   copyCount: number | null;
+  /** Sent when the projection exposes it; drives the «موجود از کل» badge (row 76). */
+  availableCopies?: number | null;
+  /** Sent when the projection exposes it; enables the popularity sort (row 134). */
+  loanCount?: number | null;
   hasCover: boolean;
 }
 

@@ -3,7 +3,7 @@ import { ChangeDetectorRef, Component, ElementRef, NgZone, OnDestroy, OnInit, PL
 import { environment } from '../../../environments/environment';
 import { PhoneBarcodeRelayService } from '../../core/service/phone-barcode-relay.service';
 import { isValidIsbn, normalizeIsbn } from '../../core/util/isbn.util';
-import { CameraBarcodeScannerService } from '../../core/service/camera-barcode-scanner.service';
+import { CameraBarcodeScannerService, SQUARE_GUIDE_VIEWFINDER } from '../../core/service/camera-barcode-scanner.service';
 
 @Component({
   selector: 'app-phone-scanner',
@@ -174,7 +174,7 @@ export class PhoneScannerComponent implements OnInit, OnDestroy {
           this.flashCameraSuccess();
           this.submitBarcode(value, false);
         }
-      });
+      }, { guide: SQUARE_GUIDE_VIEWFINDER });
       if (generation !== this.cameraGeneration) return;
       this.cameraActive = true;
       this.cameraDevices = session.devices;

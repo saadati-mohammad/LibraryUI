@@ -7,6 +7,7 @@ import {
   output,
   signal,
   viewChild,
+  HostListener,
   ChangeDetectionStrategy
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
@@ -15,6 +16,9 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import {
   FileValidationRules,
+  clampNumber,
+  computeCropSourceRect,
+  cropPanBounds,
   formatFileSize,
   readFileAsDataUrl,
   validateFile,
@@ -32,8 +36,10 @@ import {
  *    (the control is `null` while nothing is selected or after a clear);
  *  * validates type and size client-side and renders a Persian error with `role="alert"`;
  *  * renders an image preview when `preview` is set (and the current value is an image);
- *  * supports click, Enter/Space and drag-and-drop on an area that is focusable only
- *    when not disabled;
+ *  * supports click, Enter/Space, drag-and-drop and clipboard paste (row 108);
+ *  * can fetch a file from a URL (`allowUrl`, optionally host-allowlisted);
+ *  * offers an image cropper (`crop`) with aspect presets, drag-pan and zoom;
+ *  * shows an owner-fed `progress` bar and the read progress while previewing;
  *  * announces the selected file name and size politely to screen readers.
  */
 @Component({
@@ -71,6 +77,14 @@ export class FilePickerComponent implements ControlValueAccessor {
   readonly buttonLabel = input('انتخاب فایل');
   readonly hint = input<string | null>(null);
   readonly disabled = input(false);
+  /** Shows the «برش تصویر» action for image files (row 108). */
+  readonly crop = input(false);
+  /** Shows the fetch-from-URL row (row 108). */
+  readonly allowUrl = input(false);
+  /** When non-empty, URL fetches are limited to these hosts (or their subdomains). */
+  readonly allowedUrlHosts = input<string[]>([]);
+  /** Owner-fed upload progress 0–100; rendered as a progress bar when set. */
+  readonly progress = input<number | null>(null);
 
   /** Emits the accepted `File` (or `null` when cleared) so owners can react. */
   readonly fileChange = output<File | null>();
@@ -83,8 +97,24 @@ export class FilePickerComponent implements ControlValueAccessor {
   protected readonly isDragging = signal(false);
   protected readonly isFocused = signal(false);
   protected readonly isDisabled = signal(false);
+  protected readonly readingProgress = signal<number | null>(null);
+  protected readonly urlText = signal('');
+  protected readonly fetchingUrl = signal(false);
+  protected readonly cropOpen = signal(false);
+  protected readonly cropSrc = signal<string | null>(null);
+  protected readonly cropAspect = signal<'free' | '1:1' | '4:3' | '16:9'>('free');
+  protected readonly cropZoom = signal(1);
+  protected readonly cropPanX = signal(0);
+  protected readonly cropPanY = signal(0);
+  protected readonly cropNaturalW = signal(800);
+  protected readonly cropNaturalH = signal(600);
+  protected readonly frameW = signal(420);
+  protected readonly frameH = signal(300);
+
+  private cropDrag: { x: number; y: number; panX: number; panY: number } | null = null;
 
   private readonly inputRef = viewChild<ElementRef<HTMLInputElement>>('fileInput');
+  private readonly frameRef = viewChild<ElementRef<HTMLDivElement>>('cropFrame');
   private readonly host = inject(ElementRef<HTMLElement>);
 
   private onChange: (value: File | null) => void = () => undefined;
@@ -126,6 +156,199 @@ export class FilePickerComponent implements ControlValueAccessor {
   /** The image shown in the preview box: the freshly picked file wins over the stored one. */
   protected resolvedPreview(): string | null {
     return this.previewUrl() ?? this.currentPreviewUrl();
+  }
+
+  /** Effective progress-bar value: owner-fed upload progress wins over read progress. */
+  protected effectiveProgress(): number | null {
+    return this.progress() ?? this.readingProgress();
+  }
+
+  /** Row 108: pasting an image/file anywhere on the page drops it into the picker. */
+  @HostListener('document:paste', ['$event'])
+  protected onDocumentPaste(event: ClipboardEvent): void {
+    if (!this.interactive()) return;
+    const target = event.target as HTMLElement | null;
+    // Never hijack pastes aimed at text fields or editable regions.
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+    const file = event.clipboardData?.files?.[0];
+    if (file) this.processFile(file);
+  }
+
+  protected onUrlInput(event: Event): void {
+    this.urlText.set((event.target as HTMLInputElement).value);
+  }
+
+  /** Row 108: fetch a file from a user-supplied URL (https/http, optional host allowlist). */
+  protected async fetchFromUrl(): Promise<void> {
+    const text = this.urlText().trim();
+    if (!text || this.fetchingUrl()) return;
+    let url: URL;
+    try {
+      url = new URL(text);
+    } catch {
+      this.setFetchError('نشانی واردشده معتبر نیست.');
+      return;
+    }
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+      this.setFetchError('فقط نشانی‌های http و https مجاز هستند.');
+      return;
+    }
+    const hosts = this.allowedUrlHosts();
+    if (hosts.length > 0 && !hosts.some(host => url.hostname === host || url.hostname.endsWith(`.${host}`))) {
+      this.setFetchError(`این دامنه مجاز نیست. دامنه‌های مجاز: ${hosts.join('، ')}`);
+      return;
+    }
+    this.fetchingUrl.set(true);
+    try {
+      const response = await fetch(url.toString());
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const blob = await response.blob();
+      const file = new File([blob], this.fileNameFromUrl(url, blob.type), { type: blob.type });
+      this.processFile(file);
+    } catch {
+      this.setFetchError('دریافت فایل از نشانی ناموفق بود. نشانی و دسترسی سرور را بررسی کنید.');
+    } finally {
+      this.fetchingUrl.set(false);
+    }
+  }
+
+  private setFetchError(message: string): void {
+    this.error.set(message);
+    this.validationError.emit(message);
+    this.onTouched();
+  }
+
+  private fileNameFromUrl(url: URL, mime: string): string {
+    const base = decodeURIComponent(url.pathname.split('/').filter(Boolean).pop() ?? '');
+    if (base && base.includes('.')) return base;
+    const extensionByMime: Record<string, string> = {
+      'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif',
+    };
+    const extension = extensionByMime[mime] ?? 'bin';
+    return (base || 'دانلودشده') + '.' + extension;
+  }
+
+  /** Whether the selected file can be cropped (image + crop enabled). */
+  protected canCrop(): boolean {
+    const file = this.selectedFile();
+    return this.crop() && !!file && file.type.startsWith('image/');
+  }
+
+  protected async openCrop(): Promise<void> {
+    const file = this.selectedFile();
+    if (!file || !file.type.startsWith('image/')) return;
+    const dataUrl = await readFileAsDataUrl(file);
+    if (!dataUrl) return;
+    this.cropSrc.set(dataUrl);
+    this.cropZoom.set(1);
+    this.cropPanX.set(0);
+    this.cropPanY.set(0);
+    const probe = new Image();
+    await new Promise<void>(resolve => {
+      probe.onload = () => resolve();
+      probe.onerror = () => resolve();
+      probe.src = dataUrl;
+    });
+    this.cropNaturalW.set(probe.naturalWidth || 800);
+    this.cropNaturalH.set(probe.naturalHeight || 600);
+    this.cropOpen.set(true);
+    setTimeout(() => this.measureFrame(), 0);
+  }
+
+  private measureFrame(): void {
+    const el = this.frameRef()?.nativeElement;
+    if (el) {
+      this.frameW.set(el.clientWidth || 420);
+      this.frameH.set(el.clientHeight || 300);
+    }
+    this.clampCropPan();
+  }
+
+  protected cropAspectCss(): string {
+    switch (this.cropAspect()) {
+      case '1:1': return '1 / 1';
+      case '4:3': return '4 / 3';
+      case '16:9': return '16 / 9';
+      default: return `${this.cropNaturalW()} / ${this.cropNaturalH()}`;
+    }
+  }
+
+  protected onCropAspectChange(event: Event): void {
+    this.cropAspect.set((event.target as HTMLSelectElement).value as 'free' | '1:1' | '4:3' | '16:9');
+    setTimeout(() => this.measureFrame(), 0);
+  }
+
+  protected onCropZoom(value: string): void {
+    this.cropZoom.set(clampNumber(Number(value) / 100, 1, 3));
+    this.clampCropPan();
+  }
+
+  private clampCropPan(): void {
+    const bounds = cropPanBounds(this.frameW(), this.frameH(), this.cropNaturalW(), this.cropNaturalH(), this.cropZoom());
+    this.cropPanX.set(clampNumber(this.cropPanX(), -bounds.maxX, bounds.maxX));
+    this.cropPanY.set(clampNumber(this.cropPanY(), -bounds.maxY, bounds.maxY));
+  }
+
+  protected cropDisplayW(): number {
+    const scale = Math.max(this.frameW() / this.cropNaturalW(), this.frameH() / this.cropNaturalH()) * this.cropZoom();
+    return Math.round(this.cropNaturalW() * scale);
+  }
+
+  protected cropDisplayH(): number {
+    const scale = Math.max(this.frameW() / this.cropNaturalW(), this.frameH() / this.cropNaturalH()) * this.cropZoom();
+    return Math.round(this.cropNaturalH() * scale);
+  }
+
+  protected cropImgTransform(): string {
+    return `translate(calc(-50% + ${this.cropPanX()}px), calc(-50% + ${this.cropPanY()}px))`;
+  }
+
+  protected onCropPointerDown(event: PointerEvent): void {
+    this.cropDrag = { x: event.clientX, y: event.clientY, panX: this.cropPanX(), panY: this.cropPanY() };
+    (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+  }
+
+  protected onCropPointerMove(event: PointerEvent): void {
+    if (!this.cropDrag) return;
+    const bounds = cropPanBounds(this.frameW(), this.frameH(), this.cropNaturalW(), this.cropNaturalH(), this.cropZoom());
+    this.cropPanX.set(clampNumber(this.cropDrag.panX + (event.clientX - this.cropDrag.x), -bounds.maxX, bounds.maxX));
+    this.cropPanY.set(clampNumber(this.cropDrag.panY + (event.clientY - this.cropDrag.y), -bounds.maxY, bounds.maxY));
+  }
+
+  protected onCropPointerUp(): void {
+    this.cropDrag = null;
+  }
+
+  protected async applyCrop(): Promise<void> {
+    const img = this.host.nativeElement.querySelector('.crop-img') as HTMLImageElement | null;
+    if (!img) return;
+    const rect = computeCropSourceRect(
+      this.frameW(), this.frameH(), this.cropNaturalW(), this.cropNaturalH(),
+      this.cropZoom(), this.cropPanX(), this.cropPanY(),
+    );
+    if (rect.sw <= 0 || rect.sh <= 0) return;
+    const maxDimension = 1600;
+    const shrink = Math.min(1, maxDimension / Math.max(rect.sw, rect.sh));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(rect.sw * shrink));
+    canvas.height = Math.max(1, Math.round(rect.sh * shrink));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      this.cropOpen.set(false);
+      this.setFetchError('برش تصویر در این مرورگر پشتیبانی نمی‌شود.');
+      return;
+    }
+    ctx.drawImage(img, rect.sx, rect.sy, rect.sw, rect.sh, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+    if (!blob) {
+      this.cropOpen.set(false);
+      this.setFetchError('ساخت تصویر برش‌خورده ناموفق بود.');
+      return;
+    }
+    const base = (this.selectedFile()?.name ?? 'image').replace(/\.[^.]+$/, '');
+    const cropped = new File([blob], `${base}-crop.jpg`, { type: 'image/jpeg' });
+    this.cropOpen.set(false);
+    this.processFile(cropped);
   }
 
   /** Whether the picker is interactive (not disabled by the form or the owner). */
@@ -184,6 +407,8 @@ export class FilePickerComponent implements ControlValueAccessor {
     this.selectedFile.set(null);
     this.previewUrl.set(null);
     this.error.set(null);
+    this.readingProgress.set(null);
+    this.cropOpen.set(false);
     this.onChange(null);
     this.fileChange.emit(null);
     this.validationError.emit(null);
@@ -218,10 +443,13 @@ export class FilePickerComponent implements ControlValueAccessor {
   }
 
   private async loadPreview(file: File): Promise<void> {
-    const dataUrl = await readFileAsDataUrl(file);
+    const dataUrl = await readFileAsDataUrl(file, percent => {
+      if (this.selectedFile() === file) this.readingProgress.set(percent);
+    });
     // Guard against a slower earlier read overwriting a newer selection.
     if (this.selectedFile() === file) {
       this.previewUrl.set(dataUrl);
+      this.readingProgress.set(null);
     }
   }
 }

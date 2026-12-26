@@ -15,6 +15,10 @@ import { IMAGE_FILE_RULES } from '../../util/file.util';
       [formControl]="control"
       [rules]="rules"
       [preview]="preview()"
+      [crop]="crop()"
+      [allowUrl]="allowUrl()"
+      [allowedUrlHosts]="allowedHosts()"
+      [progress]="progress()"
       [currentPreviewUrl]="storedUrl()"
       (validationError)="lastError.set($event)"
       (fileChange)="lastFile.set($event)"
@@ -25,6 +29,10 @@ class HostComponent {
   readonly control = new FormControl<File | null>(null);
   readonly rules = IMAGE_FILE_RULES;
   readonly preview = signal(true);
+  readonly crop = signal(false);
+  readonly allowUrl = signal(false);
+  readonly allowedHosts = signal<string[]>([]);
+  readonly progress = signal<number | null>(null);
   readonly storedUrl = signal<string | null>(null);
   readonly lastError = signal<string | null>('unset');
   readonly lastFile = signal<File | null>(null);
@@ -136,5 +144,90 @@ describe('FilePickerComponent', () => {
     expect(zone.getAttribute('role')).toBe('button');
     expect(zone.getAttribute('tabindex')).toBe('0');
     expect(zone.getAttribute('aria-labelledby')).toContain('cover');
+  });
+  // ردیف ۱۰۸: paste، دریافت از URL، نوار پیشرفت و دکمهٔ برش.
+  it('row 108: accepts a pasted file from the clipboard', () => {
+    const file = new File(['img'], 'pasted.png', { type: 'image/png' });
+    const event = new Event('paste');
+    Object.defineProperty(event, 'clipboardData', { value: { files: [file] } });
+    document.dispatchEvent(event);
+    hostFixture.detectChanges();
+    expect(host.lastFile()?.name).toBe('pasted.png');
+  });
+
+  it('row 108: does not hijack pastes aimed at text inputs', () => {
+    const text = document.createElement('input');
+    document.body.appendChild(text);
+    const event = new Event('paste', { bubbles: true });
+    Object.defineProperty(event, 'clipboardData', { value: { files: [new File(['x'], 'a.png', { type: 'image/png' })] } });
+    text.dispatchEvent(event);
+    hostFixture.detectChanges();
+    expect(host.lastFile()).toBeNull();
+    text.remove();
+  });
+
+  it('row 108: fetches a file from an allowed URL', async () => {
+    host.allowUrl.set(true);
+    host.allowedHosts.set(['cdn.example.com']);
+    hostFixture.detectChanges();
+    const fetchSpy = vi.fn().mockResolvedValue({
+      ok: true,
+      blob: () => Promise.resolve(new Blob(['img'], { type: 'image/png' })),
+    });
+    vi.stubGlobal('fetch', fetchSpy);
+    try {
+      const urlInput = hostElement().querySelector<HTMLInputElement>('input[type="url"]')!;
+      urlInput.value = 'https://cdn.example.com/covers/book.png';
+      urlInput.dispatchEvent(new Event('input'));
+      hostFixture.detectChanges();
+      const button = [...hostElement().querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent?.includes('دریافت از نشانی'))!;
+      button.click();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      hostFixture.detectChanges();
+      expect(fetchSpy).toHaveBeenCalledWith('https://cdn.example.com/covers/book.png');
+      expect(host.lastFile()?.name).toBe('book.png');
+      expect(host.lastFile()?.type).toBe('image/png');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('row 108: rejects URLs from non-allowlisted hosts without fetching', async () => {
+    host.allowUrl.set(true);
+    host.allowedHosts.set(['cdn.example.com']);
+    hostFixture.detectChanges();
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    try {
+      const urlInput = hostElement().querySelector<HTMLInputElement>('input[type="url"]')!;
+      urlInput.value = 'https://evil.example.net/x.png';
+      urlInput.dispatchEvent(new Event('input'));
+      hostFixture.detectChanges();
+      const button = [...hostElement().querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent?.includes('دریافت از نشانی'))!;
+      button.click();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      hostFixture.detectChanges();
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(hostElement().querySelector('[role="alert"]')?.textContent).toContain('مجاز نیست');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('row 108: renders the owner-fed progress bar', () => {
+    host.progress.set(64);
+    hostFixture.detectChanges();
+    const bar = hostElement().querySelector('[role="progressbar"]');
+    expect(bar?.getAttribute('aria-valuenow')).toBe('64');
+    expect(hostElement().querySelector('.progress-fill')?.getAttribute('style')).toContain('width: 64%');
+  });
+
+  it('row 108: shows the crop action only for image files when crop is enabled', () => {
+    host.crop.set(true);
+    hostFixture.detectChanges();
+    expect(hostElement().querySelector('.crop-button')).toBeNull();
+    setFiles(input, [new File(['img'], 'cover.jpg', { type: 'image/jpeg' })]);
+    hostFixture.detectChanges();
+    expect(hostElement().querySelector('.crop-button')?.textContent).toContain('برش تصویر');
   });
 });

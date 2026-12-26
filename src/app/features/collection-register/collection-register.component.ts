@@ -5,16 +5,17 @@ import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { apiErrorMessage } from '../../core/util/api-error.util';
+import { DateInputComponent } from '../../shared/component/date-input/date-input.component';
 
 type RegisterKind = 'acquisitions' | 'serials' | 'theses';
 interface RegisterItem { id: number; title: string; status?: string | null; requestedBy?: string | null; vendor?: string | null; issn?: string | null; issueLabel?: string | null; expectedDate?: string | null; author?: string | null; advisor?: string | null; degree?: string | null; embargoUntil?: string | null; }
-@Component({ selector: 'app-collection-register', imports: [FormsModule], changeDetection: ChangeDetectionStrategy.Eager, templateUrl: './collection-register.component.html', styleUrl: '../admin/admin-page.css' })
+@Component({ selector: 'app-collection-register', imports: [FormsModule, DateInputComponent], changeDetection: ChangeDetectionStrategy.Eager, templateUrl: './collection-register.component.html', styleUrl: '../admin/admin-page.css' })
 export class CollectionRegisterComponent implements OnInit {
   private readonly http = inject(HttpClient); private readonly destroy = inject(DestroyRef); private request?: Subscription;
   private readonly url = `${environment.apiUrl}/admin`;
   readonly kinds: { key: RegisterKind; label: string }[] = [{ key: 'acquisitions', label: 'درخواست تهیه' }, { key: 'serials', label: 'شماره‌های نشریه' }, { key: 'theses', label: 'پایان‌نامه' }];
   kind: RegisterKind = 'acquisitions'; items: RegisterItem[] = []; loading = false; saving = false; error = ''; operationError = ''; message = '';
-  title = ''; requestedBy = ''; vendor = ''; issn = ''; issueLabel = ''; expectedDate = ''; author = ''; advisor = ''; degree = ''; embargoUntil = '';
+  title = ''; requestedBy = ''; vendor = ''; issn = ''; issueLabel = ''; expectedDate: string | null = null; author = ''; advisor = ''; degree = ''; embargoUntil: string | null = null;
   ngOnInit(): void { this.load(); }
   select(kind: RegisterKind): void { if (this.saving) return; this.kind = kind; this.clear(); this.message = ''; this.operationError = ''; this.load(); }
   load(): void {
@@ -38,5 +39,5 @@ export class CollectionRegisterComponent implements OnInit {
       error: error => { this.saving = false; this.operationError = `${apiErrorMessage(error, 'ثبت رکورد ممکن نشد.')} پیش از تکرار فهرست را بازخوانی کنید.`; },
     });
   }
-  private clear(): void { this.title = ''; this.requestedBy = ''; this.vendor = ''; this.issn = ''; this.issueLabel = ''; this.expectedDate = ''; this.author = ''; this.advisor = ''; this.degree = ''; this.embargoUntil = ''; }
+  private clear(): void { this.title = ''; this.requestedBy = ''; this.vendor = ''; this.issn = ''; this.issueLabel = ''; this.expectedDate = null; this.author = ''; this.advisor = ''; this.degree = ''; this.embargoUntil = null; }
 }

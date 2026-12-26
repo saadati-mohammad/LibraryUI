@@ -8,13 +8,14 @@ import { PaginatedResponse } from '../../core/model/paginated-response.model';
 import { apiErrorMessage } from '../../core/util/api-error.util';
 import { PrintReceiptComponent, ReceiptField } from '../../shared/component/print-receipt/print-receipt.component';
 import { ConfirmationService } from '../../shared/service/confirmation.service';
+import { formatFaNumber } from '../../core/util/persian-text.util';
 
 interface Fine { id: number; personId: number; personName: string; loanId: number | null; amount: number; paidAmount: number; outstandingAmount: number; currency: string; reason: string; status: string; createdAt: string; }
 interface Payment { id: number; amount: number; currency: string; method: string; referenceCode: string | null; createdAt: string; }
 interface LedgerEntry { id: number; entryType: string; amount: number; balanceAfter: number | null; note: string | null; createdAt: string; }
 
 @Component({ selector: 'app-fines', imports: [FormsModule, PrintReceiptComponent], changeDetection: ChangeDetectionStrategy.Eager, templateUrl: './fines.component.html', styles: [`
-.page{max-width:1100px;margin:auto;padding:1.5rem 1rem 4rem}.panel{background:var(--app-light-bg-secondary);color:var(--app-light-text-primary);border:1px solid var(--app-light-border-color);border-radius:12px;padding:1rem;margin-block:1rem}.row{display:flex;flex-wrap:wrap;align-items:end;gap:.75rem}.record{border-block-start:1px solid var(--app-light-border-color);padding-block:1rem}label{display:grid;gap:.3rem}input,select{min-height:44px;padding:.5rem;border:1px solid #888;border-radius:6px;color:inherit;background:inherit}button{min-height:44px;padding:.5rem 1rem;border:0;border-radius:6px;background:#155e4b;color:white;cursor:pointer}button:disabled{opacity:.55}.error{border:2px solid #b91c1c;padding:.6rem}
+.page{max-width:1100px;margin:auto;padding:1.5rem 1rem 4rem}.panel{background:var(--app-light-bg-secondary);color:var(--app-light-text-primary);border:1px solid var(--app-light-border-color);border-radius:12px;padding:1rem;margin-block:1rem}.row{display:flex;flex-wrap:wrap;align-items:end;gap:.75rem}.record{border-block-start:1px solid var(--app-light-border-color);padding-block:1rem}label{display:grid;gap:.3rem}input,select{min-height:44px;padding:.5rem;border:1px solid var(--app-light-border-color-stronger);border-radius:6px;color:inherit;background:inherit}button{min-height:44px;padding:.5rem 1rem;border:0;border-radius:6px;background:var(--app-brand-primary);color:white;cursor:pointer}button:disabled{opacity:.55}.error{border:2px solid var(--app-danger-text);padding:.6rem}
 `] })
 export class FinesComponent implements OnInit {
   private readonly http = inject(HttpClient); private readonly destroy = inject(DestroyRef); private readonly confirm = inject(ConfirmationService);
@@ -29,6 +30,8 @@ export class FinesComponent implements OnInit {
   selected: Fine | null = null; paymentAmount: number | null = null; method = 'CASH'; reference = ''; waiverReason = '';
   payments: Payment[] = []; ledger: LedgerEntry[] = []; paymentsLoading = false; ledgerLoading = false; paymentsError = ''; ledgerError = '';
   ngOnInit(): void { this.load(); }
+  /** Grouped Persian digits for money amounts (row 125); the currency code still follows. */
+  money(value: number | null | undefined): string { return formatFaNumber(value ?? 0); }
   load(page = 0): void {
     if (this.loading) return; this.loading = true; this.listError = '';
     let params = new HttpParams().set('page', page).set('size', 20);

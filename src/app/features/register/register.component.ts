@@ -5,10 +5,12 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/service/auth.service';
 import { PublicNavComponent } from '../../shared/component/public-nav/public-nav.component';
+import { PasswordFieldComponent } from '../../ui/password-field/password-field.component';
+import { PhoneInputComponent } from '../../ui/phone-input/phone-input.component';
 
 @Component({
   selector: 'app-register',
-  imports: [FormsModule, RouterLink, PublicNavComponent],
+  imports: [FormsModule, RouterLink, PublicNavComponent, PasswordFieldComponent, PhoneInputComponent],
   template: `
     <app-public-nav />
     <main class="register-page">
@@ -35,18 +37,15 @@ import { PublicNavComponent } from '../../shared/component/public-nav/public-nav
             <small id="nationalIdHelp">برای اتصال حساب به پروندهٔ عضویت کتابخانه</small>
             @if (showError(nationalIdField)) { <small class="field-error" id="nationalIdError">کد ملی باید دقیقاً ۱۰ رقم انگلیسی باشد.</small> }
           </label>
-          <label>شمارهٔ همراه <span class="optional">اختیاری</span><input name="phone" [(ngModel)]="phone" type="tel" autocomplete="tel" maxlength="30" dir="ltr"></label>
-          <div class="field-group"><label for="register-password">گذرواژه</label>
-            <span class="password-control"><input id="register-password" name="password" [(ngModel)]="password" #passwordField="ngModel" [type]="showPassword() ? 'text' : 'password'" autocomplete="new-password" required minlength="12" maxlength="128" [attr.aria-invalid]="showError(passwordField)" aria-describedby="passwordHelp passwordError"><button class="reveal" type="button" (click)="showPassword.update(value => !value)" [attr.aria-pressed]="showPassword()" [attr.aria-label]="showPassword() ? 'پنهان‌کردن گذرواژه' : 'نمایش گذرواژه'">{{ showPassword() ? 'پنهان' : 'نمایش' }}</button></span>
-            <small id="passwordHelp">حداقل ۱۲ نویسه</small>
-            @if (showError(passwordField)) { <small class="field-error" id="passwordError">گذرواژه باید دست‌کم ۱۲ نویسه داشته باشد.</small> }
-            <small class="requirement" [class.met]="password.length >= 12">{{ password.length >= 12 ? '✓' : '○' }} حداقل ۱۲ نویسه</small>
-          </div>
-          <div class="field-group"><label for="register-confirm-password">تکرار گذرواژه</label>
-            <span class="password-control"><input id="register-confirm-password" name="confirmPassword" [(ngModel)]="confirmPassword" #confirmField="ngModel" [type]="showConfirmPassword() ? 'text' : 'password'" autocomplete="new-password" required minlength="12" maxlength="128" [attr.aria-invalid]="showError(confirmField) || passwordMismatch" aria-describedby="confirmError"><button class="reveal" type="button" (click)="showConfirmPassword.update(value => !value)" [attr.aria-pressed]="showConfirmPassword()" [attr.aria-label]="showConfirmPassword() ? 'پنهان‌کردن رمز' : 'نمایش رمز'">{{ showConfirmPassword() ? 'پنهان' : 'نمایش' }}</button></span>
-            @if (showError(confirmField) || passwordMismatch) { <small class="field-error" id="confirmError">{{ passwordMismatch ? 'تکرار گذرواژه با گذرواژه یکسان نیست.' : 'تکرار گذرواژه را وارد کنید.' }}</small> }
-            <small class="requirement" [class.met]="password.length > 0 && password === confirmPassword">{{ password.length > 0 && password === confirmPassword ? '✓' : '○' }} گذرواژه‌ها یکسان باشند</small>
-          </div>
+          <app-phone-input name="phone" [(ngModel)]="phone" label="شمارهٔ همراه (اختیاری)" [maxLength]="30" />
+          <app-password-field id="register-password" name="password" [(ngModel)]="password" #passwordField="ngModel"
+            label="گذرواژه" [required]="true" [minLength]="12" [maxLength]="128"
+            [showError]="showError(passwordField)" errorText="گذرواژه باید دست‌کم ۱۲ نویسه داشته باشد." />
+          <app-password-field id="register-confirm-password" name="confirmPassword" [(ngModel)]="confirmPassword" #confirmField="ngModel"
+            label="تکرار گذرواژه" [required]="true" [minLength]="12" [maxLength]="128" [showStrength]="false"
+            [showError]="showError(confirmField) || passwordMismatch"
+            [errorText]="passwordMismatch ? 'تکرار گذرواژه با گذرواژه یکسان نیست.' : 'تکرار گذرواژه را وارد کنید.'" />
+          @if (password.length > 0 && password === confirmPassword) { <small class="requirement met">✓ گذرواژه‌ها یکسان باشند</small> }
           @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
           <button type="submit" [disabled]="loading()" [attr.aria-busy]="loading()">{{ loading() ? 'در حال ایجاد حساب…' : 'ایجاد حساب' }}</button>
         </form>
@@ -55,9 +54,9 @@ import { PublicNavComponent } from '../../shared/component/public-nav/public-nav
     </main>
   `,
   styles: [`
-    .field-group{display:grid;gap:6px}.register-card small{color:#56665f}
-    :host{display:block;min-height:100vh;background:#f5f7f2;color:#183c33}.register-page{padding:38px 16px 70px}.register-card{width:min(560px,100%);margin:auto;padding:clamp(22px,5vw,42px);background:#fff;border:1px solid #e1e9e3;border-radius:22px;box-shadow:0 12px 38px #173d340b}.eyebrow{margin:0;color:#34745f;font-weight:700}.register-card h1{font-size:clamp(1.8rem,5vw,2.5rem);margin:5px 0}.intro{color:#60766e;line-height:1.8;margin:5px 0 24px}.register-card form{display:grid;gap:14px}.register-card label{display:grid;gap:6px;font-weight:650}.register-card input{height:48px;width:100%;border:1px solid #cfdcd4;border-radius:10px;padding:0 12px;font:inherit;color:#183c33;background:white}.register-card input:focus-visible,.register-card button:focus-visible{outline:3px solid #75ad91;outline-offset:2px}.register-card input[aria-invalid=true]{border-color:#b5443e}.register-card small{color:#718078;font-weight:400}.register-card .field-error,.error-summary,.error{color:#8e2f2b}.name-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.optional{font-weight:400;color:#718078;font-size:.85rem}.password-control{display:flex;align-items:center;gap:8px}.password-control input{flex:1;min-width:0}.reveal{height:40px;padding:0 10px;border:1px solid #cfdcd4;border-radius:8px;background:#f5f7f2;color:#155e4b;font:inherit;cursor:pointer}.requirement{font-size:.85rem}.requirement.met{color:#176a48}.register-card form>button{min-height:49px;border:0;border-radius:11px;background:#155e4b;color:#fff;font:inherit;font-weight:700;cursor:pointer}.register-card form>button:disabled{opacity:.7;cursor:wait}.error-summary,.error{margin:0;padding:11px;border-radius:9px;background:#fff0ef}.sign-in{text-align:center;margin:20px 0 0;color:#60766e}.sign-in a{color:#155e4b;font-weight:700}@media(max-width:480px){.register-page{padding-top:22px}.name-grid{grid-template-columns:1fr}}
-    .register-card small{color:#56665f!important}
+    .field-group{display:grid;gap:6px}.register-card small{color:var(--app-text-muted)}
+    :host{display:block;min-height:100vh;background:var(--app-page-bg);color:var(--app-brand-text)}.register-page{padding:38px 16px 70px}.register-card{width:min(560px,100%);margin:auto;padding:clamp(22px,5vw,42px);background:var(--app-surface);border:1px solid var(--app-light-border-color);border-radius:22px;box-shadow:0 12px 38px rgb(var(--app-brand-primary-rgb) / 0.04)}.eyebrow{margin:0;color:var(--app-brand-link);font-weight:700}.register-card h1{font-size:clamp(1.8rem,5vw,2.5rem);margin:5px 0}.intro{color:var(--app-text-muted);line-height:1.8;margin:5px 0 24px}.register-card form{display:grid;gap:14px}.register-card label{display:grid;gap:6px;font-weight:650}.register-card input{height:48px;width:100%;border:1px solid var(--app-light-border-color);border-radius:10px;padding:0 12px;font:inherit;color:var(--app-brand-text);background:white}.register-card input:focus-visible,.register-card button:focus-visible{outline:3px solid var(--app-brand-300);outline-offset:2px}.register-card input[aria-invalid=true]{border-color:var(--app-danger-border)}.register-card small{color:var(--app-text-muted);font-weight:400}.register-card .field-error,.error-summary,.error{color:var(--app-danger-text)}.name-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.optional{font-weight:400;color:var(--app-text-muted);font-size:.85rem}.password-control{display:flex;align-items:center;gap:8px}.password-control input{flex:1;min-width:0}.reveal{height:40px;padding:0 10px;border:1px solid var(--app-light-border-color);border-radius:8px;background:var(--app-page-bg);color:var(--app-brand-primary);font:inherit;cursor:pointer}.requirement{font-size:.85rem}.requirement.met{color:var(--app-success-text)}.register-card form>button{min-height:49px;border:0;border-radius:11px;background:var(--app-brand-primary);color:var(--app-on-brand);font:inherit;font-weight:700;cursor:pointer}.register-card form>button:disabled{opacity:.7;cursor:wait}.error-summary,.error{margin:0;padding:11px;border-radius:9px;background:var(--app-danger-bg)}.sign-in{text-align:center;margin:20px 0 0;color:var(--app-text-muted)}.sign-in a{color:var(--app-brand-link);font-weight:700}@media(max-width:480px){.register-page{padding-top:22px}.name-grid{grid-template-columns:1fr}}
+    .register-card small{color:var(--app-text-muted)!important}
   `],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -70,8 +69,6 @@ export class RegisterComponent {
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly submitted = signal(false);
-  readonly showPassword = signal(false);
-  readonly showConfirmPassword = signal(false);
 
   get passwordMismatch(): boolean { return this.confirmPassword.length > 0 && this.password !== this.confirmPassword; }
 

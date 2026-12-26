@@ -15,7 +15,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
-import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { ToastService } from '../../core/service/toast.service';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { catchError, finalize, of, debounceTime, forkJoin, Observable, Subject, switchMap } from 'rxjs';
 import { BookLoanFilterModel, BookLoanModel, CreateLoanRequest, LoanStatus } from '../../core/model/bookLoanModel';
@@ -61,7 +61,7 @@ const SEARCH_DEBOUNCE_MS = 300;
     MatExpansionModule,
     MatCheckboxModule,
     MatCardModule,
-    MatSnackBarModule,
+    
     ListComponent,
     ModalComponent,
     PrintReceiptComponent,
@@ -131,7 +131,7 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
   private bookService = inject(BookService);
   private readonly bookItems = inject(BookItemService);
   private inputDevices = inject(InputDeviceService);
-  private snackBar = inject(MatSnackBar);
+  private toast = inject(ToastService);
   private confirmation = inject(ConfirmationService);
   private platformId = inject(PLATFORM_ID);
 
@@ -520,7 +520,7 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
 
   private notify(message: string, action = 'بستن'): void {
     if (isPlatformBrowser(this.platformId)) {
-      this.snackBar.open(message, action, { duration: 5000, direction: 'rtl' });
+      this.toast.show(message, { actionLabel: action, duration: 5000 });
     }
   }
 

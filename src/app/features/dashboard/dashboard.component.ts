@@ -12,6 +12,7 @@ import { BookLoanModel } from '../../core/model/bookLoanModel';
 import { DashboardSummaryModel, MonthlyLoanCount } from '../../core/model/dashboard.model';
 import { DashboardService } from '../../core/service/dashboard.service';
 import { parseIsoDate } from '../../core/util/date.util';
+import { CHART_THEME } from '../../core/util/chart-theme.util';
 
 // chart.js is configured exactly once, at module load. `registerables` is idempotent, so
 // this also covers the (unlikely) case of the dashboard chunk being evaluated twice.
@@ -101,9 +102,9 @@ export class DashboardComponent implements OnInit {
       {
         data: [],
         label: 'تعداد امانت‌ها',
-        backgroundColor: 'rgba(79, 70, 229, 0.75)',
-        hoverBackgroundColor: 'rgba(79, 70, 229, 1)',
-        borderColor: 'rgba(79, 70, 229, 1)',
+        backgroundColor: CHART_THEME.barFill,
+        hoverBackgroundColor: CHART_THEME.barHover,
+        borderColor: CHART_THEME.barBorder,
         borderRadius: 6,
         maxBarThickness: 32,
       },
@@ -117,24 +118,24 @@ export class DashboardComponent implements OnInit {
     scales: {
       x: {
         grid: { display: false },
-        ticks: { color: '#4b5563', font: { family: 'Vazirmatn, Tahoma, sans-serif' } },
+        ticks: { color: CHART_THEME.axisTick, font: { family: 'Vazirmatn, Tahoma, sans-serif' } },
       },
       y: {
         beginAtZero: true,
         ticks: {
-          color: '#4b5563',
+          color: CHART_THEME.axisTick,
           precision: 0,
           font: { family: 'Vazirmatn, Tahoma, sans-serif' },
         },
-        grid: { color: '#e5e7eb' },
+        grid: { color: CHART_THEME.grid },
       },
     },
     plugins: {
       legend: { display: false },
       tooltip: {
-        backgroundColor: '#1f2937',
-        titleColor: '#ffffff',
-        bodyColor: '#e5e7eb',
+        backgroundColor: CHART_THEME.tooltipBackground,
+        titleColor: CHART_THEME.tooltipTitle,
+        bodyColor: CHART_THEME.grid,
         padding: 12,
         cornerRadius: 6,
         callbacks: {
