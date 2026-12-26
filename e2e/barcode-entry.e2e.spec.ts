@@ -60,7 +60,7 @@ test('continuous wedge scanning registers consecutive books without extra clicks
   await page.getByRole('button', { name: 'ورود' }).click();
   await expect(page).toHaveURL(/\/book/);
   await page.getByRole('button', { name: 'افزودن کتاب جدید' }).click();
-  await page.getByLabel('ثبت پیوسته').check();
+  await page.getByLabel('فهرست‌نویسی سریع').check();
   const scanner = page.getByLabel('اسکن بارکد کتاب یا ورود شابک');
   await scanner.fill('9780306406157');
   await scanner.press('Enter');

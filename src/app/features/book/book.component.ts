@@ -420,6 +420,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     this.currentFormOperation = operation;
     this.duplicateIsbnBook = null;
     this.lastIsbnChecked = '';
+    this.appliedMetadataFields = [];
     this.bookForm.reset({ active: true, bookCoverFile: null });
     if (operation === FormOperation.ADD) {
       const draft = this.formDrafts.load<Record<string, unknown>>('book-add');
@@ -902,8 +903,17 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     if (converted) { to.setValue(converted); to.markAsDirty(); }
   }
 
+  /** Row 142: Persian labels of fields last filled from online metadata (source shown in the form). */
+  appliedMetadataFields: string[] = [];
+
   applyMetadata(metadata: BookMetadata): void {
     const isbn10 = metadata.isbn10 || (metadata.isbn13 ? isbn13To10(metadata.isbn13) : null);
+    const sourceLabels: [boolean, string][] = [
+      [!!metadata.title, 'عنوان'], [!!metadata.author, 'پدیدآور'], [!!metadata.publisher, 'ناشر'],
+      [!!isbn10, 'شابک ۱۰'], [!!metadata.isbn13, 'شابک ۱۳'], [!!metadata.pageCount, 'تعداد صفحه'],
+      [!!metadata.language, 'زبان'], [!!metadata.subject, 'موضوع'],
+    ];
+    this.appliedMetadataFields = sourceLabels.filter(([present]) => present).map(([, label]) => label);
     this.bookForm.patchValue({
       ...(metadata.title ? { title: metadata.title } : {}),
       ...(metadata.author ? { author: metadata.author } : {}),
@@ -924,7 +934,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
       else {
         this.continuousScanMode = false;
         this.stopCameraScan();
-        this.scanStatus = 'اطلاعات بارکد کامل نیست؛ حالت پیوسته متوقف شد تا فیلدهای لازم را بررسی کنید.';
+        this.scanStatus = 'اطلاعات بارکد کامل نیست؛ حالت فهرست‌نویسی سریع متوقف شد تا فیلدهای لازم را بررسی کنید.';
       }
     }
   }

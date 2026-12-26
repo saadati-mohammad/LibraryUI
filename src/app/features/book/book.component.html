@@ -18,20 +18,13 @@
           <button (click)="openBookModal(FormOperationEnum.ADD)"
             class="flex items-center bg-yellow-400 hover:bg-yellow-500 text-gray-800 font-semibold py-2 px-4 rounded-lg shadow-md transition-all duration-200">
             <!-- آیکون افزودن -->
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 ml-2" fill="none" viewBox="0 0 24 24"
-              stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-            </svg>
+            <app-fa-icon name="add" class="text-xl ml-2" aria-hidden="true"></app-fa-icon>
             افزودن کتاب جدید
           </button>
           <button (click)="openExcelImportModal()"
             class="excel-import-button flex items-center text-white font-semibold py-2 px-4 rounded-lg shadow-md transition-all duration-200">
             <!-- آیکون آپلود -->
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 ml-2" fill="none" viewBox="0 0 24 24"
-              stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-            </svg>
+            <app-fa-icon name="upload_file" class="text-xl ml-2" aria-hidden="true"></app-fa-icon>
             بارگذاری از اکسل
           </button>
         </div>
@@ -45,12 +38,7 @@
             class="flex items-center justify-between cursor-pointer text-gray-700 hover:text-gray-900 transition-colors duration-200">
             <div class="flex items-center">
               <!-- آیکون فیلتر -->
-              <svg xmlns="http://www.w3.org/2000/svg"
-                class="h-5 w-5 ml-2 text-gray-500 group-open:text-gray-700 transition-colors duration-200" fill="none"
-                viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2a1 1 0 01-.293.707L15 12.414V19a1 1 0 01-.553.894l-4 2A1 1 0 019 21v-8.586L3.293 6.707A1 1 0 013 6V4z" />
-              </svg>
+              <app-fa-icon name="filter" class="text-xl ml-2 text-[var(--app-text-muted)] group-open:text-[var(--app-light-text-primary)] transition-colors duration-200" aria-hidden="true"></app-fa-icon>
               <span class="text-lg font-medium">فیلترها</span>
             </div>
             <div type="button"
@@ -178,11 +166,7 @@
               <button type="submit" [disabled]="isLoadingTable"
                 class="flex items-center bg-indigo-700 hover:bg-indigo-800 text-white font-semibold py-2 px-5 rounded-lg shadow-md hover:shadow-lg transition-all duration-300 ease-in-out disabled:opacity-50 disabled:cursor-not-allowed">
                 <!-- آیکون جستجو -->
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 ml-2" fill="none" viewBox="0 0 24 24"
-                  stroke="currentColor" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
-                </svg>
+                <app-fa-icon name="search" class="text-xl ml-2" aria-hidden="true"></app-fa-icon>
                 اعمال فیلترها
               </button>
             </div>
@@ -214,18 +198,13 @@
   <button class="text-blue-600 hover:text-blue-800 transition-colors duration-200 mx-1"
     [matTooltip]="'ویرایش کتاب ' + bookRow.title" (click)="openBookModal(FormOperationEnum.UPDATE, bookRow)"
     aria-label="ویرایش کتاب">
-    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-        d="M15.232 5.232l3.536 3.536L9.528 18.008H6v-3.528L15.232 5.232z" />
-    </svg>
+    <app-fa-icon name="edit" class="text-xl" aria-hidden="true"></app-fa-icon>
   </button>
 
   <!-- دکمه حذف -->
   <button class="text-red-700 hover:text-red-800 transition-colors duration-200 mx-1"
     [matTooltip]="'حذف کتاب ' + bookRow.title" (click)="deleteBook(bookRow)" aria-label="حذف کتاب">
-    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-    </svg>
+    <app-fa-icon name="close" class="text-xl" aria-hidden="true"></app-fa-icon>
   </button>
 </ng-template>
 
@@ -346,7 +325,7 @@
           @if (phoneScannerSession) {
             <section class="phone-pairing mt-3 rounded-xl border border-emerald-300 bg-emerald-50 p-3" aria-label="اتصال امن اسکنر گوشی">
               <h2 class="font-semibold text-emerald-950">اتصال موقت گوشی · تا ۱۰ دقیقه</h2>
-              <p class="my-1 text-sm text-emerald-950">QR را با دوربین یا PWA اسکنر بخوانید. برای ثبت پشت‌سرهم، «ثبت پیوسته» را روشن کنید.</p>
+              <p class="my-1 text-sm text-emerald-950">QR را با دوربین یا PWA اسکنر بخوانید. برای ثبت پشت‌سرهم، «حالت فهرست‌نویسی سریع» را روشن کنید.</p>
               <canvas id="phoneScannerQr" class="mx-auto my-2 max-w-full rounded bg-white" width="240" height="240"
                 role="img" aria-label="QR اتصال یک‌بارمصرف اسکنر گوشی"></canvas>
               <a class="block break-all text-center text-sm font-medium text-emerald-950 underline" [href]="phoneScannerUrl"
@@ -358,7 +337,7 @@
           <label class="mt-3 flex cursor-pointer items-start gap-2 text-sm font-medium" for="continuousScanMode">
             <input id="continuousScanMode" type="checkbox" [checked]="continuousScanMode"
               (change)="setContinuousScanMode($any($event.target).checked)" />
-            <span>ثبت پیوسته: پس از دریافت اطلاعات کامل، کتاب خودکار ثبت و فرم برای بارکد بعدی آماده می‌شود.</span>
+            <span>حالت فهرست‌نویسی سریع: پس از دریافت اطلاعات کامل، کتاب خودکار ثبت و فرم برای بارکد بعدی آماده می‌شود.</span>
           </label>
           <label class="mt-2 flex cursor-pointer items-start gap-2 text-sm font-medium" for="reviewBatchMode">
             <input id="reviewBatchMode" type="checkbox" [checked]="reviewBatchMode"
@@ -391,6 +370,9 @@
             <p class="mt-1 text-sm" role="note">اگر اطلاعات کتاب پیدا نشود، چند ویرایش وجود داشته باشد یا فیلد ضروری ناقص باشد، ثبت خودکار متوقف می‌شود تا اطلاعات را بررسی کنید.</p>
           }
           <p id="barcodeStatus" class="mt-2 min-h-6 text-sm" aria-live="polite" role="status">{{scanStatus || 'اطلاعات فقط پس از بررسی شما در فرم قرار می‌گیرد و تا انتخاب ذخیره، رکوردی ساخته نمی‌شود.'}}</p>
+          @if (appliedMetadataFields.length) {
+            <p class="mt-1 text-sm metadata-source-line" role="status">از فرادادهٔ آنلاین پر شد: {{ appliedMetadataFields.join('، ') }}؛ پیش از ذخیره بررسی و در صورت نیاز اصلاح کنید.</p>
+          }
           @if (metadataCandidates.length > 1 || (metadataSelectionOpen && metadataCandidates.length === 1)) {
             <div class="mt-3 grid gap-2" aria-label="انتخاب ویرایش کتاب">
               @for (candidate of metadataCandidates; track $index) {
@@ -430,7 +412,7 @@
           <label for="bookTitleForm" class="block text-sm font-medium text-gray-700 mb-1">
             عنوان کتاب <span class="text-red-700" aria-hidden="true">*</span>
           </label>
-          <input type="text" id="bookTitleForm" formControlName="title" placeholder="مثال: شازده کوچولو"
+          <input type="text" id="bookTitleForm" formControlName="title" placeholder="عنوان کتاب"
             autocomplete="off" required aria-required="true"
             class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
             [attr.aria-invalid]="bookForm.get('title')?.invalid && bookForm.get('title')?.touched ? 'true' : null"
@@ -446,7 +428,7 @@
           <label for="bookSubjectForm" class="block text-sm font-medium text-gray-700 mb-1">
             موضوع <span class="text-red-700" aria-hidden="true">*</span>
           </label>
-          <app-autocomplete inputId="bookSubjectForm" formControlName="subject" placeholder="مثال: داستان خارجی"
+          <app-autocomplete inputId="bookSubjectForm" formControlName="subject" placeholder="موضوع کتاب"
             [required]="true" [allowCreate]="true" [loadSuggestions]="subjectSuggestions"
             describedBy="bookSubjectError" (createRequested)="onAuthorityCreate('subjects', $event)"></app-autocomplete>
           @if (bookForm.get('subject')?.invalid && bookForm.get('subject')?.touched) {
@@ -463,7 +445,7 @@
           <label for="bookAuthorForm" class="block text-sm font-medium text-gray-700 mb-1">
             نویسنده <span class="text-red-700" aria-hidden="true">*</span>
           </label>
-          <app-autocomplete inputId="bookAuthorForm" formControlName="author" placeholder="مثال: آنتوان دوسنت اگزوپری"
+          <app-autocomplete inputId="bookAuthorForm" formControlName="author" placeholder="نام پدیدآور"
             [required]="true" [allowCreate]="true" [loadSuggestions]="authorSuggestions"
             describedBy="bookAuthorError" (createRequested)="onAuthorityCreate('authors', $event)"></app-autocomplete>
           @if (bookForm.get('author')?.invalid && bookForm.get('author')?.touched) {
@@ -477,7 +459,7 @@
           <label for="bookTranslatorForm" class="block text-sm font-medium text-gray-700 mb-1">
             مترجم
           </label>
-          <input type="text" id="bookTranslatorForm" formControlName="translator" placeholder="مثال: احمد شاملو"
+          <input type="text" id="bookTranslatorForm" formControlName="translator" placeholder="نام مترجم"
             autocomplete="off"
             class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400" />
         </div>
@@ -488,7 +470,7 @@
           <label for="bookIsbn10Form" class="block text-sm font-medium text-gray-700 mb-1">
             شابک (۱۰ رقمی)
           </label>
-          <input type="text" id="bookIsbn10Form" formControlName="isbn10" (blur)="completeEquivalentIsbn('isbn10')" placeholder="مثال: 0-306-40615-2"
+          <input type="text" id="bookIsbn10Form" formControlName="isbn10" (blur)="completeEquivalentIsbn('isbn10')" placeholder="شابک ۱۰ رقمی"
             autocomplete="off" inputmode="numeric"
             class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
             [attr.aria-invalid]="bookForm.get('isbn10')?.hasError('isbnChecksum') || (bookForm.hasError('isbnRequired') && bookForm.touched) ? 'true' : null"
@@ -507,7 +489,7 @@
           <label for="bookIsbn13Form" class="block text-sm font-medium text-gray-700 mb-1">
             شابک (۱۳ رقمی)
           </label>
-          <input type="text" id="bookIsbn13Form" formControlName="isbn13" (blur)="completeEquivalentIsbn('isbn13')" placeholder="مثال: 978-0-306-40615-7"
+          <input type="text" id="bookIsbn13Form" formControlName="isbn13" (blur)="completeEquivalentIsbn('isbn13')" placeholder="شابک ۱۳ رقمی"
             autocomplete="off" inputmode="numeric"
             class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
             [attr.aria-invalid]="bookForm.get('isbn13')?.hasError('isbnChecksum') ? 'true' : null"
@@ -529,7 +511,7 @@
           <label for="bookDeweyDecimalForm" class="block text-sm font-medium text-gray-700 mb-1">
             رده بندی دیویی
           </label>
-          <input type="text" id="bookDeweyDecimalForm" formControlName="deweyDecimal" placeholder="مثال: 000.123"
+          <input type="text" id="bookDeweyDecimalForm" formControlName="deweyDecimal" placeholder="رده دیویی"
             class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400" />
         </div>
         <div>
@@ -537,7 +519,7 @@
             رده بندی کنگره
           </label>
           <input type="text" id="bookCongressClassificationForm" formControlName="congressClassification"
-            placeholder="مثال: 123.456"
+            placeholder="رده کنگره"
             class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400" />
         </div>
       </div>
@@ -566,7 +548,7 @@
           <label for="bookPublisherForm" class="block text-sm font-medium text-gray-700 mb-1">
             ناشر
           </label>
-          <app-autocomplete inputId="bookPublisherForm" formControlName="publisher" placeholder="مثال: انتشارات امیرکبیر"
+          <app-autocomplete inputId="bookPublisherForm" formControlName="publisher" placeholder="نام ناشر"
             [allowCreate]="true" [loadSuggestions]="publisherSuggestions" (createRequested)="onAuthorityCreate('publishers', $event)"></app-autocomplete>
         </div>
         <div>
@@ -599,7 +581,7 @@
             تعداد صفحات
           </label>
           <input type="number" id="bookPageCountForm" formControlName="pageCount" min="1" max="100000" step="1"
-            inputmode="numeric" placeholder="مثال: 320"
+            inputmode="numeric" placeholder="تعداد صفحه"
             class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
             [attr.aria-invalid]="bookForm.get('pageCount')?.invalid && bookForm.get('pageCount')?.touched ? 'true' : null"
             [attr.aria-describedby]="bookForm.get('pageCount')?.invalid && bookForm.get('pageCount')?.touched ? 'bookPageCountError' : null" />
@@ -614,7 +596,7 @@
           <label for="bookLanguageForm" class="block text-sm font-medium text-gray-700 mb-1">
             زبان
           </label>
-          <app-autocomplete inputId="bookLanguageForm" formControlName="language" placeholder="مثال: فارسی"
+          <app-autocomplete inputId="bookLanguageForm" formControlName="language" placeholder="زبان اثر"
             [loadSuggestions]="languageSuggestions"></app-autocomplete>
         </div>
       </div>
@@ -624,7 +606,7 @@
           <label for="bookEditionForm" class="block text-sm font-medium text-gray-700 mb-1">
             ویرایش
           </label>
-          <input type="text" id="bookEditionForm" formControlName="edition" placeholder="مثال: چاپ سوم"
+          <input type="text" id="bookEditionForm" formControlName="edition" placeholder="نوبت چاپ"
             class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400" />
         </div>
         <div>
@@ -632,7 +614,7 @@
             تعداد نسخه
           </label>
           <input type="number" id="bookCopyCountForm" formControlName="copyCount" min="0" max="100000" step="1"
-            inputmode="numeric" placeholder="مثال: 5"
+            inputmode="numeric" placeholder="تعداد نسخه"
             class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
             [attr.aria-invalid]="bookForm.get('copyCount')?.invalid && bookForm.get('copyCount')?.touched ? 'true' : null"
             [attr.aria-describedby]="bookForm.get('copyCount')?.invalid && bookForm.get('copyCount')?.touched ? 'bookCopyCountError' : null" />
@@ -654,14 +636,14 @@
             بخش کتابخانه
           </label>
           <input type="text" id="bookLibrarySectionForm" formControlName="librarySection"
-            placeholder="مثال: علوم انسانی, مهندسی"
+            placeholder="موضوع‌ها، با ویرگول جدا کنید"
             class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400" />
         </div>
         <div>
           <label for="bookShelfCodeForm" class="block text-sm font-medium text-gray-700 mb-1">
             کد قفسه
           </label>
-          <input type="text" id="bookShelfCodeForm" formControlName="shelfCode" placeholder="مثال: A2, B5"
+          <input type="text" id="bookShelfCodeForm" formControlName="shelfCode" placeholder="کد قفسه"
             class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400" />
         </div>
       </div>
@@ -671,14 +653,14 @@
           <label for="bookRowNumbersForm" class="block text-sm font-medium text-gray-700 mb-1">
             ردیف
           </label>
-          <input type="text" id="bookRowNumbersForm" formControlName="rowNumbers" placeholder="مثال: ردیف ۲"
+          <input type="text" id="bookRowNumbersForm" formControlName="rowNumbers" placeholder="شماره ردیف"
             class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400" />
         </div>
         <div>
           <label for="bookColumnNumberForm" class="block text-sm font-medium text-gray-700 mb-1">
             ستون
           </label>
-          <input type="text" id="bookColumnNumberForm" formControlName="columnNumber" placeholder="مثال: ستون ۴"
+          <input type="text" id="bookColumnNumberForm" formControlName="columnNumber" placeholder="شماره ستون"
             class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400" />
         </div>
       </div>
