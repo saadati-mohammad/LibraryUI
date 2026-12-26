@@ -17,23 +17,50 @@
     <section class="jalali-picker" role="dialog" [attr.aria-label]="'تقویم ' + monthTitle()" dir="rtl">
       <header class="jalali-picker-header">
         <button type="button" aria-label="ماه بعد" (click)="changeMonth(1)"><mat-icon>chevron_right</mat-icon></button>
-        <strong>{{ monthTitle() }}</strong>
+        <div class="jalali-jump">
+          <select [id]="inputId() + '-jump-month'" aria-label="پرش به ماه" [value]="viewMonth()" (change)="onJumpMonth($event)">
+            @for (month of months; track month; let i = $index) { <option [value]="i + 1">{{ month }}</option> }
+          </select>
+          <select [id]="inputId() + '-jump-year'" aria-label="پرش به سال" [value]="viewYear()" (change)="onJumpYear($event)">
+            @for (year of yearOptions(); track year) { <option [value]="year">{{ formatNumber(year) }}</option> }
+          </select>
+        </div>
         <button type="button" aria-label="ماه قبل" (click)="changeMonth(-1)"><mat-icon>chevron_left</mat-icon></button>
       </header>
-      <div class="jalali-grid" role="grid">
+      <div class="jalali-grid" role="grid" tabindex="-1" (keydown)="onGridKeydown($event)">
         @for (weekday of weekdays; track weekday) { <span class="weekday" role="columnheader">{{ weekday }}</span> }
         @for (day of days(); track $index) {
           @if (day.day === null) { <span class="day empty" aria-hidden="true"></span> }
           @else {
             <button type="button" class="day" role="gridcell" [disabled]="day.disabled"
-              [attr.aria-selected]="day.selected" [attr.aria-label]="formatNumber(day.day) + ' ' + monthTitle()"
-              [class.selected]="day.selected" (click)="selectDay(day)">{{ formatNumber(day.day) }}</button>
+              [attr.aria-selected]="day.selected" [attr.aria-current]="day.isToday ? 'date' : null"
+              [attr.aria-label]="formatNumber(day.day) + ' ' + monthTitle() + (day.holiday ? '، تعطیل' : '')"
+              [class.selected]="day.selected" [class.holiday]="day.holiday" [class.today]="day.isToday"
+              [class.in-range]="day.inRange" [class.range-edge]="day.rangeEdge"
+              (click)="selectDay(day)">{{ formatNumber(day.day) }}</button>
           }
         }
       </div>
+      <footer class="jalali-picker-footer">
+        <button type="button" (click)="selectToday()">امروز</button>
+        @if (mode() === 'range') { <span class="picker-summary" role="status">{{ selectionSummary() }}</span> }
+        @if (showTime() && mode() === 'single') {
+          <label>ساعت
+            <select aria-label="ساعت" [value]="hour()" (change)="setHour($any($event.target).value)">
+              @for (h of hourOptions; track h) { <option [value]="h">{{ formatNumber(+h) }}</option> }
+            </select>
+          </label>
+          <label>دقیقه
+            <select aria-label="دقیقه" [value]="minute()" (change)="setMinute($any($event.target).value)">
+              @for (m of minuteOptions; track m) { <option [value]="m">{{ formatNumber(+m) }}</option> }
+            </select>
+          </label>
+          <button type="button" (click)="confirmPicker()">تأیید</button>
+        }
+      </footer>
     </section>
   </ng-template>
 </div>
 @if (touched() && invalid()) {
-  <p class="date-input-error" role="alert" [id]="inputId() + '-error'">تاریخ معتبر و در محدودهٔ مجاز وارد کنید.</p>
+  <p class="date-input-error" role="alert" [id]="inputId() + '-error'">{{ errorMessage() }}</p>
 }

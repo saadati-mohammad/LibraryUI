@@ -6,13 +6,14 @@ import { Subscription } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { apiErrorMessage } from '../../core/util/api-error.util';
 import { ConfirmationService } from '../../shared/service/confirmation.service';
+import { DateInputComponent } from '../../shared/component/date-input/date-input.component';
 
 interface Branch { id: number; code: string; name: string; address: string | null; hours: string | null; active: boolean; }
 interface Location { id: number; code: string; section: string | null; shelf: string | null; rowLabel: string | null; columnLabel: string | null; }
 interface Holiday { id: number; date: string; name: string | null; recurring: boolean | null; }
 
 @Component({
-  selector: 'app-library-configuration', imports: [FormsModule], changeDetection: ChangeDetectionStrategy.Eager,
+  selector: 'app-library-configuration', imports: [FormsModule, DateInputComponent], changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './library-configuration.component.html', styleUrl: '../admin/admin-page.css',
 })
 export class LibraryConfigurationComponent implements OnInit {
@@ -27,7 +28,7 @@ export class LibraryConfigurationComponent implements OnInit {
   branchesError = ''; locationsError = ''; holidaysError = ''; operationError = ''; message = '';
   branch = { code: '', name: '', address: '', hours: '' };
   location = { code: '', section: '', shelf: '', rowLabel: '', columnLabel: '' };
-  holiday = { date: '', name: '', recurring: false };
+  holiday = { date: null as string | null, name: '', recurring: false };
 
   ngOnInit(): void { this.loadBranches(); this.loadHolidays(); }
   loadBranches(): void {
@@ -85,10 +86,10 @@ export class LibraryConfigurationComponent implements OnInit {
   createHoliday(): void {
     if (this.saving) return;
     const { date, name, recurring } = this.holiday;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || name.length > 200) { this.operationError = 'تاریخ میلادی و نام معتبر وارد کنید.'; return; }
+    if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date) || name.length > 200) { this.operationError = 'تاریخ و نام معتبر وارد کنید.'; return; }
     this.saving = true; this.operationError = ''; this.message = '';
     this.http.post<Holiday>(`${this.url}/holidays`, { date, name: name.trim() || null, recurring }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
-      next: () => { this.saving = false; this.holiday = { date: '', name: '', recurring: false }; this.message = 'تعطیلی ثبت شد.'; this.loadHolidays(); },
+      next: () => { this.saving = false; this.holiday = { date: null, name: '', recurring: false }; this.message = 'تعطیلی ثبت شد.'; this.loadHolidays(); },
       error: error => { this.saving = false; this.operationError = `${apiErrorMessage(error, 'ثبت تعطیلی ممکن نشد.')} پیش از تکرار فهرست را بازخوانی کنید.`; },
     });
   }

@@ -20,3 +20,21 @@
 [data-theme="dark"] .date-input-trigger { color: var(--app-dark-text-secondary); background: var(--app-dark-bg-tertiary); border-color: var(--app-dark-border-color-stronger); }
 [data-theme="dark"] .weekday { color: var(--app-dark-text-secondary); }
 [data-theme="dark"] .day:hover:not(:disabled), [data-theme="dark"] .day.selected { color: var(--app-on-brand); }
+
+/* Row 107: month/year jump, holiday marking, range shading, today marker, picker footer. */
+.jalali-jump { display: flex; gap: .35rem; }
+.jalali-jump select { min-height: 2.25rem; font: inherit; color: inherit; background: transparent; border: 1px solid var(--app-light-border-color-stronger); border-radius: .4rem; padding-inline: .35rem; }
+.day { position: relative; }
+.day.holiday { color: var(--app-danger-text); font-weight: 700; }
+.day.holiday::after { content: ""; position: absolute; bottom: .18rem; inset-inline-start: 50%; transform: translateX(50%); width: .3rem; height: .3rem; border-radius: 50%; background: var(--app-danger-text); }
+.day.today { outline: 2px solid var(--app-light-accent-primary); outline-offset: -2px; }
+.day.in-range { background: var(--app-light-bg-tertiary); border-radius: .4rem; }
+.day.in-range:hover:not(:disabled) { background: var(--app-light-accent-primary); color: var(--app-on-brand); }
+.day.range-edge { background: var(--app-light-accent-primary); color: var(--app-on-brand); border-radius: 50%; }
+.jalali-picker-footer { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin-top: .6rem; }
+.jalali-picker-footer button { min-height: 2.5rem; padding-inline: .8rem; font: inherit; color: inherit; background: var(--app-light-bg-tertiary); border: 1px solid var(--app-light-border-color-stronger); border-radius: .4rem; cursor: pointer; }
+.jalali-picker-footer select { min-height: 2.5rem; font: inherit; color: inherit; background: transparent; border: 1px solid var(--app-light-border-color-stronger); border-radius: .4rem; }
+.picker-summary { color: var(--app-light-text-secondary); font-size: .82rem; }
+[data-theme="dark"] .jalali-jump select, [data-theme="dark"] .jalali-picker-footer select { border-color: var(--app-dark-border-color-stronger); }
+[data-theme="dark"] .jalali-picker-footer button { background: var(--app-dark-bg-tertiary); border-color: var(--app-dark-border-color-stronger); }
+[data-theme="dark"] .day.in-range { background: var(--app-dark-bg-tertiary); }
