@@ -12,7 +12,7 @@ describe('public book detail navigation', () => {
     const first = new Subject<PublicBook>(); const second = new Subject<PublicBook>();
     TestBed.configureTestingModule({ imports: [PublicBookDetailComponent], providers: [
       provideHttpClient(), provideRouter([]), { provide: ActivatedRoute, useValue: { paramMap: params } },
-      { provide: PublicCatalogService, useValue: { get: (id: number) => id === 1 ? first : second, coverUrl: () => '' } },
+      { provide: PublicCatalogService, useValue: { get: (id: number) => id === 1 ? first : second, coverUrl: () => '', list: () => of({ content: [], totalElements: 0, totalPages: 0, number: 0, size: 12 }) } },
     ] });
     const fixture = TestBed.createComponent(PublicBookDetailComponent); fixture.detectChanges();
     params.next(convertToParamMap({ id: '2' }));
@@ -27,7 +27,7 @@ describe('public book detail navigation', () => {
       .mockReturnValue(of({ id: 1, title: 'کتاب', author: 'نویسنده' } as PublicBook));
     TestBed.configureTestingModule({ imports: [PublicBookDetailComponent], providers: [
       provideHttpClient(), provideRouter([]), { provide: ActivatedRoute, useValue: { paramMap: params } },
-      { provide: PublicCatalogService, useValue: { get, coverUrl: () => '' } },
+      { provide: PublicCatalogService, useValue: { get, coverUrl: () => '', list: () => of({ content: [], totalElements: 0, totalPages: 0, number: 0, size: 12 }) } },
     ] });
     const fixture = TestBed.createComponent(PublicBookDetailComponent); fixture.detectChanges();
     expect(fixture.componentInstance.error()).toBe(true);
@@ -60,7 +60,7 @@ describe('public book detail extras (row 135)', () => {
       providers: [
         provideHttpClient(), provideRouter([]),
         { provide: ActivatedRoute, useValue: { paramMap: params } },
-        { provide: PublicCatalogService, useValue: { get: () => of(BOOK), coverUrl: () => '' } },
+        { provide: PublicCatalogService, useValue: { get: () => of(BOOK), coverUrl: () => '', list: () => of({ content: [], totalElements: 0, totalPages: 0, number: 0, size: 12 }) } },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(PublicBookDetailComponent);

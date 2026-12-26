@@ -57,16 +57,20 @@ export class PublicBookDetailComponent implements OnInit {
  loadRelated(item:PublicBook):void{
     this.similar.set([]); this.sameAuthor.set([]);
     if (item.subject) {
-      this.service.list({ subject: item.subject, page: 0, size: 12 }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: page => this.similar.set(page.content.filter(book => book.id !== item.id).slice(0, 4)),
-        error: () => undefined,
-      });
+      try {
+        this.service.list({ subject: item.subject, page: 0, size: 12 }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+          next: page => this.similar.set(page.content.filter(book => book.id !== item.id).slice(0, 4)),
+          error: () => undefined,
+        });
+      } catch { /* related sections are best-effort */ }
     }
     if (item.author) {
-      this.service.list({ q: item.author, page: 0, size: 12 }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: page => this.sameAuthor.set(page.content.filter(book => book.id !== item.id).slice(0, 4)),
-        error: () => undefined,
-      });
+      try {
+        this.service.list({ q: item.author, page: 0, size: 12 }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+          next: page => this.sameAuthor.set(page.content.filter(book => book.id !== item.id).slice(0, 4)),
+          error: () => undefined,
+        });
+      } catch { /* related sections are best-effort */ }
     }
   }
  reserve(bookId:number):void{if(this.reserving())return;this.reserving.set(true);this.message.set(null);this.memberApi.reserve(bookId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({next:()=>{this.reserving.set(false);this.message.set('رزرو ثبت شد. وضعیت آن را در حساب کاربری ببینید.');},error:(error:unknown)=>{this.reserving.set(false);this.message.set(`${apiErrorMessage(error,'ثبت رزرو ممکن نشد.')} پیش از تکرار وضعیت رزروها را در حساب خود بررسی کنید.`);}});}

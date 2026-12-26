@@ -50,28 +50,41 @@ export class ToastService {
   /** Drops queued toasts and dismisses the visible one (session changes, navigation). */
   dismissAll(): void {
     this.queue.length = 0;
-    this.active?.dismiss();
+    try {
+      this.active?.dismiss();
+    } catch { /* already torn down */ }
+    this.active = null;
   }
 
   private pump(): void {
-    if (this.active || !this.queue.length) return;
-    const { message, options } = this.queue.shift()!;
-    this.announcer.announce(message);
-    const ref = this.snackBar.open(message, options.actionLabel ?? 'بستن', {
-      duration: options.duration ?? (options.kind === 'error' ? 7000 : 5000),
-      direction: 'rtl',
-      horizontalPosition: 'center',
-      verticalPosition: 'bottom',
-      panelClass: [options.kind ? `library-toast library-toast-${options.kind}` : 'library-toast'],
-    });
-    this.active = ref;
-    if (options.onAction) {
-      const onAction = options.onAction;
-      ref.onAction().pipe(take(1)).subscribe(() => onAction());
+    while (!this.active && this.queue.length) {
+      const { message, options } = this.queue.shift()!;
+      try {
+        this.announcer.announce(message);
+      } catch { /* live region torn down (tests/SSR): the snackbar itself still announces */ }
+      let ref: MatSnackBarRef<unknown>;
+      try {
+        ref = this.snackBar.open(message, options.actionLabel ?? 'بستن', {
+          duration: options.duration ?? (options.kind === 'error' ? 7000 : 5000),
+          direction: 'rtl',
+          horizontalPosition: 'center',
+          verticalPosition: 'bottom',
+          panelClass: [options.kind ? `library-toast library-toast-${options.kind}` : 'library-toast'],
+        });
+      } catch {
+        // Overlay/injector already torn down (rapid navigation or test teardown):
+        // drop this toast instead of wedging the queue or throwing uncaught.
+        continue;
+      }
+      this.active = ref;
+      if (options.onAction) {
+        const onAction = options.onAction;
+        ref.onAction().pipe(take(1)).subscribe(() => onAction());
+      }
+      ref.afterDismissed().pipe(take(1)).subscribe(() => {
+        if (this.active === ref) this.active = null;
+        this.pump();
+      });
     }
-    ref.afterDismissed().pipe(take(1)).subscribe(() => {
-      if (this.active === ref) this.active = null;
-      this.pump();
-    });
   }
 }
