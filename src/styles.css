@@ -686,3 +686,12 @@ html[data-high-contrast] :focus-visible { outline: 3px solid #00489e; outline-of
     scroll-behavior: auto !important;
   }
 }
+
+/* Row 109: shared toast kinds (ToastService panel classes). */
+.library-toast .mdc-snackbar__surface { background: var(--app-light-bg-secondary); color: var(--app-light-text-primary); border: 1px solid var(--app-light-border-color-stronger); }
+.library-toast .mat-mdc-button { color: var(--app-light-accent-primary); }
+.library-toast-success .mdc-snackbar__surface { background: var(--app-success-bg); color: var(--app-success-text); border-color: var(--app-success-border); }
+.library-toast-success .mat-mdc-button { color: var(--app-success-text); }
+.library-toast-error .mdc-snackbar__surface { background: var(--app-danger-bg); color: var(--app-danger-text); border-color: var(--app-danger-border); }
+.library-toast-error .mat-mdc-button { color: var(--app-danger-text); }
+[data-theme="dark"] .library-toast .mdc-snackbar__surface { background: var(--app-dark-bg-secondary); color: var(--app-dark-text-primary); border-color: var(--app-dark-border-color-stronger); }

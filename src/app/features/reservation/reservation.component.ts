@@ -25,7 +25,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { ToastService } from '../../core/service/toast.service';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { catchError, finalize, of, debounceTime, Observable, Subject, switchMap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -129,7 +129,7 @@ const RESERVATION_STATUS_CLASSES: Record<string, string> = {
     MatIconModule,
     MatInputModule,
     MatProgressSpinnerModule,
-    MatSnackBarModule,
+    
     MatTooltipModule,
     ListComponent,
     ModalComponent,
@@ -182,7 +182,7 @@ export class ReservationComponent implements OnInit {
   private readonly reservationService = inject(ReservationService);
   private readonly personService = inject(PersonService);
   private readonly bookService = inject(BookService);
-  private readonly snackBar = inject(MatSnackBar);
+  private readonly toast = inject(ToastService);
   private readonly confirmation = inject(ConfirmationService);
   private readonly platformId = inject(PLATFORM_ID);
 
@@ -537,7 +537,7 @@ export class ReservationComponent implements OnInit {
 
   private notify(message: string, action: string): void {
     if (isPlatformBrowser(this.platformId)) {
-      this.snackBar.open(message, action, { duration: 5000, direction: 'rtl' });
+      this.toast.show(message, { actionLabel: action, duration: 5000 });
     }
   }
 

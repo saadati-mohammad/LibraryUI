@@ -15,7 +15,7 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatSnackBarModule, MatSnackBar } from '@angular/material/snack-bar';
+import { ToastService } from '../../core/service/toast.service';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Subscription } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -45,7 +45,7 @@ export enum FormOperation {
     ReactiveFormsModule, CommonModule, MatFormFieldModule, MatSelectModule,
     MatInputModule, MatIconModule, MatButtonModule, MatTooltipModule,
     MatMenuModule, MatProgressSpinnerModule, MatExpansionModule, MatCheckboxModule,
-    MatSlideToggleModule, MatCardModule, MatSnackBarModule, ListComponent, ModalComponent,
+    MatSlideToggleModule, MatCardModule, ListComponent, ModalComponent,
     DateInputComponent, FilePickerComponent, RouterLink, FormsModule, KeyboardWedgeScannerDirective,
   ],
   templateUrl: './person.component.html',
@@ -108,7 +108,7 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
   private personFormFactory = inject(PersonFormFactory);
   private personService = inject(PersonService);
   private imageLoader = inject(ImageLoaderService);
-  private snackBar = inject(MatSnackBar);
+  private toast = inject(ToastService);
   private confirmation = inject(ConfirmationService);
   private platformId = inject(PLATFORM_ID);
 
@@ -187,7 +187,7 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
         error: (err) => {
           console.error('Error loading persons:', err);
           if (isPlatformBrowser(this.platformId)) {
-            this.snackBar.open('خطا در بارگذاری لیست اعضا.', 'بستن', { duration: 5000, direction: 'rtl' });
+            this.toast.show('خطا در بارگذاری لیست اعضا.', { duration: 5000 });
           }
           this.isLoadingTable = false;
         }
@@ -337,7 +337,7 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
     if (this.personForm.invalid) {
       this.personForm.markAllAsTouched();
       if (isPlatformBrowser(this.platformId)) {
-        this.snackBar.open('لطفاً تمامی فیلدهای ضروری را به درستی پر کنید.', 'بستن', { duration: 3000, direction: 'rtl' });
+        this.toast.show('لطفاً تمامی فیلدهای ضروری را به درستی پر کنید.', { duration: 3000 });
       }
       return;
     }
@@ -370,7 +370,7 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
     serviceCall.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         if (isPlatformBrowser(this.platformId)) {
-          this.snackBar.open(successMessage, 'بستن', { duration: 3000, direction: 'rtl' });
+          this.toast.show(successMessage, { duration: 3000 });
         }
         // The stored bytes changed (or were deleted): drop the cached object URL so the
         // list re-reads instead of showing a stale picture.
@@ -383,7 +383,7 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
         console.error('Error submitting person:', error);
         const backendError = error?.error?.message || error?.error?.title || error?.message || 'خطا در ثبت اطلاعات.';
         if (isPlatformBrowser(this.platformId)) {
-          this.snackBar.open(`خطا: ${backendError} لطفاً دوباره تلاش کنید.`, 'بستن', { duration: 5000, direction: 'rtl' });
+          this.toast.show(`خطا: ${backendError} لطفاً دوباره تلاش کنید.`, { duration: 5000 });
         }
         this.isSubmitting = false;
       }
@@ -434,12 +434,12 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
     }
     this.personService.deactivatePerson(person.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
-        this.snackBar.open(`عضو "${person.firstName} ${person.lastName}" با موفقیت غیرفعال شد.`, 'بستن', { duration: 3000, direction: 'rtl' });
+        this.toast.show(`عضو "${person.firstName} ${person.lastName}" با موفقیت غیرفعال شد.`, { duration: 3000 });
         this.loadPersons();
       },
       error: (err) => {
         const backendError = err?.error?.message || 'خطا در غیرفعال سازی عضو.';
-        this.snackBar.open(backendError, 'بستن', { duration: 5000, direction: 'rtl' });
+        this.toast.show(backendError, { duration: 5000 });
         console.error(err);
       }
     });
@@ -500,7 +500,7 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
         this.importPreview = null;
         if (isPlatformBrowser(this.platformId)) {
           const count = result.imported ?? 0;
-          this.snackBar.open(`${count} عضو وارد شد؛ ${result.skippedDuplicates ?? 0} تکراری و ${result.skippedInvalid ?? 0} نامعتبر رد شد.`, 'بستن', { duration: 6000, direction: 'rtl' });
+          this.toast.show(`${count} عضو وارد شد؛ ${result.skippedDuplicates ?? 0} تکراری و ${result.skippedInvalid ?? 0} نامعتبر رد شد.`, { duration: 6000 });
         }
         this.loadPersons();
       },
@@ -508,7 +508,7 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
         if (requestVersion !== this.importRequestVersion) return;
         this.isImporting = false;
         const message = err.error?.message || 'پیش‌نمایش یا بارگذاری فایل ناموفق بود.';
-        this.snackBar.open(message, 'بستن', { duration: 5000, direction: 'rtl' });
+        this.toast.show(message, { duration: 5000 });
         this.importError = message;
         console.error(err);
       }

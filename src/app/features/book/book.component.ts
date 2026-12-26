@@ -22,7 +22,7 @@ import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { MatSnackBar, MatSnackBarModule } from "@angular/material/snack-bar";
+import { ToastService } from '../../core/service/toast.service';
 import { MatCardModule } from "@angular/material/card";
 import { ImageLoaderService } from "../../core/service/image-loader.service";
 import { downloadUrl, EXCEL_FILE_RULES, IMAGE_FILE_RULES, storedImageToFile } from "../../shared/util/file.util";
@@ -65,7 +65,7 @@ export enum FormOperation {
     MatCheckboxModule,
     MatSlideToggleModule,
     MatCardModule,
-    MatSnackBarModule,
+    
     ListComponent,
     ModalComponent,
     DateInputComponent,
@@ -159,7 +159,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
   private fb = inject(FormBuilder);
   private bookService = inject(BookService);
   private imageLoader = inject(ImageLoaderService);
-  private snackBar = inject(MatSnackBar);
+  private toast = inject(ToastService);
   private confirmation = inject(ConfirmationService);
   private readonly metadata = inject(BookMetadataService);
   private readonly inputDevices = inject(InputDeviceService);
@@ -308,7 +308,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
       error: (err) => {
         console.error('Error loading books:', err);
         if (isPlatformBrowser(this.platformId)) { // بررسی پلتفرم
-          this.snackBar.open('خطا در بارگذاری لیست کتاب‌ها.', 'بستن', { duration: 5000, direction: 'rtl' });
+          this.toast.show('خطا در بارگذاری لیست کتاب‌ها.', { duration: 5000 });
         }
         this.data = [];
         this.totalElements = 0;
@@ -890,7 +890,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     if (this.bookForm.invalid) {
       this.bookForm.markAllAsTouched();
       if (isPlatformBrowser(this.platformId)) {
-        this.snackBar.open('لطفاً تمامی فیلدهای ضروری را به درستی پر کنید.', 'بستن', { duration: 3000, direction: 'rtl' });
+        this.toast.show('لطفاً تمامی فیلدهای ضروری را به درستی پر کنید.', { duration: 3000 });
       }
       return;
     }
@@ -928,7 +928,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     serviceCall.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         if (isPlatformBrowser(this.platformId)) {
-          this.snackBar.open(successMessage, 'بستن', { duration: 3000, direction: 'rtl' });
+          this.toast.show(successMessage, { duration: 3000 });
         }
         // The stored bytes changed (or were deleted): drop the cached object URL so the
         // list re-reads them instead of showing a stale image.
@@ -954,7 +954,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
         console.error('Error submitting book:', error);
         const backendError = error.error?.message || error.error?.title || error.message || 'خطا در ثبت اطلاعات کتاب.';
         if (isPlatformBrowser(this.platformId)) {
-          this.snackBar.open(`خطا: ${backendError} لطفاً دوباره تلاش کنید.`, 'بستن', { duration: 5000, direction: 'rtl' });
+          this.toast.show(`خطا: ${backendError} لطفاً دوباره تلاش کنید.`, { duration: 5000 });
         }
         this.isSubmitting = false;
         if (this.continuousScanMode) {
@@ -986,7 +986,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
   async deleteBook(book: BookModel): Promise<void> {
     if (!book.id) {
       if (isPlatformBrowser(this.platformId)) {
-        this.snackBar.open('امکان حذف کتاب بدون شناسه وجود ندارد.', 'بستن', { duration: 3000, direction: 'rtl' });
+        this.toast.show('امکان حذف کتاب بدون شناسه وجود ندارد.', { duration: 3000 });
       }
       return;
     }
@@ -1005,7 +1005,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     this.bookService.deleteBook(book.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         if (isPlatformBrowser(this.platformId)) {
-          this.snackBar.open(`کتاب "${book.title}" با موفقیت حذف شد.`, 'بستن', { duration: 3000, direction: 'rtl' });
+          this.toast.show(`کتاب "${book.title}" با موفقیت حذف شد.`, { duration: 3000 });
         }
         // Deactivated server-side (soft delete): release its cached cover too.
         this.imageLoader.forget('cover', book.id);
@@ -1017,7 +1017,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
       error: (err) => {
         console.error('Error deleting book:', err);
         if (isPlatformBrowser(this.platformId)) {
-          this.snackBar.open('خطا در حذف کتاب. لطفاً دوباره تلاش کنید.', 'بستن', { duration: 5000, direction: 'rtl' });
+          this.toast.show('خطا در حذف کتاب. لطفاً دوباره تلاش کنید.', { duration: 5000 });
         }
       }
     });
@@ -1098,7 +1098,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
           ? `${result.imported ?? 0} کتاب وارد شد و ${skipped} ردیف تکراری نادیده گرفته شد.${duplicateRows}`
           : `${result.imported ?? 0} کتاب از فایل اکسل با موفقیت وارد شد.`;
         if (isPlatformBrowser(this.platformId)) {
-          this.snackBar.open(message, 'بستن', { duration: 9000, direction: 'rtl' });
+          this.toast.show(message, { duration: 9000 });
         }
         this.loadBooks(); // Refresh the book list
       },
@@ -1118,7 +1118,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     const errorMessage = apiMessage || response.message || 'خطا در پردازش فایل. لطفاً فایل را بررسی کرده و دوباره تلاش کنید.';
     this.importError = errorMessage;
     if (isPlatformBrowser(this.platformId)) {
-      this.snackBar.open(`خطا: ${errorMessage}`, 'بستن', { duration: 7000, direction: 'rtl' });
+      this.toast.show(`خطا: ${errorMessage}`, { duration: 7000 });
     }
   }
 
