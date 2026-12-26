@@ -226,6 +226,15 @@ select.border-gray-300:disabled {
   --app-motion-fast: 100ms;
   --app-motion-base: 160ms;
   --app-motion-slow: 240ms;
+  /* Breakpoint scale (row 103): values only — media queries in components pair with these steps. */
+  --app-bp-xs: 360px;
+  --app-bp-sm: 480px;
+  --app-bp-md: 640px;
+  --app-bp-lg: 768px;
+  --app-bp-xl: 1024px;
+  --app-bp-2xl: 1280px;
+  --app-bp-3xl: 1536px;
+  --app-bp-4xl: 1920px;
   --app-motion-slower: 360ms;
   --app-easing-standard: cubic-bezier(0.2, 0, 0, 1);
   --app-easing-exit: cubic-bezier(0.4, 0, 1, 1);
