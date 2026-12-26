@@ -23,6 +23,8 @@ import { MatExpansionModule } from '@angular/material/expansion';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { ToastService } from '../../core/service/toast.service';
+import { CatalogAuthorityService, type AuthorityKind } from '../../core/service/catalog-authority.service';
+import { AutocompleteComponent } from '../../ui/autocomplete/autocomplete.component';
 import { FormDraftService } from '../../core/service/form-draft.service';
 import { focusFirstInvalid } from '../../core/util/form-focus.util';
 import { type UnsavedChangesAware } from '../../core/guard/unsaved-changes.guard';
@@ -49,10 +51,14 @@ export enum FormOperation {
   VIEW = 'VIEW' // اضافه کردن حالت مشاهده
 }
 
+
+/** Row 106: static language suggestions (no authority endpoint for languages). */
+const BOOK_LANGUAGES = ['فارسی', 'انگلیسی', 'عربی', 'فرانسوی', 'آلمانی', 'روسی', 'ترکی استانبولی', 'اردو', 'پشتو', 'کردی', 'ترکمنی', 'اسپانیایی', 'ایتالیایی', 'ژاپنی', 'چینی'];
 @Component({
   selector: 'app-book',
   standalone: true,
   imports: [
+    AutocompleteComponent,
     ReactiveFormsModule,
     CommonModule,
     RouterLink,
@@ -163,6 +169,21 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
   private bookService = inject(BookService);
   private imageLoader = inject(ImageLoaderService);
   private toast = inject(ToastService);
+  private readonly authorities = inject(CatalogAuthorityService);
+
+  /** Row 106: combobox loaders for the editor's authority-backed fields. */
+  readonly authorSuggestions = (query: string) => this.authorities.search('authors', query);
+  readonly publisherSuggestions = (query: string) => this.authorities.search('publishers', query);
+  readonly subjectSuggestions = (query: string) => this.authorities.search('subjects', query);
+  readonly languageSuggestions = (query: string) => of(
+    BOOK_LANGUAGES.filter(name => !query || normalizeFaInput(name).toLowerCase().includes(query.toLowerCase())),
+  );
+
+  onAuthorityCreate(kind: AuthorityKind, name: string): void {
+    this.authorities.create(kind, name).subscribe({
+      error: () => this.toast.error('ثبت پدیدآور جدید ناموفق بود؛ نام همچنان در فرم نگه داشته شد.'),
+    });
+  }
   private readonly formDrafts = inject(FormDraftService);
   private confirmation = inject(ConfirmationService);
   private readonly metadata = inject(BookMetadataService);

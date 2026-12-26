@@ -14,10 +14,10 @@ import { AbstractControl, ControlValueAccessor, NG_VALIDATORS, NG_VALUE_ACCESSOR
     { provide: NG_VALIDATORS, useExisting: forwardRef(() => PasswordFieldComponent), multi: true },
   ],
   template: `
-    @if (label) { <label [attr.for]="id || null">{{ label }}@if (required) { <span aria-hidden="true">*</span> }</label> }
+    @if (label) { <label [attr.for]="fieldId()">{{ label }}@if (required) { <span aria-hidden="true">*</span> }</label> }
     <span class="password-control">
       <input
-        [id]="id || null" [name]="name || null" [type]="visible() ? 'text' : 'password'"
+        [id]="fieldId()" [name]="name || null" [type]="visible() ? 'text' : 'password'"
         [value]="value()" [disabled]="disabled()" [required]="required" [attr.minlength]="minLength || null"
         [attr.maxlength]="maxLength || null" [attr.autocomplete]="autocomplete"
         [attr.aria-invalid]="showError ? true : null"
@@ -43,9 +43,9 @@ import { AbstractControl, ControlValueAccessor, NG_VALIDATORS, NG_VALUE_ACCESSOR
     }
   `,
   styles: [`
-    :host { display: grid; gap: .35rem; }
+    :host { display: grid; gap: .35rem; min-width: 0; grid-template-columns: minmax(0, 1fr); }
     label { font-weight: 600; }
-    .password-control { display: flex; align-items: center; gap: 8px; }
+    .password-control { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .password-control input { flex: 1; min-width: 0; min-height: var(--app-space-12); padding: 0 var(--app-space-3); }
     .reveal { min-height: var(--app-space-10); min-width: var(--app-space-12); padding: 0 var(--app-space-3); }
     .hint { color: var(--app-text-muted); }
@@ -70,6 +70,13 @@ export class PasswordFieldComponent implements ControlValueAccessor, Validator {
   @Input() autocomplete = 'new-password';
   @Input() showStrength = true;
   @Input() showError = false;
+
+  /**
+   * The authored `id` also lands on the host element, so the inner input gets
+   * a suffixed id; otherwise the label's `for` resolves to the (non-labelable)
+   * host and `label.control` is null.
+   */
+  fieldId(): string | null { return this.id ? `${this.id}-input` : null; }
 
   readonly value = signal('');
   readonly visible = signal(false);

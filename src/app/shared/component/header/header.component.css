@@ -150,7 +150,7 @@
     .user-name {
       font-size: 0.9rem;
       font-weight: 600;
-      color: var(--app-info-bg);
+      color: var(--app-on-dark-text);
       white-space: nowrap;
     }
 
@@ -243,7 +243,7 @@
 .menu-user-name {
   padding: 8px 16px 0;
   font-weight: 600;
-  color: var(--app-info-bg);
+  color: var(--app-on-dark-text);
 }
 
 .menu-user-role {

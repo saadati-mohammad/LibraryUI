@@ -15,7 +15,7 @@
 .login-brand span { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: var(--app-brand-primary); color: var(--app-on-brand); box-shadow: 0 4px 10px rgb(21 94 75 / .2); }
 
 .register-prompt { margin: 1rem 0 0; text-align: center; color: var(--app-light-text-secondary); font-size: .9rem; }
-.register-prompt a { color: var(--app-brand-primary); font-weight: 700; }
+.register-prompt a { color: var(--app-brand-link); font-weight: 700; }
 
 .login-card {
   width: 100%;

@@ -11,8 +11,8 @@ import { isValidIranianMobile, normalizePhone } from '../../core/util/persian-te
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => PhoneInputComponent), multi: true }, { provide: NG_VALIDATORS, useExisting: forwardRef(() => PhoneInputComponent), multi: true }],
   template: `
-    @if (label) { <label [attr.for]="id || null">{{ label }}</label> }
-    <input [id]="id || null" [name]="name || null" type="tel" dir="ltr" inputmode="tel" enterkeyhint="next"
+    @if (label) { <label [attr.for]="fieldId()">{{ label }}</label> }
+    <input [id]="fieldId()" [name]="name || null" type="tel" dir="ltr" inputmode="tel" enterkeyhint="next"
       autocomplete="tel" [value]="value()" [disabled]="disabled()" [required]="required"
       [attr.maxlength]="maxLength || null" [attr.placeholder]="placeholder"
       [attr.aria-invalid]="showError ? true : null" [attr.aria-describedby]="describedBy || null"
@@ -21,9 +21,9 @@ import { isValidIranianMobile, normalizePhone } from '../../core/util/persian-te
     @if (showError && errorText) { <small class="field-error" role="alert">{{ errorText }}</small> }
   `,
   styles: [`
-    :host { display: grid; gap: .35rem; }
+    :host { display: grid; gap: .35rem; min-width: 0; }
     label { font-weight: 600; }
-    input { min-height: var(--app-space-12); padding: 0 var(--app-space-3); text-align: left; }
+    input { min-height: var(--app-space-12); min-width: 0; width: 100%; box-sizing: border-box; padding: 0 var(--app-space-3); text-align: left; }
     .hint { color: var(--app-text-muted); }
     .field-error { color: var(--app-danger-text); font-weight: 600; }
   `],
@@ -39,6 +39,9 @@ export class PhoneInputComponent implements ControlValueAccessor, Validator {
   @Input() required = false;
   @Input() maxLength = 0;
   @Input() showError = false;
+
+  /** Suffixed inner id — see PasswordFieldComponent.fieldId. */
+  fieldId(): string | null { return this.id ? `${this.id}-input` : null; }
 
   readonly value = signal('');
   readonly disabled = signal(false);

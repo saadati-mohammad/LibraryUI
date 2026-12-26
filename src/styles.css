@@ -148,6 +148,7 @@ select.border-gray-300:disabled {
   --app-brand-primary-hover: #0e4636;
   --app-brand-link: #34745f;
   --app-brand-text: #183c33;
+  --app-on-gold: #0a192f; /* Constant dark text on gold surfaces (hero book cover), both themes. */
   --app-on-brand: #ffffff;
   --app-accent-gold: #d4af37;
   --app-gold-400: #e3c766;
@@ -179,7 +180,7 @@ select.border-gray-300:disabled {
   --app-info-bg: #e8f1fd;
   --app-info-border: #b3d1f7;
   --app-page-bg: #f5f7f2;
-  --app-text-muted: #65776e;
+  --app-text-muted: #55665c; /* WCAG AA on light page bg (#f5f7f2): 5.66:1 */
   --app-on-dark-text: #ccd6f6;
   --app-on-dark-text-secondary: #a9b6d0;
   --app-header-bg: #0a192f;
@@ -286,6 +287,7 @@ select.border-gray-300:disabled {
   /* Design-token dark counterparts (rows 36/97). */
   --app-brand-link: #7fc8a9;
   --app-brand-text: #cfe8dc;
+  --app-on-gold: #0a192f; /* Constant (see light block). */
   --app-page-bg: var(--app-dark-bg-primary);
   --app-text-muted: var(--app-dark-text-secondary);
   --app-success-text: #63d68f;
@@ -697,4 +699,4 @@ html[data-high-contrast] :focus-visible { outline: 3px solid #00489e; outline-of
 [data-theme="dark"] .library-toast .mdc-snackbar__surface { background: var(--app-dark-bg-secondary); color: var(--app-dark-text-primary); border-color: var(--app-dark-border-color-stronger); }
 
 /* OPAC home additions (row 133): hero scope, stats bar, carousel, welcome panel, collage. */
-.scope-select{flex:0 0 auto;min-height:44px;border:1px solid var(--app-brand-300);border-radius:10px;background:var(--app-surface);color:var(--ink);font:inherit;padding:0 8px;max-width:8.5rem}.stats-bar{display:flex;flex-wrap:wrap;gap:12px 40px;padding-block:22px;border-bottom:1px solid var(--line)}.stats-bar p{margin:0;display:flex;flex-direction:column;gap:2px}.stats-bar strong{font-size:1.35rem;color:var(--green)}.stats-bar span{color:var(--muted);font-size:.9rem}.stats-bar a{color:var(--app-brand-link)}.carousel-wrap{display:flex;align-items:center;gap:10px}.carousel-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-block:6px;flex:1;min-width:0;scrollbar-width:thin}.carousel-track .book-card{flex:0 0 min(240px,72vw);scroll-snap-align:start}.carousel-track:focus-visible{outline:2px solid var(--app-brand-text);outline-offset:3px;border-radius:12px}.carousel-btn{flex:0 0 44px;width:44px;height:44px;border-radius:50%;border:1px solid var(--app-brand-300);background:var(--app-surface);color:var(--green);font-size:1.5rem;line-height:1;cursor:pointer;display:grid;place-items:center}.carousel-btn:hover{background:var(--app-light-bg-secondary)}.welcome-empty{padding:34px;border:1px dashed var(--app-brand-300);border-radius:16px;background:var(--app-light-bg-secondary);color:var(--ink);line-height:1.9}.welcome-empty h3{margin:0 0 8px;font-size:1.3rem}.welcome-empty a{color:var(--app-brand-link);font-weight:700;text-decoration:underline;text-underline-offset:.25em}.collage{display:flex;flex:0 0 auto}.collage img{width:34px;height:48px;object-fit:cover;border-radius:4px;border:1px solid var(--line);margin-inline-end:-10px;background:var(--app-light-bg-tertiary)}.collage img:last-child{margin-inline-end:0}@media(prefers-reduced-motion:reduce){.carousel-track{scroll-behavior:auto}}
+.scope-select{flex:0 0 auto;min-height:44px;border:1px solid var(--app-brand-300);border-radius:10px;background:var(--app-surface);color:var(--ink);font:inherit;padding:0 8px;max-width:8.5rem}.stats-bar{display:flex;flex-wrap:wrap;gap:12px 40px;padding-block:22px;border-bottom:1px solid var(--line)}.stats-bar p{margin:0;display:flex;flex-direction:column;gap:2px}.stats-bar strong{font-size:1.35rem;color:var(--app-brand-link)}.stats-bar span{color:var(--muted);font-size:.9rem}.stats-bar a{color:var(--app-brand-link)}.carousel-wrap{display:flex;align-items:center;gap:10px}.carousel-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-block:6px;flex:1;min-width:0;scrollbar-width:thin}.carousel-track .book-card{flex:0 0 min(240px,72vw);scroll-snap-align:start}.carousel-track:focus-visible{outline:2px solid var(--app-brand-text);outline-offset:3px;border-radius:12px}.carousel-btn{flex:0 0 44px;width:44px;height:44px;border-radius:50%;border:1px solid var(--app-brand-300);background:var(--app-surface);color:var(--app-brand-link);font-size:1.5rem;line-height:1;cursor:pointer;display:grid;place-items:center}.carousel-btn:hover{background:var(--app-light-bg-secondary)}.welcome-empty{padding:34px;border:1px dashed var(--app-brand-300);border-radius:16px;background:var(--app-light-bg-secondary);color:var(--ink);line-height:1.9}.welcome-empty h3{margin:0 0 8px;font-size:1.3rem}.welcome-empty a{color:var(--app-brand-link);font-weight:700;text-decoration:underline;text-underline-offset:.25em}.collage{display:flex;flex:0 0 auto}.collage img{width:34px;height:48px;object-fit:cover;border-radius:4px;border:1px solid var(--line);margin-inline-end:-10px;background:var(--app-light-bg-tertiary)}.collage img:last-child{margin-inline-end:0}@media(prefers-reduced-motion:reduce){.carousel-track{scroll-behavior:auto}}
