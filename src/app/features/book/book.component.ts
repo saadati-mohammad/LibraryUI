@@ -9,7 +9,7 @@ import { MatInputModule } from "@angular/material/input";
 import { MatMenuModule } from "@angular/material/menu";
 import { MatSelectModule } from "@angular/material/select";
 import { MatTooltipModule } from "@angular/material/tooltip";
-import { Observable, Subscription, catchError, interval, of, switchMap } from "rxjs";
+import { Observable, Subscription, catchError, debounceTime, interval, of, switchMap } from "rxjs";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { BookFilterModel, BookModel } from "../../core/model/bookModel";
 import { BookService } from "../../core/service/book.service";
@@ -23,6 +23,9 @@ import { MatExpansionModule } from '@angular/material/expansion';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { ToastService } from '../../core/service/toast.service';
+import { FormDraftService } from '../../core/service/form-draft.service';
+import { focusFirstInvalid } from '../../core/util/form-focus.util';
+import { type UnsavedChangesAware } from '../../core/guard/unsaved-changes.guard';
 import { MatCardModule } from "@angular/material/card";
 import { ImageLoaderService } from "../../core/service/image-loader.service";
 import { downloadUrl, EXCEL_FILE_RULES, IMAGE_FILE_RULES, storedImageToFile } from "../../shared/util/file.util";
@@ -76,7 +79,7 @@ export enum FormOperation {
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./book.component.css']
 })
-export class BookComponent extends PagedFilterPage<BookModel> implements OnInit, OnDestroy {
+export class BookComponent extends PagedFilterPage<BookModel> implements OnInit, OnDestroy, UnsavedChangesAware {
   @Input() isSlaveMode = false;
 
   tableTitle = 'لیست کتاب‌ها';
@@ -160,6 +163,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
   private bookService = inject(BookService);
   private imageLoader = inject(ImageLoaderService);
   private toast = inject(ToastService);
+  private readonly formDrafts = inject(FormDraftService);
   private confirmation = inject(ConfirmationService);
   private readonly metadata = inject(BookMetadataService);
   private readonly inputDevices = inject(InputDeviceService);
@@ -201,6 +205,13 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     super();
     this.bookForm = this.bookForms.createEditorForm();
     this.bookFiltersForm = this.bookForms.createFiltersForm();
+    // Row 120: persist in-progress create drafts so a refresh or accidental
+    // navigation does not lose a long book-registration form.
+    this.bookForm.valueChanges.pipe(debounceTime(600), takeUntilDestroyed(this.destroyRef)).subscribe(value => {
+      if (this.isBookModalVisible && this.currentFormOperation === FormOperation.ADD && this.bookForm.dirty) {
+        this.formDrafts.save('book-add', value);
+      }
+    });
   }
 
   ngOnInit(): void {
@@ -342,6 +353,13 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     this.bookForm.enable();
     this.currentFormOperation = operation;
     this.bookForm.reset({ active: true, bookCoverFile: null });
+    if (operation === FormOperation.ADD) {
+      const draft = this.formDrafts.load<Record<string, unknown>>('book-add');
+      if (draft) {
+        this.bookForm.patchValue(draft);
+        this.toast.info('پیش‌نویس ذخیره‌شدهٔ فرم بازیابی شد.');
+      }
+    }
     this.fileError = null;
     this.currentEditingBookId = null;
     this.originalWorkId = book?.workId ?? null;
@@ -877,6 +895,11 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     return storedImageToFile(cover, 'book-cover.jpg');
   }
 
+  /** Row 120: leaving the page with unsaved modal edits prompts via the route guard. */
+  hasUnsavedChanges(): boolean {
+    return this.isBookModalVisible && this.bookForm.dirty;
+  }
+
   onBookModalClose(): void {
     this.continuousScanMode = false;
     this.closePhoneScannerSession();
@@ -890,6 +913,8 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     if (this.bookForm.invalid) {
       this.bookForm.markAllAsTouched();
       if (isPlatformBrowser(this.platformId)) {
+        // Row 120: land on the first problem instead of only toasting about it.
+        focusFirstInvalid(document.querySelector('app-modal') ?? document);
         this.toast.show('لطفاً تمامی فیلدهای ضروری را به درستی پر کنید.', { duration: 3000 });
       }
       return;
@@ -932,6 +957,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
         }
         // The stored bytes changed (or were deleted): drop the cached object URL so the
         // list re-reads them instead of showing a stale image.
+        if (this.currentFormOperation === FormOperation.ADD) this.formDrafts.clear('book-add');
         this.imageLoader.forget('cover', this.currentEditingBookId);
         this.isSubmitting = false;
         if (this.currentFormOperation === FormOperation.ADD && this.continuousScanMode) {

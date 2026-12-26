@@ -16,8 +16,11 @@ import { MatExpansionModule } from '@angular/material/expansion';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ToastService } from '../../core/service/toast.service';
+import { FormDraftService } from '../../core/service/form-draft.service';
+import { focusFirstInvalid } from '../../core/util/form-focus.util';
+import { type UnsavedChangesAware } from '../../core/guard/unsaved-changes.guard';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { Subscription } from 'rxjs';
+import { Subscription, debounceTime } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PersonModel, PersonFilterModel } from '../../core/model/personModel';
 import { PersonService } from '../../core/service/person.service';
@@ -52,7 +55,7 @@ export enum FormOperation {
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./person.component.css'],
 })
-export class PersonComponent extends PagedFilterPage<PersonModel> implements OnInit, OnDestroy {
+export class PersonComponent extends PagedFilterPage<PersonModel> implements OnInit, OnDestroy, UnsavedChangesAware {
   @Input() isSlaveMode = false;
 
   tableTitle = 'لیست اعضا';
@@ -109,6 +112,7 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
   private personService = inject(PersonService);
   private imageLoader = inject(ImageLoaderService);
   private toast = inject(ToastService);
+  private readonly formDrafts = inject(FormDraftService);
   private confirmation = inject(ConfirmationService);
   private platformId = inject(PLATFORM_ID);
 
@@ -117,6 +121,12 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
     this.personForm = this.personFormFactory.createEditorForm();
     this.personFiltersForm = this.personFormFactory.createFiltersForm();
     this.excelImportForm = this.personFormFactory.createImportForm();
+    // Row 120: persist in-progress create drafts (see BookComponent).
+    this.personForm.valueChanges.pipe(debounceTime(600), takeUntilDestroyed(this.destroyRef)).subscribe(value => {
+      if (this.isPersonModalVisible && this.currentFormOperation === FormOperation.ADD && this.personForm.dirty) {
+        this.formDrafts.save('person-add', value);
+      }
+    });
   }
 
   ngOnInit(): void {
@@ -239,6 +249,13 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
     this.personForm.enable();
     this.currentFormOperation = operation;
     this.personForm.reset({ active: true, profilePicture: null });
+    if (operation === FormOperation.ADD) {
+      const draft = this.formDrafts.load<Record<string, unknown>>('person-add');
+      if (draft) {
+        this.personForm.patchValue(draft);
+        this.toast.info('پیش‌نویس ذخیره‌شدهٔ فرم بازیابی شد.');
+      }
+    }
     this.resetFileState();
 
     if ((operation === FormOperation.UPDATE || operation === FormOperation.VIEW) && person) {
@@ -329,6 +346,11 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
     return storedImageToFile(picture, 'profile.jpg');
   }
 
+  /** Row 120: leaving the page with unsaved modal edits prompts via the route guard. */
+  hasUnsavedChanges(): boolean {
+    return this.isPersonModalVisible && this.personForm.dirty;
+  }
+
   onPersonModalClose(): void {
     this.isPersonModalVisible = false;
   }
@@ -337,6 +359,8 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
     if (this.personForm.invalid) {
       this.personForm.markAllAsTouched();
       if (isPlatformBrowser(this.platformId)) {
+        // Row 120: land on the first problem instead of only toasting about it.
+        focusFirstInvalid(document.querySelector('app-modal') ?? document);
         this.toast.show('لطفاً تمامی فیلدهای ضروری را به درستی پر کنید.', { duration: 3000 });
       }
       return;
@@ -374,6 +398,7 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
         }
         // The stored bytes changed (or were deleted): drop the cached object URL so the
         // list re-reads instead of showing a stale picture.
+        if (this.currentFormOperation === FormOperation.ADD) this.formDrafts.clear('person-add');
         this.imageLoader.forget('picture', this.currentEditingPersonId);
         this.isSubmitting = false;
         this.isPersonModalVisible = false;

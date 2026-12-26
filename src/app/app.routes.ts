@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { authGuard } from './core/guard/auth.guard';
 import { memberGuard } from './core/guard/member.guard';
 import { permissionGuard } from './core/guard/permission.guard';
+import { unsavedChangesGuard } from './core/guard/unsaved-changes.guard';
 import { PERMISSIONS } from './core/security/permissions';
 
 /**
@@ -88,6 +89,7 @@ export const routes: Routes = [
   {
     path: 'book', title: 'مدیریت کتاب‌ها — کتابخانه',
     canActivate: [permissionGuard(PERMISSIONS.catalogView)],
+    canDeactivate: [unsavedChangesGuard],
     loadComponent: () => import('./features/book/book.component').then(m => m.BookComponent),
   },
   {
@@ -104,6 +106,7 @@ export const routes: Routes = [
   {
     path: 'person', title: 'اعضا — کتابخانه',
     canActivate: [permissionGuard(PERMISSIONS.membersView)],
+    canDeactivate: [unsavedChangesGuard],
     loadComponent: () => import('./features/person/person.component').then(m => m.PersonComponent),
   },
   {
