@@ -286,6 +286,30 @@
             placeholder="مثال: استاندارد، ویژه"
             class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400" />
         </div>
+        <div>
+          <mat-form-field appearance="outline" class="w-full">
+            <mat-label>طرح عضویت</mat-label>
+            <mat-select id="personMembershipPlan" formControlName="membershipPlanId">
+              <mat-option [value]="null">بدون طرح اختصاصی (قواعد پیش‌فرض کتابخانه)</mat-option>
+              @for (plan of membershipPlans; track plan.id) {
+                <mat-option [value]="plan.id" [disabled]="!plan.active">
+                  {{ plan.name }} · {{ plan.loanDays }} روز · سقف {{ plan.maxLoans }} امانت · جریمه روزانه {{ plan.finePerDay }}
+                  @if (!plan.active) { (غیرفعال؛ فقط سوابق قبلی) }
+                </mat-option>
+              }
+            </mat-select>
+            <mat-hint>مدت امانت، سقف امانت/تمدید/رزرو و نرخ جریمهٔ دیرکرد از این طرح خوانده می‌شود.</mat-hint>
+          </mat-form-field>
+          @if (membershipPlansLoading) { <p role="status">در حال دریافت طرح‌های عضویت…</p> }
+          @if (membershipPlansError) {
+            <p class="text-sm text-red-700" role="alert">{{ membershipPlansError }}
+              <button type="button" class="underline" (click)="loadMembershipPlans()">تلاش دوباره</button>
+            </p>
+          }
+          @if (currentPlanIsUnlisted) {
+            <p class="text-sm text-amber-700">طرح فعلی عضو در فهرست طرح‌های قابل تخصیص نیست؛ در صورت غیرفعال‌شدن طرح، می‌توانید آن را نگه دارید یا «بدون طرح اختصاصی» را انتخاب کنید.</p>
+          }
+        </div>
         <div class="flex items-center mt-6">
           <!-- چک‌باکس بومی با mat-slide-toggle جایگزین شد (برچسب صحیح + صفحه‌کلید). -->
           <mat-slide-toggle id="personActiveFormModal" formControlName="active" color="primary">

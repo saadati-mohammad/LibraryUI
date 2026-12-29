@@ -23,6 +23,7 @@ import { Subscription, debounceTime } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PersonModel, PersonFilterModel } from '../../core/model/personModel';
 import { PersonService } from '../../core/service/person.service';
+import { MembershipPlanService, MembershipPlanOption } from '../../core/service/membership-plan.service';
 import { ImageLoaderService } from '../../core/service/image-loader.service';
 import { PaginatedResponse } from '../../core/model/paginated-response.model';
 import { downloadUrl, EXCEL_FILE_RULES, IMAGE_FILE_RULES, storedImageToFile } from '../../shared/util/file.util';
@@ -67,6 +68,9 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
   /** Persian message emitted by the picture picker (type/size rejection). */
   fileError: string | null = null;
   currentPictureUrl: string | null = null;
+  membershipPlans: MembershipPlanOption[] = [];
+  membershipPlansLoading = false;
+  membershipPlansError = '';
 
   /** Upper bound for the birth-date control. */
   readonly today = (() => {
@@ -110,6 +114,7 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
 
   private personFormFactory = inject(PersonFormFactory);
   private personService = inject(PersonService);
+  private readonly membershipPlanService = inject(MembershipPlanService);
   private imageLoader = inject(ImageLoaderService);
   private toast = inject(ToastService);
   private readonly formDrafts = inject(FormDraftService);
@@ -132,6 +137,7 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
   ngOnInit(): void {
     this.setupTableColumns();
     this.loadPersons();
+    this.loadMembershipPlans();
 
     // ردیف ۶۲ — «ساخت عضو جدید» از جستجوی امانت/رزرو با این پارامتر مودال را باز می‌کند.
     if (this.route.snapshot.queryParamMap.get('create') === 'member') {
@@ -168,8 +174,24 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
       { columnDef: 'email', header: 'ایمیل', cell: (el: PersonModel) => el.email || '---' },
       { columnDef: 'phone', header: 'تلفن', cell: (el: PersonModel) => el.phone || '---' },
       { columnDef: 'membershipType', header: 'نوع عضویت', cell: (el: PersonModel) => el.membershipType || '---' },
+      { columnDef: 'membershipPlanName', header: 'طرح عضویت', cell: (el: PersonModel) => el.membershipPlanName || 'بدون طرح اختصاصی' },
       { columnDef: 'active', header: 'وضعیت', cell: (el: PersonModel) => el.active ? 'فعال' : 'غیرفعال', badgeClass: (el: PersonModel) => el.active ? 'status-badge status-active' : 'status-badge status-inactive' }
     ];
+  }
+
+  get currentPlanIsUnlisted(): boolean {
+    const currentId = this.personForm?.get('membershipPlanId')?.value as number | null | undefined;
+    return currentId != null && !this.membershipPlans.some(plan => plan.id === currentId);
+  }
+
+  loadMembershipPlans(): void {
+    if (this.membershipPlansLoading) return;
+    this.membershipPlansLoading = true;
+    this.membershipPlansError = '';
+    this.membershipPlanService.listForAssignment().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: plans => { this.membershipPlans = plans; this.membershipPlansLoading = false; },
+      error: error => { this.membershipPlansLoading = false; this.membershipPlansError = 'فهرست طرح‌های عضویت دریافت نشد؛ اتصال یا دسترسی را بررسی کنید.'; console.error('Membership plan lookup failed:', error); },
+    });
   }
 
   loadPersons(): void {
@@ -376,6 +398,7 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
       ...personFields,
       // `''` is not a valid LocalDate; the API expects null/absent for "no date".
       birthDate: personFields.birthDate || null,
+      membershipPlanSpecified: true,
     };
 
     let pictureToSend: File | null | undefined = undefined;
