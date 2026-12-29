@@ -33,6 +33,23 @@ export interface MemberLoan {
   id: number; title: string; author: string; loanDate: string; dueDate: string;
   returnDate: string | null; status: 'ON_LOAN' | 'OVERDUE' | 'RETURNED';
 }
+export interface MemberFine {
+  id: number;
+  loanId: number | null;
+  amount: number;
+  paidAmount: number;
+  outstandingAmount: number;
+  waivedAmount: number;
+  currency: string;
+  reason: string;
+  status: 'OUTSTANDING' | 'PARTIALLY_PAID' | 'PAID' | 'WAIVED';
+  createdAt: string;
+  paidAt: string | null;
+  waivedAt: string | null;
+  waivedReason: string | null;
+  note: string | null;
+}
+
 export interface MemberReservation {
   workId?: number | null; workTitle?: string | null;
   id: number; bookId: number; title: string; author: string;

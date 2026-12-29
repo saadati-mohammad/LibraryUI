@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { PaginatedResponse } from '../model/paginated-response.model';
-import { MemberLoan, MemberProfile, MemberReservation } from '../model/public-catalog.model';
+import { MemberFine, MemberLoan, MemberProfile, MemberReservation } from '../model/public-catalog.model';
 
 @Injectable({ providedIn: 'root' })
 export class MemberAccountService {
@@ -13,6 +13,7 @@ export class MemberAccountService {
   updatePhone(phone: string): Observable<MemberProfile> { return this.http.patch<MemberProfile>(`${this.url}/profile`, { phone }); }
   loans(page = 0): Observable<PaginatedResponse<MemberLoan>> { return this.http.get<PaginatedResponse<MemberLoan>>(`${this.url}/loans`, { params: new HttpParams().set('page', page).set('size', 25) }); }
   renewLoan(id: number): Observable<MemberLoan> { return this.http.post<MemberLoan>(`${this.url}/loans/${id}/renew`, {}); }
+  fines(): Observable<MemberFine[]> { return this.http.get<MemberFine[]>(`${this.url}/fines`); }
   reservations(): Observable<MemberReservation[]> { return this.http.get<MemberReservation[]>(`${this.url}/reservations`); }
   reserve(bookId: number): Observable<MemberReservation> { return this.http.post<MemberReservation>(`${this.url}/reservations`, { bookId }); }
   cancelReservation(id: number): Observable<void> { return this.http.delete<void>(`${this.url}/reservations/${id}`); }
