@@ -4,7 +4,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { environment } from '../../../environments/environment';
 import { apiErrorMessage } from '../../core/util/api-error.util';
-import { AuthService } from '../../core/service/auth.service';
 import { ConfirmationService } from '../../shared/service/confirmation.service';
 
 interface CashSession {
@@ -53,7 +52,6 @@ export class CashFundComponent implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly destroy = inject(DestroyRef);
   private readonly confirm = inject(ConfirmationService);
-  readonly username = inject(AuthService).username;
   private readonly url = `${environment.apiUrl}/admin/cash-fund`;
 
   sessions: CashSession[] = [];
@@ -106,7 +104,6 @@ export class CashFundComponent implements OnInit {
     this.error = '';
     this.message = '';
     this.http.post<CashSession>(`${this.url}/open`, {
-      openedBy: this.username() ?? '',
       openingAmount: this.openingAmount,
       note: this.note.trim() || null,
     }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
@@ -148,7 +145,6 @@ export class CashFundComponent implements OnInit {
     this.error = '';
     this.message = '';
     this.http.post<CashSession>(`${this.url}/${session.id}/close`, {
-      closedBy: this.username() ?? '',
       closingAmount: this.closingAmount,
     }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: () => {
