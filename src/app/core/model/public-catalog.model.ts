@@ -34,7 +34,7 @@ export interface MemberProfile {
 }
 export interface MemberLoan {
   id: number; title: string; author: string; loanDate: string; dueDate: string;
-  returnDate: string | null; status: 'ON_LOAN' | 'OVERDUE' | 'RETURNED';
+  returnDate: string | null; status: 'ON_LOAN' | 'OVERDUE' | 'RETURNED' | 'LOST' | 'DAMAGED' | 'CLAIMED_RETURNED';
 }
 export interface MemberFine {
   id: number;
