@@ -33,7 +33,7 @@
       <div class="fields">
         <label>وضعیت گروهی
           <select name="batchStatus" [(ngModel)]="batchStatus" [disabled]="saving || loading || !selectedLabelIds.size">
-            @for (status of editableStatuses; track status) { <option [value]="status">{{ labels[status] }}</option> }
+            @for (status of batchStatuses; track status) { <option [value]="status">{{ labels[status] }}</option> }
           </select>
         </label>
         <button type="button" [disabled]="saving || loading || !selectedLabelIds.size" (click)="applyBatchStatus()">اعمال وضعیت گروهی</button>
@@ -58,7 +58,7 @@
                   @for (status of editableStatuses; track status) { <option [value]="status">{{ labels[status] }}</option> }
                 </select>
               </label>
-              <button type="button" [disabled]="saving || loading || drafts[item.id] === item.status" (click)="update(item)">ثبت وضعیت</button>@if (drafts[item.id] === item.status) { <small> تغییری انتخاب نشده است.</small> }
+              <button type="button" [disabled]="saving || loading || drafts[item.id] === item.status" (click)="update(item)">ثبت وضعیت</button>@if (drafts[item.id] === item.status) { <small> تغییری انتخاب نشده است.</small> }<button type="button" class="secondary" [disabled]="saving || loading" (click)="withdraw(item)">خارج کردن از گردش</button>
             </div>
           }
         </article>

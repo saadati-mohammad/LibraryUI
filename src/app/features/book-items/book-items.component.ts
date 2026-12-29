@@ -43,7 +43,8 @@ export class BookItemsComponent implements OnInit {
 
   readonly labels = BOOK_ITEM_STATUS_LABEL;
   // Loan status must follow the circulation workflow, not a manual status edit.
-  readonly editableStatuses: BookItemStatus[] = ['AVAILABLE', 'ON_HOLD_SHELF', 'IN_REPAIR', 'LOST', 'WITHDRAWN'];
+  readonly editableStatuses: BookItemStatus[] = ['AVAILABLE', 'ON_HOLD_SHELF', 'IN_REPAIR', 'LOST'];
+  readonly batchStatuses: BookItemStatus[] = [...this.editableStatuses, 'WITHDRAWN'];
   readonly drafts: Record<number, BookItemStatus> = {};
   bookId = 0;
   book: BookModel | null = null;
@@ -57,9 +58,17 @@ export class BookItemsComponent implements OnInit {
   batchLocation = '';
   get selectedCount(): number { return this.selectedLabelIds.size; }
 
-  applyBatchStatus(): void {
+  async applyBatchStatus(): Promise<void> {
     const ids = [...this.selectedLabelIds];
     if (this.saving || this.loading || !ids.length) return;
+    if (this.batchStatus === 'WITHDRAWN') {
+      const confirmed = await this.confirmation.confirm({
+        title: 'خارج کردن گروهی نسخه‌ها از گردش',
+        message: `${ids.length} نسخهٔ انتخاب‌شده غیرفعال می‌شوند و دیگر قابل امانت نیستند. ادامه می‌دهید؟`,
+        confirmLabel: 'خارج کردن از گردش',
+      });
+      if (!confirmed || this.destroyRef.destroyed) return;
+    }
     this.saving = true; this.operationError = ''; this.message = '';
     this.batch.updateStatus(ids, this.batchStatus).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: result => { this.saving = false; this.message = `وضعیت ${result.updated} نسخه به‌صورت گروهی تغییر کرد.`; this.load(); },
@@ -140,6 +149,20 @@ export class BookItemsComponent implements OnInit {
     });
   }
 
+  async withdraw(item: BookItem): Promise<void> {
+    if (this.saving || this.loading || !item.active || item.status === 'ON_LOAN') return;
+    const confirmed = await this.confirmation.confirm({
+      title: 'خارج کردن نسخه از گردش',
+      message: `نسخهٔ «${item.barcode}» غیرفعال می‌شود و دیگر قابل امانت نیست. ادامه می‌دهید؟`,
+      confirmLabel: 'خارج کردن',
+    });
+    if (!confirmed || this.destroyRef.destroyed) return;
+    this.saving = true; this.operationError = ''; this.message = '';
+    this.service.withdraw(item.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => { this.saving = false; this.message = 'نسخه از گردش خارج شد.'; this.load(); },
+      error: (error: unknown) => this.fail(error),
+    });
+  }
   private setItems(items: BookItem[]): void {
     this.items = items;
     this.selectedLabelIds.clear(); this.labelItems = [];
