@@ -117,6 +117,53 @@
 
 @if(receiptFields;as fields){<app-print-receipt title="رسید امانت" [fields]="fields"></app-print-receipt>}
 
+
+<app-modal [(isVisible)]="isOpsVisible" title="عملیات تکمیلی امانت" titleAccent="و تعیین وضعیت"
+  submitButtonText="ثبت وضعیت" submitButtonIcon="save"
+  [disableSubmit]="!opsLoan || !opsStatus || !opsReason.trim() || opsBusy || availableOperationalStatusOptions.length === 0"
+  [isLoading]="opsBusy" (submitted)="saveOpsStatus()" (cancelled)="closeLoanOps()" maxWidth="680px">
+  <div modal-body>
+    @if (opsLoan; as loan) {
+      <p class="mb-3">امانت {{ loan.id }} · {{ loan.bookTitle }} · {{ loan.personFirstName }} {{ loan.personLastName }}</p>
+      @if (availableOperationalStatusOptions.length) {
+        <label for="loanOpsStatus" class="mb-1 block text-sm font-medium">وضعیت / نتیجهٔ عملیات</label>
+        <select id="loanOpsStatus" name="opsStatus" [(ngModel)]="opsStatus"
+          class="mb-3 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-950">
+          <option value="">انتخاب کنید…</option>
+          @for (option of availableOperationalStatusOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+        <p class="mb-3 text-sm text-gray-600">
+          «گم‌شده» و «ادعای بازگشت» تا زمان تحویل واقعی در شمار امانت‌های حل‌نشده باقی می‌مانند.
+          «آسیب‌دیده» یعنی نسخه تحویل شده و به وضعیت تعمیر می‌رود.
+        </p>
+      } @else {
+        <p role="status" class="mb-3">این امانت در وضعیت {{ loanStatusLabel(loan) }} است و تغییر مستقیم وضعیت برای آن مجاز نیست.</p>
+      }
+
+      @if (canEditDueDate) {
+        <fieldset class="mt-4 border-t border-gray-200 pt-4">
+          <legend class="mb-2 font-semibold">تغییر سررسید</legend>
+          <label for="loanOpsDueDate" class="mb-1 block text-sm font-medium">تاریخ جدید</label>
+          <input id="loanOpsDueDate" name="opsDueDate" type="date" [(ngModel)]="opsDueDate"
+            class="mb-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-950">
+          <button type="button" [disabled]="opsBusy || !opsDueDate || !opsReason.trim()"
+            (click)="saveOpsDueDate()"
+            class="rounded-md border border-indigo-700 px-4 py-2 text-indigo-800 disabled:opacity-50">
+            ثبت تغییر سررسید
+          </button>
+        </fieldset>
+      }
+
+      <label for="loanOpsReason" class="mb-1 mt-4 block text-sm font-medium">دلیل عملیات (الزامی)</label>
+      <textarea id="loanOpsReason" name="opsReason" rows="3" maxlength="500" [(ngModel)]="opsReason"
+        class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-950"></textarea>
+      @if (opsError) { <p role="alert" class="mt-2 text-sm text-red-700">{{ opsError }}</p> }
+    }
+  </div>
+</app-modal>
+
 <!-- قالب ستون عملیات -->
 <ng-template #loanActionsTemplate let-loanRow>
   <button type="button" class="text-indigo-700 mx-1" (click)="showReceipt(loanRow)" [attr.aria-label]="'پیش‌نمایش رسید امانت ' + loanRow.bookTitle" matTooltip="پیش‌نمایش رسید"><app-fa-icon aria-hidden="true" name="print"></app-fa-icon></button>
@@ -224,7 +271,7 @@
                   <mat-option [value]="item.id">{{ item.barcode }} · شناسه {{ item.id }}{{ item.locationCode ? ' · ' + item.locationCode : '' }}</mat-option>
                 }
               </mat-select>
-              <mat-hint>فقط نسخه‌های فعال و موجود نشان داده می‌شوند. امانت‌های قدیمی به نسخه‌ای وصل نیستند؛ پیش از انتخاب، وضعیت امانت‌های سطح عنوان را بررسی کنید.</mat-hint>
+              <mat-hint>فقط نسخه‌های فعال و موجود نشان داده می‌شوند. اگر کتاب نسخهٔ فیزیکی داشته باشد و نسخه‌ای انتخاب نکنید، سرور نخستین نسخهٔ موجود را به‌صورت خودکار تخصیص می‌دهد؛ امانت سطح عنوان فقط برای کتاب‌های قدیمیِ بدون ردیف نسخه قابل استفاده است.</mat-hint>
             </mat-form-field>
             @if (isLoadingItems()) { <p role="status">در حال دریافت نسخه‌ها…</p> }
             @else if (itemLoadError()) { <p class="field-error" role="alert">دریافت نسخه‌ها ناموفق بود؛ ثبت سطح عنوان همچنان در دسترس است. <button type="button" mat-button (click)="retryItemLoad()">تلاش دوباره</button></p> }

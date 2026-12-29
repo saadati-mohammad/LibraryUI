@@ -109,6 +109,26 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
   opsError = '';
   opsBusy = false;
 
+  readonly operationalStatusOptions: { value: LoanStatus; label: string }[] = [
+    { value: 'RETURNED', label: 'بازگشت واقعی / تأیید بازگشت' },
+    { value: 'LOST', label: 'گم‌شده؛ هنوز تحویل نشده' },
+    { value: 'DAMAGED', label: 'تحویل‌شده با آسیب؛ نیازمند تعمیر' },
+    { value: 'CLAIMED_RETURNED', label: 'ادعای بازگشت؛ نیازمند بررسی' },
+  ];
+
+  get availableOperationalStatusOptions(): { value: LoanStatus; label: string }[] {
+    const status = this.opsLoan?.status;
+    if (status === 'ON_LOAN' || status === 'OVERDUE') return this.operationalStatusOptions;
+    if (status === 'LOST' || status === 'CLAIMED_RETURNED') {
+      return this.operationalStatusOptions.filter(option => option.value === 'RETURNED');
+    }
+    return [];
+  }
+
+  get canEditDueDate(): boolean {
+    return this.opsLoan?.status === 'ON_LOAN' || this.opsLoan?.status === 'OVERDUE';
+  }
+
   private audioCtx: AudioContext | null = null;
 
   /** Row 140: audible + haptic feedback for scan outcomes (best-effort). */
@@ -372,7 +392,7 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
   openLoanOps(loan: BookLoanModel): void {
     this.opsLoan = loan;
     this.opsDueDate = loan.dueDate;
-    this.opsStatus = loan.status;
+    this.opsStatus = '';
     this.opsReason = '';
     this.opsError = '';
     this.isOpsVisible = true;
