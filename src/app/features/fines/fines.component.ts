@@ -10,7 +10,7 @@ import { PrintReceiptComponent, ReceiptField } from '../../shared/component/prin
 import { ConfirmationService } from '../../shared/service/confirmation.service';
 import { formatFaNumber } from '../../core/util/persian-text.util';
 
-interface Fine { id: number; personId: number; personName: string; loanId: number | null; amount: number; paidAmount: number; outstandingAmount: number; currency: string; reason: string; status: string; createdAt: string; }
+interface Fine { id: number; personId: number; personName: string; loanId: number | null; amount: number; paidAmount: number; outstandingAmount: number; waivedAmount: number; currency: string; reason: string; status: string; createdAt: string; }
 interface Payment { id: number; amount: number; currency: string; method: string; referenceCode: string | null; createdAt: string; }
 interface LedgerEntry { id: number; entryType: string; amount: number; balanceAfter: number | null; note: string | null; createdAt: string; }
 
@@ -43,7 +43,7 @@ export class FinesComponent implements OnInit {
   }
   create(): void {
     if (this.saving || this.uncertainCreate) return;
-    if (!this.validId(this.personId) || (this.loanId !== null && !this.validId(this.loanId)) || this.amount === null || !Number.isInteger(this.amount) || this.amount < 0 || this.amount > this.maxAmount || this.reason.length > 255 || this.note.length > 1000) { this.error = 'شناسه‌های مثبت، مبلغ صحیح غیرمنفی در محدودهٔ مجاز و متن‌های کوتاه وارد کنید.'; return; }
+    if (!this.validId(this.personId) || (this.loanId !== null && !this.validId(this.loanId)) || this.amount === null || !Number.isInteger(this.amount) || this.amount <= 0 || this.amount > this.maxAmount || this.reason.length > 255 || this.note.length > 1000) { this.error = 'شناسه‌های مثبت، مبلغ صحیح مثبت در محدودهٔ مجاز و متن‌های کوتاه وارد کنید.'; return; }
     this.saving = true; this.error = ''; this.message = '';
     this.http.post<Fine>(this.url, { personId: this.personId, loanId: this.loanId, amount: this.amount, reason: this.reason.trim() || null, note: this.note.trim() || null }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: () => { this.saving = false; this.message = 'جریمه ثبت شد.'; this.personId = null; this.loanId = null; this.amount = null; this.reason = ''; this.note = ''; this.load(0); },
