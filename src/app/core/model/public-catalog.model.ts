@@ -28,6 +28,9 @@ export interface PublicCategory {
 export interface MemberProfile {
   id: number; firstName: string; lastName: string; email: string; phone: string | null;
   membershipDate: string | null; membershipType: string | null; active: boolean;
+  membershipPlanCode?: string | null; membershipPlanName?: string | null;
+  loanDays?: number | null; maxLoans?: number | null; maxRenewals?: number | null;
+  maxReservations?: number | null; finePerDay?: number | null;
 }
 export interface MemberLoan {
   id: number; title: string; author: string; loanDate: string; dueDate: string;
