@@ -27,12 +27,16 @@ export class BookLoanService {
     return this.http.get<PaginatedResponse<BookLoanModel>>(this.baseUrl, { params });
   }
 
-  createLoan(request: CreateLoanRequest): Observable<BookLoanModel> {
-    // A fresh idempotency key per submission lets the server deduplicate a
-    // retry after a lost response instead of creating the loan twice (row 173
-    // definition; the quick desk reuses the same key across its own retries).
-    const key = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : '';
-    return this.http.post<BookLoanModel>(this.baseUrl, request, key ? { headers: { 'Idempotency-Key': key } } : {});
+  createLoan(request: CreateLoanRequest, idempotencyKey?: string): Observable<BookLoanModel> {
+    // Queue callers pass a persisted key. Ordinary callers get a fresh key for a new action.
+    const key = idempotencyKey?.trim()
+      || (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : '');
+    if (!key || key.length > 120) {
+      throw new Error('A secure idempotency key is required to create a loan.');
+    }
+    return this.http.post<BookLoanModel>(this.baseUrl, request, {
+      headers: { 'Idempotency-Key': key },
+    });
   }
 
   /** Row 68: operator due-date change with an auditable reason (LoanOpsController). */

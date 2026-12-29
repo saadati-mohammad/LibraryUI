@@ -113,6 +113,87 @@
     </div>
   </div>
 </div>
+
+@if (quickDeskVisible) {
+  <section id="quickDeskPanel" role="dialog" aria-modal="true" aria-labelledby="quickDeskTitle"
+    class="fixed inset-0 z-[100] overflow-y-auto bg-slate-950/85 p-3 sm:p-6">
+    <div class="mx-auto flex min-h-full w-full max-w-5xl flex-col rounded-2xl bg-white text-slate-900 shadow-2xl">
+      <header class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-4 sm:px-6">
+        <div><h2 id="quickDeskTitle" class="text-xl font-bold text-indigo-900">میز امانت سریع</h2>
+          <p class="text-sm text-slate-600">ابتدا عضو، سپس شابک کتاب‌ها را اسکن کنید؛ نسخهٔ فیزیکی موجود توسط سرور تخصیص می‌یابد.</p></div>
+        <button type="button" class="rounded-lg border border-slate-300 px-4 py-2 hover:bg-slate-100" (click)="closeQuickDesk()">بستن میز <span aria-hidden="true">×</span></button>
+      </header>
+      <div class="grid flex-1 gap-4 p-4 sm:grid-cols-2 sm:p-6">
+        <section class="space-y-4">
+          <div class="rounded-xl border border-slate-200 p-4">
+            <h3 class="mb-3 font-semibold">۱. شناسایی عضو</h3>
+            <form (ngSubmit)="quickScanMember()" class="flex gap-2">
+              <label class="sr-only" for="quickMemberScan">کد ملی عضو</label>
+              <input id="quickMemberScan" name="quickMemberScan" [(ngModel)]="quickMemberScan" maxlength="10" inputmode="numeric" autocomplete="off" dir="ltr"
+                placeholder="اسکن کد ملی ۱۰ رقمی" class="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                [appKeyboardWedgeScanner]="null" (enterPressed)="quickScanMember()" (scanDetected)="quickMemberScan=$event;quickScanMember()" />
+              <button type="submit" class="rounded-lg bg-indigo-700 px-4 py-2 font-semibold text-white">جست‌وجو</button>
+            </form>
+            @if (quickMember; as member) { <div class="mt-3 rounded-lg bg-indigo-50 p-3"><p class="font-semibold">{{ member.firstName }} {{ member.lastName }}</p></div> }
+          </div>
+          <div class="rounded-xl border border-slate-200 p-4">
+            <h3 class="mb-3 font-semibold">۲. اسکن کتاب‌ها</h3>
+            <form (ngSubmit)="quickScanBook()" class="flex gap-2">
+              <label class="sr-only" for="quickBookScan">شابک کتاب</label>
+              <input id="quickBookScan" name="quickBookScan" [(ngModel)]="quickBookScan" autocomplete="off" inputmode="none" dir="ltr"
+                placeholder="اسکن شابک کتاب" [disabled]="!quickMember || quickBusy"
+                class="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                [appKeyboardWedgeScanner]="null" (enterPressed)="quickScanBook()" (scanDetected)="quickBookScan=$event;quickScanBook()" />
+              <button type="submit" [disabled]="!quickMember || quickBusy" class="rounded-lg bg-indigo-700 px-4 py-2 font-semibold text-white disabled:opacity-50">افزودن</button>
+            </form>
+            <p class="mt-3 text-sm text-slate-600">{{ quickItems.length }} کتاب برای ثبت آماده است</p>
+            @if (quickItems.length) {
+              <ol class="mt-3 space-y-2">
+                @for (item of quickItems; track item.bookId; let index = $index) {
+                  <li class="flex items-center justify-between gap-2 rounded-lg bg-slate-50 p-3">
+                    <span class="min-w-0">{{ index + 1 }}. {{ item.title }}</span>
+                    <button type="button" class="rounded border border-rose-200 px-3 py-1 text-sm text-rose-700" (click)="removeQuickItem(index)">حذف</button>
+                  </li>
+                }
+              </ol>
+            }
+            <button type="button" [disabled]="!quickMember || !quickItems.length || quickBusy"
+              class="mt-4 w-full rounded-lg bg-emerald-700 px-4 py-3 font-bold text-white disabled:opacity-50"
+              (click)="submitQuickLoans()">{{ quickBusy ? 'در حال ثبت…' : 'ثبت امانت‌های انتخاب‌شده' }}</button>
+          </div>
+        </section>
+        <section class="space-y-4">
+          <div class="rounded-xl border border-slate-200 p-4">
+            <h3 class="mb-3 font-semibold">۳. بازگشت سریع</h3>
+            <form (ngSubmit)="quickScanReturn()" class="flex gap-2">
+              <label class="sr-only" for="quickReturnValue">بارکد برای بازگشت</label>
+              <input id="quickReturnValue" name="quickReturnValue" [(ngModel)]="quickReturnValue" autocomplete="off" inputmode="none" dir="ltr"
+                placeholder="اسکن بارکد نسخه" class="min-w-0 flex-1 rounded-lg border border-emerald-300 px-3 py-3 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                [appKeyboardWedgeScanner]="returnWedgeProfile" (enterPressed)="quickScanReturn()" (scanDetected)="quickReturnValue=$event;quickScanReturn()" />
+              <button type="submit" class="rounded-lg bg-emerald-700 px-4 py-2 font-semibold text-white">بازگشت</button>
+            </form>
+            <p class="mt-2 text-sm text-slate-600">پس از اسکن، امانت فعال پیدا می‌شود و برای تأیید بازگشت از شما پرسیده می‌شود.</p>
+          </div>
+          <div class="rounded-xl border border-slate-200 p-4">
+            <h3 class="font-semibold">صف ثبت امانت</h3>
+            <p class="mt-2 text-2xl font-bold tabular-nums">{{ quickQueue.length }}</p>
+            <p class="text-sm text-slate-600">درخواست ذخیره‌شده برای ارسال یا تعیین تکلیف</p>
+            @if (quickQueueNeedsReconciliationCount > 0) {
+              <div class="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" role="alert">
+                {{ quickQueueNeedsReconciliationCount }} درخواست قدیمی کلید یکتا ندارد و خودکار ارسال نمی‌شود. ابتدا آن‌ها را با سوابق سرور تطبیق دهید.
+                <button type="button" class="mt-2 block font-semibold underline" (click)="discardReconciledLegacyQueue()">حذف پس از تطبیق دستی</button>
+              </div>
+            }
+            @if (quickQueue.length && quickQueueNeedsReconciliationCount === 0) {
+              <button type="button" [disabled]="quickBusy" class="mt-3 rounded-lg border border-indigo-300 px-3 py-2 text-indigo-800" (click)="retryQuickQueue()">تلاش دوباره با همان کلیدها</button>
+            }
+          </div>
+        </section>
+      </div>
+      @if (quickNotice) { <p class="border-t border-slate-200 px-4 py-3 text-sm text-slate-700" role="status" aria-live="polite">{{ quickNotice }}</p> }
+    </div>
+  </section>
+}
 </main>
 
 @if(receiptFields;as fields){<app-print-receipt title="رسید امانت" [fields]="fields"></app-print-receipt>}

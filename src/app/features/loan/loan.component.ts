@@ -36,6 +36,13 @@ import { ConfirmationService } from '../../shared/service/confirmation.service';
 import { PagedFilterPage } from '../../shared/component/paged-filter-page';
 import { KeyboardWedgeScannerDirective } from '../../shared/directive/keyboard-wedge-scanner.directive';
 import type { InputDeviceRuntimeProfile, InputFormPolicy } from '../../core/model/input-device.model';
+
+interface QueuedLoanRequest {
+  request: CreateLoanRequest;
+  idempotencyKey: string;
+  /** Old queue rows have no recoverable key; never replay them automatically. */
+  needsReconciliation?: boolean;
+}
 import { FaIconComponent } from '../../ui/icon/icon.component';
 
 /** Bounded autocomplete page size — never fetch a thousand rows to fill a picker. */
@@ -96,9 +103,13 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
   quickReturnValue = '';
 
   // --- Row 91: offline queue for quick-desk loans ------------------------------
-  private static readonly QUICK_QUEUE_KEY = 'loan-quick-desk-queue-v1';
-  quickQueue: CreateLoanRequest[] = [];
+  private static readonly QUICK_QUEUE_KEY = 'loan-quick-desk-queue-v2';
+  private static readonly LEGACY_QUICK_QUEUE_KEY = 'loan-quick-desk-queue-v1';
+  quickQueue: QueuedLoanRequest[] = [];
   private quickFlushing = false;
+  get quickQueueNeedsReconciliationCount(): number {
+    return this.quickQueue.filter(item => item.needsReconciliation || !item.idempotencyKey).length;
+  }
 
   // --- Row 68: supplementary loan operations -----------------------------------
   isOpsVisible = false;
@@ -301,37 +312,55 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
     this.quickNotice = `آخرین اسکن («${removed.title}») از صف حذف شد.`;
   }
 
-  /** Row 65/91: submit queued loans; offline submissions persist in the local queue. */
+  /** Persist each quick-desk request and key before sending it to the server. */
   async submitQuickLoans(): Promise<void> {
     const member = this.quickMember;
-    if (!member || this.quickBusy || !this.quickItems.length) return;
-    const requests: CreateLoanRequest[] = this.quickItems.map((item) => ({ personId: member.id as number, bookId: item.bookId }));
-    if (isPlatformBrowser(this.platformId) && !navigator.onLine) {
-      this.quickQueue = [...this.quickQueue, ...requests];
-      this.persistQuickQueue();
-      this.quickItems = [];
-      this.quickNotice = 'اتصال برقرار نیست؛ امانت‌ها در صف ماندند و پس از اتصال به‌صورت خودکار ثبت می‌شوند.';
+    if (!member || this.quickBusy || !this.quickItems.length || !Number.isSafeInteger(member.id)) return;
+
+    let queued: QueuedLoanRequest[];
+    try {
+      if (typeof crypto === 'undefined' || typeof crypto.randomUUID !== 'function') {
+        throw new Error('Secure UUID generation is not available');
+      }
+      queued = this.quickItems.map(item => ({
+        request: { personId: member.id as number, bookId: item.bookId },
+        idempotencyKey: crypto.randomUUID(),
+      }));
+    } catch {
+      this.quickNotice = 'مرورگر امکان ساخت کلید امن برای ثبت بدون تکرار را فراهم نکرد؛ این عملیات ارسال نشد.';
       this.scanFeedback(false);
       return;
     }
-    this.quickBusy = true;
-    let succeeded = 0;
-    const failedIndexes = new Set<number>();
-    for (const [index, request] of requests.entries()) {
-      try {
-        await firstValueFrom(this.loanService.createLoan(request));
-        succeeded++;
-      } catch {
-        failedIndexes.add(index);
-      }
+
+    const previousQueue = this.quickQueue;
+    this.quickQueue = [...previousQueue, ...queued];
+    if (!this.persistQuickQueue()) {
+      this.quickQueue = previousQueue;
+      this.quickNotice = 'صف در مرورگر ذخیره نشد؛ برای جلوگیری از ثبت تکراری هیچ درخواستی ارسال نشد.';
+      this.scanFeedback(false);
+      return;
     }
+    this.quickItems = [];
+
+    if (isPlatformBrowser(this.platformId) && !navigator.onLine) {
+      this.quickNotice = 'اتصال برقرار نیست؛ امانت‌ها همراه با کلیدهای یکتا در صف ذخیره شدند.';
+      this.scanFeedback(false);
+      return;
+    }
+
+    this.quickBusy = true;
+    await this.flushQuickQueue();
     this.quickBusy = false;
-    this.quickItems = this.quickItems.filter((_, i) => failedIndexes.has(i));
-    this.quickNotice = failedIndexes.size
-      ? `${succeeded} امانت ثبت شد؛ ${failedIndexes.size} مورد ناموفق ماند و در صف نمایش داده می‌شود.`
-      : `همهٔ ${succeeded} امانت ثبت شد.`;
-    this.scanFeedback(failedIndexes.size === 0);
-    this.loadLoans();
+    this.quickNotice = this.quickQueue.length
+      ? 'بعضی درخواست‌ها هنوز تعیین تکلیف نشده‌اند؛ کلید آن‌ها حفظ شده و در تلاش بعدی دوباره استفاده می‌شود.'
+      : 'همهٔ امانت‌های صف ثبت شدند.';
+    this.scanFeedback(this.quickQueue.length === 0);
+  }
+
+  retryQuickQueue(): void {
+    if (this.quickBusy || this.quickFlushing || this.quickQueueNeedsReconciliationCount > 0) return;
+    this.quickBusy = true;
+    void this.flushQuickQueue().finally(() => { this.quickBusy = false; });
   }
 
   /** Row 65: quick return from the desk reuses the guarded return flow. */
@@ -341,13 +370,22 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
     this.quickReturnValue = '';
   }
 
-  private persistQuickQueue(): void {
-    if (!isPlatformBrowser(this.platformId)) return;
+  private persistQuickQueue(): boolean {
+    if (!isPlatformBrowser(this.platformId)) return false;
     try {
       localStorage.setItem(LoanComponent.QUICK_QUEUE_KEY, JSON.stringify(this.quickQueue));
+      return true;
     } catch {
-      // persistence is best-effort
+      this.quickNotice = 'ذخیرهٔ صف در مرورگر ممکن نشد؛ درخواست ارسال نشد.';
+      return false;
     }
+  }
+
+  private isCreateLoanRequest(value: unknown): value is CreateLoanRequest {
+    if (!value || typeof value !== 'object') return false;
+    const candidate = value as Partial<CreateLoanRequest>;
+    return Number.isSafeInteger(candidate.personId) && (candidate.personId ?? 0) > 0
+      && Number.isSafeInteger(candidate.bookId) && (candidate.bookId ?? 0) > 0;
   }
 
   private restoreQuickQueue(): void {
@@ -356,31 +394,68 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
       const raw = localStorage.getItem(LoanComponent.QUICK_QUEUE_KEY);
       const parsed = raw ? (JSON.parse(raw) as unknown) : [];
       if (Array.isArray(parsed)) {
-        this.quickQueue = parsed.filter((item): item is CreateLoanRequest =>
+        this.quickQueue = parsed.filter((item): item is QueuedLoanRequest =>
           !!item && typeof item === 'object'
-          && typeof (item as CreateLoanRequest).personId === 'number'
-          && typeof (item as CreateLoanRequest).bookId === 'number');
+          && this.isCreateLoanRequest((item as QueuedLoanRequest).request)
+          && typeof (item as QueuedLoanRequest).idempotencyKey === 'string');
+      }
+
+      // v1 did not persist idempotency keys. Never retry these rows with new keys:
+      // they may already have committed before the previous browser lost its response.
+      const legacyRaw = localStorage.getItem(LoanComponent.LEGACY_QUICK_QUEUE_KEY);
+      const legacy = legacyRaw ? JSON.parse(legacyRaw) as unknown : [];
+      if (Array.isArray(legacy)) {
+        for (const request of legacy) {
+          if (this.isCreateLoanRequest(request)) {
+            this.quickQueue.push({ request, idempotencyKey: '', needsReconciliation: true });
+          }
+        }
+        if (this.persistQuickQueue()) {
+          localStorage.removeItem(LoanComponent.LEGACY_QUICK_QUEUE_KEY);
+        }
+      }
+      if (this.quickQueueNeedsReconciliationCount > 0) {
+        this.quickNotice = 'صف قدیمی کلید یکتای قبلی را ذخیره نکرده بود؛ این موارد خودکار ارسال نمی‌شوند و ابتدا باید وضعیت امانت‌ها را بررسی کنید.';
       }
     } catch {
-      this.quickQueue = [];
+      this.quickNotice = 'خواندن صف قبلی ممکن نشد؛ برای جلوگیری از ثبت تکراری، ارسال خودکار متوقف شد.';
     }
   }
 
-  /** Row 91: flush queued offline loans once connectivity returns. */
+  async discardReconciledLegacyQueue(): Promise<void> {
+    const count = this.quickQueueNeedsReconciliationCount;
+    if (!count) return;
+    this.quickQueue = this.quickQueue.filter(item => !item.needsReconciliation && !!item.idempotencyKey);
+    this.persistQuickQueue();
+    this.quickNotice = 'موارد قدیمی از صف محلی حذف شدند؛ سوابق سرور تغییری نکرد.';
+  }
+
+  /** Retry only with the original key persisted on each queue item. */
   private readonly flushQuickQueue = async (): Promise<void> => {
     if (this.quickFlushing || !this.quickQueue.length || !isPlatformBrowser(this.platformId) || !navigator.onLine) return;
     this.quickFlushing = true;
-    while (this.quickQueue.length) {
-      const [head, ...rest] = this.quickQueue;
-      try {
-        await firstValueFrom(this.loanService.createLoan(head));
-        this.quickQueue = rest;
-        this.persistQuickQueue();
-      } catch {
-        break;
+    try {
+      while (this.quickQueue.length) {
+        const [head, ...rest] = this.quickQueue;
+        if (head.needsReconciliation || !head.idempotencyKey) {
+          this.quickNotice = 'یک مورد از صف قدیمی فاقد کلید امن است؛ پس از تطبیق دستی با فهرست امانت‌ها آن را حذف کنید.';
+          break;
+        }
+        try {
+          await firstValueFrom(this.loanService.createLoan(head.request, head.idempotencyKey));
+          this.quickQueue = rest;
+          if (!this.persistQuickQueue()) {
+            this.quickNotice = 'امانت ثبت شد، اما به‌روزرسانی صف محلی ذخیره نشد؛ پیش از بستن صفحه فهرست امانت‌ها را بازخوانی کنید.';
+            break;
+          }
+        } catch {
+          this.quickNotice = 'پاسخ ثبت امانت نامطمئن یا ناموفق بود؛ همان کلید محفوظ مانده و در تلاش بعدی دوباره استفاده می‌شود.';
+          break;
+        }
       }
+    } finally {
+      this.quickFlushing = false;
     }
-    this.quickFlushing = false;
     if (!this.quickQueue.length) {
       this.notify('امانت‌های صف آفلاین ثبت شدند.');
       this.loadLoans();
