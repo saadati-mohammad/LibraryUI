@@ -51,7 +51,6 @@ export class ModalComponent implements OnChanges, AfterViewInit {
 
   @ViewChild('modalContent') modalContent!: ElementRef;
   private firstFocusableElement: HTMLElement | null = null;
-  private lastFocusableElement: HTMLElement | null = null;
   private previouslyFocusedElement: HTMLElement | null = null;
 
   private readonly renderer = inject(Renderer2);
@@ -102,7 +101,6 @@ export class ModalComponent implements OnChanges, AfterViewInit {
 
     const focusableElements = this.getFocusableElements();
     this.firstFocusableElement = focusableElements[0] ?? null;
-    this.lastFocusableElement = focusableElements.at(-1) ?? null;
 
     // A read-only/empty dialog still receives focus so keyboard users stay in context.
     const target = this.firstFocusableElement ?? this.modalContent.nativeElement;
