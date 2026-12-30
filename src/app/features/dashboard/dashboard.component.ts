@@ -15,6 +15,8 @@ import { parseIsoDate } from '../../core/util/date.util';
 import { CHART_THEME } from '../../core/util/chart-theme.util';
 import { apiErrorMessage } from '../../core/util/api-error.util';
 import { FaIconComponent } from '../../ui/icon/icon.component';
+import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
+import { EmptyStateComponent } from '../../shared/component/empty-state/empty-state.component';
 
 // chart.js is configured exactly once, at module load. `registerables` is idempotent, so
 // this also covers the (unlikely) case of the dashboard chunk being evaluated twice.
