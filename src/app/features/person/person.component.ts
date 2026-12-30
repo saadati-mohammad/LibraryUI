@@ -40,6 +40,13 @@ import { PagedFilterPage } from '../../shared/component/paged-filter-page';
 import { PersonFormFactory } from './person-form.factory';
 import { FaIconComponent } from '../../ui/icon/icon.component';
 
+type PersonFilterKey = keyof PersonFilterModel;
+interface PersonFilterChip {
+  key: PersonFilterKey;
+  label: string;
+  value: string;
+}
+
 export enum FormOperation {
   ADD = 'ADD',
   UPDATE = 'UPDATE',
@@ -285,6 +292,41 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
       },
       error: () => { this.memberCardScanMessage = 'جست‌وجوی کارت عضو انجام نشد. دوباره تلاش کنید.'; },
     });
+  }
+
+  /** Active server filters remain visible even when the advanced panel is collapsed. */
+  get activeFilterChips(): PersonFilterChip[] {
+    const values = this.personFiltersForm.getRawValue() as PersonFilterModel;
+    const definitions: Array<{ key: PersonFilterKey; label: string }> = [
+      { key: 'firstName', label: 'نام' },
+      { key: 'lastName', label: 'نام خانوادگی' },
+      { key: 'nationalId', label: 'کد ملی' },
+      { key: 'email', label: 'ایمیل' },
+      { key: 'phone', label: 'تلفن' },
+      { key: 'membershipType', label: 'نوع عضویت' },
+      { key: 'address', label: 'نشانی' },
+      { key: 'membershipDateFrom', label: 'عضویت از' },
+      { key: 'membershipDateTo', label: 'عضویت تا' },
+    ];
+    const chips = definitions.flatMap(({ key, label }) => {
+      const raw = values[key];
+      const value = typeof raw === 'string' ? raw.trim() : '';
+      return value ? [{ key, label, value }] : [];
+    });
+
+    if (values.active === false) chips.push({ key: 'active', label: 'وضعیت', value: 'غیرفعال' });
+    else if (values.active === null) chips.push({ key: 'active', label: 'وضعیت', value: 'همه' });
+    return chips;
+  }
+
+  removeFilter(key: PersonFilterKey): void {
+    const control = this.personFiltersForm.get(key);
+    if (!control) return;
+    control.setValue(key === 'active' ? true : '');
+    control.markAsPristine();
+    control.markAsUntouched();
+    this.personFiltersForm.updateValueAndValidity();
+    this.applyFilters();
   }
 
   applyFilters(): void {
