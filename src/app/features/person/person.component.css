@@ -75,3 +75,84 @@
 @media (forced-colors: active) {
   .active-filter-chip, .clear-active-filters { border: 1px solid ButtonText; }
 }
+
+
+.membership-plan-summary {
+  display: grid;
+  gap: .75rem;
+  margin-block-start: .85rem;
+  padding: .9rem 1rem;
+  border: 1px solid var(--app-light-border-color);
+  border-inline-start: 4px solid var(--app-brand-primary);
+  border-radius: .85rem;
+  background: var(--app-light-bg-secondary);
+  color: var(--app-light-text-primary);
+}
+.membership-plan-summary-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .4rem .8rem;
+}
+.membership-plan-summary-heading strong { font-size: .95rem; font-weight: 800; }
+.membership-plan-summary-heading span {
+  color: var(--app-light-text-secondary);
+  font-size: .75rem;
+}
+.membership-plan-description {
+  margin: 0;
+  color: var(--app-light-text-secondary);
+  font-size: .85rem;
+  line-height: 1.8;
+}
+.membership-plan-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: .6rem;
+  margin: 0;
+}
+.membership-plan-metrics > div {
+  display: grid;
+  gap: .2rem;
+  min-width: 0;
+  padding: .65rem .7rem;
+  border: 1px solid var(--app-light-border-color);
+  border-radius: .65rem;
+  background: var(--app-light-bg-primary);
+}
+.membership-plan-metrics dt {
+  color: var(--app-light-text-secondary);
+  font-size: .75rem;
+  font-weight: 650;
+}
+.membership-plan-metrics dd {
+  margin: 0;
+  color: var(--app-light-text-primary);
+  font-size: .9rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+[data-theme='dark'] .membership-plan-summary {
+  border-color: var(--app-dark-border-color);
+  border-inline-start-color: var(--app-brand-500);
+  background: var(--app-dark-bg-secondary);
+  color: var(--app-dark-text-primary);
+}
+[data-theme='dark'] .membership-plan-summary-heading span,
+[data-theme='dark'] .membership-plan-description,
+[data-theme='dark'] .membership-plan-metrics dt { color: var(--app-dark-text-secondary); }
+[data-theme='dark'] .membership-plan-metrics > div {
+  border-color: var(--app-dark-border-color);
+  background: var(--app-dark-bg-tertiary);
+}
+[data-theme='dark'] .membership-plan-metrics dd { color: var(--app-dark-text-primary); }
+@media (max-width: 480px) {
+  .membership-plan-summary { padding: .75rem; }
+  .membership-plan-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (forced-colors: active) {
+  .membership-plan-summary,
+  .membership-plan-metrics > div { border: 1px solid CanvasText; }
+}
