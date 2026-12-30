@@ -1,0 +1,57 @@
+:host { display: block; min-width: 0; }
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .75rem;
+  width: 100%;
+  margin-block: 1.25rem;
+  color: var(--app-light-text-secondary);
+}
+.pagination-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 5.5rem;
+  min-height: 44px;
+  padding: .5rem .9rem;
+  border: 1px solid var(--app-brand-primary);
+  border-radius: .65rem;
+  background: var(--app-brand-primary);
+  color: var(--app-on-brand);
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+.pagination-control:disabled {
+  border-color: var(--app-light-border-color-stronger);
+  background: var(--app-light-bg-tertiary);
+  color: var(--app-light-text-secondary);
+  opacity: .8;
+  cursor: not-allowed;
+}
+.pagination-summary {
+  min-width: 8rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.pagination-compact { gap: .5rem; margin-block: .75rem; }
+.pagination-compact .pagination-control { min-height: 40px; min-width: 4.5rem; padding: .35rem .7rem; }
+.pagination-compact .pagination-summary { min-width: 7rem; font-size: .88rem; }
+.pagination :where(button):focus-visible { outline: 3px solid var(--app-brand-link); outline-offset: 3px; }
+[data-theme='dark'] .pagination { color: var(--app-dark-text-secondary); }
+[data-theme='dark'] .pagination-control:disabled {
+  border-color: var(--app-dark-border-color-stronger);
+  background: var(--app-dark-bg-tertiary);
+  color: var(--app-dark-text-secondary);
+}
+@media (max-width: 420px) {
+  .pagination { gap: .4rem; }
+  .pagination-control { min-width: 4.5rem; padding-inline: .55rem; }
+  .pagination-summary { min-width: 6rem; font-size: .85rem; }
+}
+@media (forced-colors: active) {
+  .pagination-control { border: 1px solid ButtonText; }
+  .pagination-control:disabled { border-color: GrayText; color: GrayText; }
+}
