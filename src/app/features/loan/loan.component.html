@@ -146,9 +146,10 @@
               <label class="sr-only" for="quickMemberScan">کد ملی عضو</label>
               <input id="quickMemberScan" name="quickMemberScan" [(ngModel)]="quickMemberScan" maxlength="10" inputmode="numeric" autocomplete="off" dir="ltr"
                 placeholder="اسکن کد ملی ۱۰ رقمی" class="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                [appKeyboardWedgeScanner]="null" (enterPressed)="quickScanMember()" (scanDetected)="quickMemberScan=$event;quickScanMember()" />
+                [appKeyboardWedgeScanner]="quickMemberScannerAllowed ? quickMemberWedgeProfile : false" (enterPressed)="quickScanMember()" (scanDetected)="quickMemberScan=$event;quickScanMember()" />
               <button type="submit" class="rounded-lg bg-indigo-700 px-4 py-2 font-semibold text-white">جست‌وجو</button>
             </form>
+            @if (!quickMemberScannerAllowed) { <p class="mt-2 text-sm text-slate-600" role="status">اسکنر صفحه‌کلید برای شناسایی عضو غیرفعال است؛ کد ملی را دستی وارد کنید.</p> }
             @if (quickMember; as member) { <div class="mt-3 rounded-lg bg-indigo-50 p-3"><p class="font-semibold">{{ member.firstName }} {{ member.lastName }}</p></div> }
           </div>
           <div class="rounded-xl border border-slate-200 p-4">
@@ -158,9 +159,10 @@
               <input id="quickBookScan" name="quickBookScan" [(ngModel)]="quickBookScan" autocomplete="off" inputmode="none" dir="ltr"
                 placeholder="اسکن شابک کتاب" [disabled]="!quickMember || quickBusy"
                 class="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                [appKeyboardWedgeScanner]="null" (enterPressed)="quickScanBook()" (scanDetected)="quickBookScan=$event;quickScanBook()" />
+                [appKeyboardWedgeScanner]="quickBookScannerAllowed ? quickBookWedgeProfile : false" (enterPressed)="quickScanBook()" (scanDetected)="quickBookScan=$event;quickScanBook()" />
               <button type="submit" [disabled]="!quickMember || quickBusy" class="rounded-lg bg-indigo-700 px-4 py-2 font-semibold text-white disabled:opacity-50">افزودن</button>
             </form>
+            @if (!quickBookScannerAllowed) { <p class="mt-2 text-sm text-slate-600" role="status">اسکنر صفحه‌کلید برای ثبت امانت غیرفعال است؛ شابک را دستی وارد کنید.</p> }
             <p class="mt-3 text-sm text-slate-600">{{ quickItems.length }} کتاب برای ثبت آماده است</p>
             @if (quickItems.length) {
               <ol class="mt-3 space-y-2">
