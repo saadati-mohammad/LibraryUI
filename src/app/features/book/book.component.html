@@ -277,11 +277,12 @@
           <p id="catalogSearchHelp" class="mb-3 text-xs text-indigo-900">نتایج از چند فهرست عمومی کتاب دریافت می‌شوند و ممکن است همهٔ کتاب‌های منتشرشده را پوشش ندهند؛ اطلاعات را بررسی کنید یا دستی بنویسید.</p>
           <div class="book-scan-actions">
             @if (isInputSourceAllowed('MANUAL') || isInputSourceAllowed('KEYBOARD_WEDGE')) {
-            <input id="bookBarcodeScan" type="text" [value]="barcodeValue" (input)="barcodeValue = $any($event.target).value"
-              [appKeyboardWedgeScanner]="keyboardWedgeProfile" (enterPressed)="lookupScannedIsbn()"
-              (scanDetected)="handleKeyboardWedgeScan($event)" (scanRejected)="scanStatus = $event" autocomplete="off" inputmode="numeric"
-              aria-describedby="barcodeHelp barcodeStatus" maxlength="24" placeholder="ISBN-10 یا ISBN-13"
-              class="min-w-0 flex-1 rounded-md border border-indigo-300 bg-white px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-700" />
+            <app-scanner-input inputId="bookBarcodeScan" [(value)]="barcodeValue"
+              [profile]="keyboardWedgeProfile" (enterPressed)="lookupScannedIsbn()"
+              (scanDetected)="handleKeyboardWedgeScan($event)" (scanRejected)="scanStatus = $event"
+              inputMode="numeric" direction="ltr" maxLength="24"
+              describedBy="barcodeHelp barcodeStatus" placeholder="ISBN-10 یا ISBN-13"
+              inputClass="min-w-0 flex-1 rounded-md border border-indigo-300 bg-white px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-700" />
             <button type="button" (click)="lookupScannedIsbn()" [disabled]="isLookingUpMetadata"
               class="rounded-md bg-indigo-700 px-4 py-2 font-semibold text-white disabled:opacity-60">جست‌وجوی اطلاعات</button>
             }
