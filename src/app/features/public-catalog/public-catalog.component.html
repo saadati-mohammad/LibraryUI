@@ -32,16 +32,15 @@
               </div>
             }
           </div>
-    <label class="select-field"><span>محدودهٔ جست‌وجو</span><select [value]="scope()" (change)="changeScope($any($event.target).value)" aria-label="محدودهٔ جست‌وجو"><option value="all">همه‌چیز</option><option value="title">عنوان</option><option value="author">نویسنده</option><option value="isbn">شابک</option></select></label>
+    <p class="search-scope-note">جست‌وجو در عنوان، نویسنده، ناشر، موضوع و شابک انجام می‌شود.</p>
     <label class="select-field"><span>موضوع</span><select [value]="subject()" (change)="chooseSubject($any($event.target).value)"><option value="">همهٔ موضوع‌ها</option>@for (category of categories(); track category.name) { <option [value]="category.name">{{ category.name }}</option> }</select></label>
     <label class="select-field"><span>مرتب‌سازی</span><select [value]="sort()" (change)="changeSort($any($event.target).value)"><option value="relevance">مرتبط‌ترین</option><option value="id,desc">تازه‌ثبت‌شده</option><option value="title,asc">عنوان: الف تا ی</option><option value="author,asc">نویسنده: الف تا ی</option><option value="publicationDate,desc">سال انتشار: جدیدتر</option>@if(popularityAvailable()){<option value="loanCount,desc">پرمخاطب‌ترین</option>}</select></label>
     <button type="submit">جست‌وجو</button>
   </form>
-  @if(query() || subject() || scope() !== 'all') {
+  @if(query() || subject()) {
     <div class="filter-chips" aria-label="فیلترهای فعال">
       @if(query()){<button type="button" (click)="submitSearch('')" [attr.aria-label]="'حذف جست‌وجوی ' + query()">جست‌وجو: {{query()}} ×</button>}
       @if(subject()){<button type="button" (click)="chooseSubject('')" [attr.aria-label]="'حذف موضوع ' + subject()">موضوع: {{subject()}} ×</button>}
-      @if(scope() !== 'all'){<button type="button" (click)="clearScope()" [attr.aria-label]="'حذف محدودهٔ جست‌وجو'">محدوده: {{scope() === 'isbn' ? 'شابک' : scope() === 'author' ? 'نویسنده' : 'عنوان'}} ×</button>}
       <button type="button" (click)="clearFilters()">پاک‌کردن همه</button>
     </div>
   }
