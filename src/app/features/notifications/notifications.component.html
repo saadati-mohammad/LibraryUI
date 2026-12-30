@@ -39,11 +39,9 @@
   @if (loading) {
     <app-loading-state message="در حال دریافت اعلان‌ها…" />
   } @else if (!notices.length && !error) {
-    <section class="empty-state" aria-live="polite">
-      <span class="empty-icon" aria-hidden="true">✓</span>
-      <h2>اعلان تازه‌ای ندارید</h2>
-      <p>در حال حاضر موردی برای نمایش وجود ندارد.</p>
-    </section>
+    <app-empty-state title="اعلان تازه‌ای ندارید"
+      message="در حال حاضر موردی برای نمایش وجود ندارد."
+      symbol="✓" compact />
   } @else {
     <section class="notice-list" aria-label="فهرست اعلان‌ها">
       @for (item of notices; track item.id) {
