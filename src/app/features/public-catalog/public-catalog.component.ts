@@ -5,7 +5,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
 import { formatFaNumber, normalizePersianSearch } from '../../core/util/persian-text.util';
-import { normalizeIsbn } from '../../core/util/isbn.util';
 import { coverColor } from '../../core/util/cover-color.util';
 import { PublicBook, PublicCategory } from '../../core/model/public-catalog.model';
 import { PublicCatalogService } from '../../core/service/public-catalog.service';
@@ -31,8 +30,6 @@ export class PublicCatalogComponent implements OnInit {
   readonly query = signal('');
   readonly subject = signal('');
   readonly sort = signal('id,desc');
-  /** Search scope (row 75): all/title/author funnel into `q`; isbn normalizes separators first. */
-  readonly scope = signal<'all' | 'title' | 'author' | 'isbn'>('all');
   /** True once a response actually carries loan counts, enabling the popularity sort (row 134). */
   readonly popularityAvailable = signal(false);
   readonly page = signal(0);
@@ -71,8 +68,6 @@ export class PublicCatalogComponent implements OnInit {
       this.page.set(Number.isSafeInteger(page) && page >= 0 ? page : 0);
       const sort = params.get('sort') ?? 'id,desc';
       this.sort.set(['relevance', 'id,desc', 'title,asc', 'author,asc', 'publicationDate,desc', 'loanCount,desc'].includes(sort) ? sort : 'id,desc');
-      const scope = params.get('scope') ?? 'all';
-      this.scope.set(scope === 'title' || scope === 'author' || scope === 'isbn' ? scope : 'all');
       this.load();
     });
   }
@@ -81,15 +76,9 @@ export class PublicCatalogComponent implements OnInit {
     this.rememberSearch(query);
     this.showSuggestions.set(false);
     const normalized = normalizePersianSearch(query);
-    // Row 75: an ISBN-scoped search strips separators/Persian digits before it hits the API.
-    const effective = this.scope() === 'isbn' && normalized ? normalizeIsbn(normalized) : normalized;
-    this.navigate({ q: effective || null, scope: this.scope() === 'all' ? null : this.scope(), page: null });
+    // The public API currently searches all public discovery fields as one query.
+    this.navigate({ q: normalized || null, page: null });
   }
-  changeScope(scope: string): void {
-    this.scope.set(scope === 'title' || scope === 'author' || scope === 'isbn' ? scope : 'all');
-    this.navigate({ scope: this.scope() === 'all' ? null : this.scope(), page: null });
-  }
-  clearScope(): void { this.changeScope('all'); }
   /** Row 76: «۲ از ۳ موجود» when the projection sends availability, otherwise the plain copy count. */
   availabilityLabel(book: PublicBook): string {
     if (book.availableCopies != null && book.copyCount != null) {
