@@ -158,3 +158,31 @@
 @keyframes route-progress-slide { 0% { background-position: -50% 0; } 100% { background-position: 150% 0; } }
 @media (prefers-reduced-motion: reduce) { .route-progress { animation: none; background: var(--app-accent-gold); } }
 @media print { .route-progress { display: none; } }
+
+
+/* The desktop staff rail is fixed beside the content; public/member pages stay full width. */
+.staff-main-shell {
+  min-width: 0;
+  transition: margin-inline-start 180ms ease;
+}
+
+.staff-main-shell-expanded {
+  margin-inline-start: 17rem;
+}
+
+.staff-main-shell-collapsed {
+  margin-inline-start: 4.75rem;
+}
+
+@media (max-width: 1199.98px) {
+  .staff-main-shell-expanded,
+  .staff-main-shell-collapsed {
+    margin-inline-start: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .staff-main-shell {
+    transition: none;
+  }
+}
