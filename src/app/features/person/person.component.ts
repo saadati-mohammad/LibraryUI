@@ -152,7 +152,7 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
     this.loadPersons();
     this.loadMembershipPlans();
     // Row 160: use the effective station/device profile for member-card HID scans.
-    this.inputDevices.effectivePolicy('member-card')
+    this.inputDevices.effectivePolicy('member-lookup')
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: policy => { this.memberCardInputPolicy = policy; },
