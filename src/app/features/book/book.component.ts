@@ -42,6 +42,7 @@ import { BookFormFactory, todayIso } from './book-form.factory';
 import { InputDeviceService } from '../../core/service/input-device.service';
 import { CameraBarcodeScannerService } from '../../core/service/camera-barcode-scanner.service';
 import type { InputDeviceRuntimeProfile, InputFormPolicy } from '../../core/model/input-device.model';
+import { isKeyboardWedgeAllowed, keyboardWedgeProfileFor } from '../../core/util/input-device-policy.util';
 import { KeyboardWedgeScannerDirective } from '../../shared/directive/keyboard-wedge-scanner.directive';
 import { FaIconComponent } from '../../ui/icon/icon.component';
 
@@ -308,12 +309,12 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
   isInputSourceAllowed(source: string): boolean {
     const allowed = this.inputPolicy?.allowedSources;
     if (!allowed) return true;
-    if (allowed.includes(source)) return true;
-    return source === 'KEYBOARD_WEDGE' && !!this.keyboardWedgeProfile;
+    if (source === 'KEYBOARD_WEDGE') return isKeyboardWedgeAllowed(this.inputPolicy);
+    return allowed.includes(source);
   }
 
   get keyboardWedgeProfile(): InputDeviceRuntimeProfile | null {
-    return this.inputPolicy?.deviceProfiles?.find(profile => profile.typeKey === 'KEYBOARD_WEDGE') ?? null;
+    return keyboardWedgeProfileFor(this.inputPolicy);
   }
 
   handleKeyboardWedgeScan(value: string): void {
