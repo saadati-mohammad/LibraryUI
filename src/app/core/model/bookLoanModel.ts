@@ -24,7 +24,7 @@ export function loanStatusLabel(
     case 'CLAIMED_RETURNED':
       return 'ادعای بازگشت';
     default: {
-      const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(loan.dueDate);
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(loan.dueDate);
       if (!match) return 'فعال';
       const [, year, month, day] = match;
       const due = Date.UTC(Number(year), Number(month) - 1, Number(day));
