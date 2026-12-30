@@ -46,6 +46,7 @@ import type { InputDeviceRuntimeProfile, InputFormPolicy } from '../../core/mode
 import { isKeyboardWedgeAllowed, keyboardWedgeProfileFor } from '../../core/util/input-device-policy.util';
 import { KeyboardWedgeScannerDirective } from '../../shared/directive/keyboard-wedge-scanner.directive';
 import { FaIconComponent } from '../../ui/icon/icon.component';
+import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
 
 export enum FormOperation {
   ADD = 'ADD',
@@ -59,7 +60,7 @@ const BOOK_LANGUAGES = ['فارسی', 'انگلیسی', 'عربی', 'فرانس�
 @Component({
   selector: 'app-book',
   standalone: true,
-  imports: [FaIconComponent, 
+  imports: [FaIconComponent, InlineAlertComponent, 
     AutocompleteComponent,
     ReactiveFormsModule,
     CommonModule,
@@ -96,6 +97,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
   readonly bookFormStep = signal<0 | 1>(0);
   bookForm: FormGroup;
   isSubmitting = false;
+  bookListError = '';
   /** Persian message emitted by the cover picker (type/size rejection). */
   fileError: string | null = null;
   /**
@@ -372,6 +374,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
 
   loadBooks(): void {
     this.bookListSubscription?.unsubscribe();
+    this.bookListError = '';
     this.isLoadingTable = true;
     const filters: BookFilterModel = { ...this.bookFiltersForm.value };
     // Row 125: normalize Persian/Arabic-script input before it reaches the API.
@@ -392,6 +395,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
       next: (response: PaginatedResponse<BookModel>) => {
+        this.bookListError = '';
         this.data = response.content.map(book => ({
           ...book,
         }));
@@ -406,15 +410,15 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
       },
       error: (err) => {
         console.error('Error loading books:', err);
-        if (isPlatformBrowser(this.platformId)) { // بررسی پلتفرم
-          this.toast.show('خطا در بارگذاری لیست کتاب‌ها.', { duration: 5000 });
-        }
+        this.bookListError = apiErrorMessage(err, 'فهرست کتاب‌ها دریافت نشد؛ اتصال یا دسترسی را بررسی کنید.');
         this.data = [];
         this.totalElements = 0;
         this.isLoadingTable = false;
       }
     });
   }
+
+  dismissBookListError(): void { this.bookListError = ''; }
 
   protected override reloadPage(): void { this.loadBooks(); }
 
