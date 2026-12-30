@@ -15,7 +15,7 @@
       </select></label>
       <label>ایستگاه، اختیاری<input [ngModel]="policyStation()" (ngModelChange)="policyStation.set($event)" [ngModelOptions]="{standalone:true}" [disabled]="policyLoading() || policySaving()" maxlength="120" placeholder="همهٔ ایستگاه‌ها"></label>
       <label>کارمند، اختیاری<input [ngModel]="policyOwner()" (ngModelChange)="policyOwner.set($event)" [ngModelOptions]="{standalone:true}" [disabled]="policyLoading() || policySaving()" maxlength="80" placeholder="پیش‌فرض عمومی"></label>
-      <button class="secondary" type="button" (click)="loadPolicy()" [disabled]="policyLoading()">بارگذاری تنظیم</button>
+      <button class="secondary" type="button" (click)="loadPolicy()" [disabled]="policyLoading() || policySaving()">بارگذاری تنظیم</button>
     </div>
     @if (policyLoading()) { <p role="status">در حال دریافت تنظیم…</p> }
     <fieldset class="policy-options"><legend>روش‌های مجاز · دامنه: {{policyScope() || '—'}}</legend>
