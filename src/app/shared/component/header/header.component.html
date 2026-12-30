@@ -34,7 +34,7 @@
     </div>
 
     <a mat-icon-button routerLink="/notifications" [attr.aria-label]="unread() === null ? 'اعلان‌ها، تعداد نامشخص' : 'اعلان‌ها، ' + unread() + ' خوانده‌نشده'" matTooltip="اعلان‌ها"><app-fa-icon aria-hidden="true" name="notifications"></app-fa-icon>@if(unread() !== null && unread()! > 0){<span class="unread-count" aria-hidden="true">{{unread()! > 99 ? '۹۹+' : unread()}}</span>}</a>
-    <button mat-icon-button type="button" (click)="shortcutsOpen.update(open => !open)" [attr.aria-expanded]="shortcutsOpen()" aria-controls="shortcut-help" aria-label="راهنمای میان‌برها" matTooltip="راهنمای میان‌برها"><app-fa-icon aria-hidden="true" name="help_outline"></app-fa-icon></button>
+    <button mat-icon-button type="button" id="header-help-toggle" (click)="shortcutsOpen.update(open => !open)" [attr.aria-expanded]="shortcutsOpen()" aria-controls="shortcut-help" aria-label="راهنما و میان‌برها" matTooltip="راهنما و میان‌برها"><app-fa-icon aria-hidden="true" name="help_outline"></app-fa-icon></button>
     <!-- تغییر پوسته -->
     <button
       mat-icon-button
@@ -175,9 +175,82 @@
   </section>
 }
 
+@if (onboardingOpen()) {
+  <div class="onboarding-backdrop" aria-hidden="true"></div>
+  <section
+    class="onboarding-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="onboarding-title"
+    aria-describedby="onboarding-description"
+    cdkTrapFocus
+    cdkTrapFocusAutoCapture
+  >
+    <div class="onboarding-heading">
+      <span class="onboarding-eyebrow">آشنایی با پنل کتابخانه</span>
+      <button type="button" class="onboarding-close" (click)="closeOnboarding()" aria-label="بستن راهنما">×</button>
+    </div>
+    <div class="onboarding-progress-row">
+      <span>مرحله {{ onboardingStep() + 1 }} از {{ onboardingSteps.length }}</span>
+      <div class="onboarding-progress" role="progressbar" aria-label="پیشرفت راهنما"
+        [attr.aria-valuemin]="1" [attr.aria-valuemax]="onboardingSteps.length"
+        [attr.aria-valuenow]="onboardingStep() + 1">
+        <span [style.width.%]="((onboardingStep() + 1) / onboardingSteps.length) * 100"></span>
+      </div>
+    </div>
+    <h2 id="onboarding-title">{{ currentOnboardingStep().title }}</h2>
+    <p id="onboarding-description">{{ currentOnboardingStep().description }}</p>
+    <aside class="onboarding-hint">
+      <strong>نکتهٔ کاربردی</strong>
+      <span>{{ currentOnboardingStep().hint }}</span>
+    </aside>
+    <div class="onboarding-actions">
+      <button type="button" class="onboarding-secondary" (click)="closeOnboarding()">فعلاً نه</button>
+      <div class="onboarding-step-actions">
+        <button type="button" class="onboarding-secondary" (click)="previousOnboardingStep()" [disabled]="onboardingStep() === 0">قبلی</button>
+        <button type="button" class="onboarding-primary" (click)="nextOnboardingStep()">
+          {{ onboardingStep() === onboardingSteps.length - 1 ? 'شروع کار' : 'مرحلهٔ بعد' }}
+        </button>
+      </div>
+    </div>
+  </section>
+}
+
 @if (shortcutsOpen()) {
-  <section id="shortcut-help" class="shortcut-help" aria-label="راهنمای میان‌برها" role="region">
-    <strong>میان‌برهای صفحه</strong><button type="button" (click)="shortcutsOpen.set(false)" aria-label="بستن راهنما">×</button>
-    <p><kbd>Ctrl</kbd> یا <kbd>⌘</kbd> + <kbd>K</kbd>: باز کردن فهرست فرمان‌ها</p><p><kbd>?</kbd>: نمایش راهنما · <kbd>Esc</kbd>: بستن</p>
+  <section id="shortcut-help" class="shortcut-help" aria-label="مرکز راهنما" aria-labelledby="shortcut-help-title" role="region">
+    <div class="shortcut-help-header">
+      <strong id="shortcut-help-title">راهنما و میان‌برها</strong>
+      <button type="button" (click)="shortcutsOpen.set(false)" aria-label="بستن راهنما">×</button>
+    </div>
+    <div class="help-actions">
+      <button type="button" class="help-action" (click)="startOnboarding()">
+        <strong>شروع راهنمای آشنایی</strong>
+        <span>آموزش کوتاه امکانات اصلی پنل</span>
+      </button>
+      <button type="button" class="help-action" (click)="whatsNewOpen.update(open => !open)"
+        [attr.aria-expanded]="whatsNewOpen()" aria-controls="whats-new-content">
+        <strong>چه قابلیت‌هایی در دسترس است؟</strong>
+        <span>مروری بر امکانات کاربردی نسخهٔ فعلی</span>
+      </button>
+    </div>
+    @if (whatsNewOpen()) {
+      <div id="whats-new-content" class="whats-new-content">
+        <h3>قابلیت‌های مهم نسخهٔ فعلی</h3>
+        <ul>
+          <li><strong>فرمان‌های سریع:</strong> با Ctrl + K به بخش‌ها و عملیات مجاز حساب خود دسترسی پیدا کنید.</li>
+          <li><strong>ناوبری واکنش‌گرا:</strong> منوی بخش‌ها در دسکتاپ جمع می‌شود و در موبایل به شکل کشویی باز می‌شود.</li>
+          <li><strong>مدیریت دستگاه‌های ورودی:</strong> در صورت داشتن دسترسی، پروفایل اسکنر و سیاست هر فرم را از بخش دستگاه‌های ورودی تنظیم کنید.</li>
+          <li><strong>حساب عضو:</strong> اعضا می‌توانند امانت‌ها، جریمه‌ها و ترجیحات اعلان خود را در پرتال ببینند.</li>
+          <li><strong>مرکز اعلان‌ها:</strong> اعلان‌ها را فهرست کنید و وضعیت خوانده‌شدن آن‌ها را مدیریت کنید.</li>
+        </ul>
+        <p class="whats-new-note">نمایش بعضی بخش‌ها و عملیات به نقش، مجوزها و تنظیمات کتابخانه بستگی دارد.</p>
+      </div>
+    }
+    <div class="shortcut-list">
+      <strong>میان‌برهای صفحه</strong>
+      <p><kbd>Ctrl</kbd> یا <kbd>⌘</kbd> + <kbd>K</kbd>: باز کردن فهرست فرمان‌ها</p>
+      <p><kbd>?</kbd>: نمایش همین راهنما</p>
+      <p><kbd>Esc</kbd>: بستن پنجرهٔ باز</p>
+    </div>
   </section>
 }
