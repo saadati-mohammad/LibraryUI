@@ -357,7 +357,9 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
   quickScanBook(): void {
     const raw = this.quickBookScan.trim();
     this.quickBookScan = '';
-    const requestId = ++this.quickBookLookupRequestId;
+    // Keep parallel book lookups from the same selected member; the generation
+    // changes only when the member changes or the quick desk closes.
+    const requestId = this.quickBookLookupRequestId;
     const memberId = this.quickMember?.id ?? null;
     if (!this.quickMember || typeof memberId !== 'number') {
       this.quickNotice = 'ابتدا کارت عضو را اسکن کنید.';
