@@ -118,9 +118,17 @@
 
     <!-- نمودار ماهانه امانت‌ها + جدول جایگزین دسترس‌پذیر -->
     <section class="mt-8 bg-white p-6 shadow-lg rounded-2xl" aria-labelledby="monthlyLoansHeading">
-      <h2 id="monthlyLoansHeading" class="text-xl font-semibold text-gray-800 mb-4">
-        روند امانت‌های ماهانه
-      </h2>
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 id="monthlyLoansHeading" class="text-xl font-semibold text-gray-800">
+          روند امانت‌های ماهانه
+        </h2>
+        @if (monthlyRows().length) {
+          <button type="button" class="table-toggle" [attr.aria-expanded]="showMonthlyTable()"
+            aria-controls="monthly-loans-data" (click)="showMonthlyTable.update(value => !value)">
+            {{ showMonthlyTable() ? 'پنهان کردن جدول داده‌ها' : 'نمایش جدول داده‌ها' }}
+          </button>
+        }
+      </div>
 
       @if (monthlyRows().length > 0) {
         <div class="h-80">
@@ -153,6 +161,19 @@
             }
           </tbody>
         </table>
+        @if (showMonthlyTable()) {
+          <div id="monthly-loans-data" class="monthly-table-wrap mt-4" tabindex="0" aria-label="جدول تعداد امانت‌ها به تفکیک ماه">
+            <table class="recent-table">
+              <caption>تعداد امانت‌ها به تفکیک ماه</caption>
+              <thead><tr><th scope="col">ماه</th><th scope="col">تعداد امانت</th></tr></thead>
+              <tbody>
+                @for (row of monthlyRows(); track row.label) {
+                  <tr><th scope="row">{{ row.label }}</th><td>{{ toPersian(row.count) }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
       } @else {
         <div class="empty-chart" role="status">
           <app-fa-icon aria-hidden="true" name="insights"></app-fa-icon>
@@ -202,7 +223,7 @@
           <app-fa-icon aria-hidden="true" name="history_toggle_off"></app-fa-icon>
           <p>امانتی ثبت نشده است.</p>
         </div>
-      )}
+      }
     </section>
   }
 </div>
