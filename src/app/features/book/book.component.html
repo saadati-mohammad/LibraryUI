@@ -245,19 +245,8 @@
 
     <form [formGroup]="bookForm" id="bookFormInternal">
       @if (currentFormOperation !== FormOperationEnum.VIEW && !isSlaveMode) {
-        <nav class="book-form-steps" aria-label="مراحل تکمیل اطلاعات کتاب">
-          <button type="button" class="book-form-step" [class.active]="bookFormStep() === 0"
-            [attr.aria-current]="bookFormStep() === 0 ? 'step' : null" (click)="goToBookFormStep(0)">
-            <span class="book-form-step-number">۱</span>
-            <span><strong>شناسه و اطلاعات پایه</strong><small>بارکد، شابک، عنوان و نویسنده</small></span>
-          </button>
-          <span class="book-form-step-connector" aria-hidden="true"></span>
-          <button type="button" class="book-form-step" [class.active]="bookFormStep() === 1"
-            [attr.aria-current]="bookFormStep() === 1 ? 'step' : null" (click)="goToBookFormStep(1)">
-            <span class="book-form-step-number">۲</span>
-            <span><strong>چاپ و نگهداری</strong><small>ناشر، تعداد نسخه، محل و جلد</small></span>
-          </button>
-        </nav>
+        <app-stepper [steps]="bookFormSteps" [currentStep]="bookFormStep()"
+          (stepSelected)="goToBookFormStep($event)" />
       }
       <div class="book-form-step-panel"
         [hidden]="currentFormOperation !== FormOperationEnum.VIEW && !isSlaveMode && bookFormStep() !== 0">
