@@ -44,9 +44,9 @@ import { InputDeviceService } from '../../core/service/input-device.service';
 import { CameraBarcodeScannerService } from '../../core/service/camera-barcode-scanner.service';
 import type { InputDeviceRuntimeProfile, InputFormPolicy } from '../../core/model/input-device.model';
 import { isKeyboardWedgeAllowed, keyboardWedgeProfileFor } from '../../core/util/input-device-policy.util';
-import { KeyboardWedgeScannerDirective } from '../../shared/directive/keyboard-wedge-scanner.directive';
 import { FaIconComponent } from '../../ui/icon/icon.component';
 import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
+import { ScannerInputComponent } from '../../shared/component/scanner-input/scanner-input.component';
 
 export enum FormOperation {
   ADD = 'ADD',
@@ -81,7 +81,7 @@ const BOOK_LANGUAGES = ['فارسی', 'انگلیسی', 'عربی', 'فرانس�
     ModalComponent,
     DateInputComponent,
     FilePickerComponent,
-    KeyboardWedgeScannerDirective,
+    ScannerInputComponent,
   ],
   templateUrl: './book.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
