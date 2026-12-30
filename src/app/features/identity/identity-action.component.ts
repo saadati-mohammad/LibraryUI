@@ -106,13 +106,19 @@ export class IdentityActionComponent implements OnInit {
 
   ngOnInit(): void {
     this.invitation = this.route.snapshot.data['invitation'] === true;
-    this.token = this.route.snapshot.queryParamMap.get('token') ?? '';
+    // New mail links use the URL fragment: browsers never send it in the HTTP request
+    // to the frontend host, so the capability is absent from CDN/access logs.
+    // Continue accepting the old query parameter during the rollout window.
+    const fragmentToken = new URLSearchParams(this.route.snapshot.fragment ?? '').get('token');
+    this.token = fragmentToken ?? this.route.snapshot.queryParamMap.get('token') ?? '';
     if (this.token) {
-      // Remove the capability from browser history, but retain it in component memory.
+      // Remove both legacy query tokens and new fragment tokens from browser history,
+      // but retain the one-time capability only in component memory.
       void this.router.navigate([], {
         relativeTo: this.route,
         queryParams: { token: null },
         queryParamsHandling: 'merge',
+        fragment: null,
         replaceUrl: true,
       });
       // Email verification has no other fields and can be consumed immediately.
