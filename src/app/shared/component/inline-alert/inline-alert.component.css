@@ -101,3 +101,18 @@
   .inline-alert, .inline-alert :where(button) { border: 1px solid CanvasText; }
   .inline-alert-symbol { border: 1px solid currentColor; }
 }
+
+
+[data-theme='dark'] .inline-alert {
+  border-color:var(--app-dark-border-color-stronger, #47546e);
+  background:var(--app-dark-bg-tertiary, #232e45);
+  color:var(--app-dark-text-primary, #e8edf7);
+}
+[data-theme='dark'] .inline-alert-success,
+[data-theme='dark'] .inline-alert-warning,
+[data-theme='dark'] .inline-alert-error,
+[data-theme='dark'] .inline-alert-info {
+  border-color:var(--app-dark-border-color-stronger, #47546e);
+  background:var(--app-dark-bg-secondary, #1b2437);
+  color:var(--app-dark-text-primary, #e8edf7);
+}
