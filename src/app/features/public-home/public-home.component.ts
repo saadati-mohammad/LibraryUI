@@ -8,11 +8,12 @@ import { LIBRARY_INFO } from '../../core/config/library-info';
 import { formatFaNumber } from '../../core/util/persian-text.util';
 import { PublicNavComponent } from '../../shared/component/public-nav/public-nav.component';
 import { BookCoverComponent } from '../../shared/component/book-cover/book-cover.component';
+import { LoadingStateComponent } from '../../shared/component/loading-state/loading-state.component';
 import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'app-public-home',
-  imports: [RouterLink, PublicNavComponent, BookCoverComponent],
+  imports: [RouterLink, PublicNavComponent, BookCoverComponent, LoadingStateComponent],
   templateUrl: './public-home.component.html',
   styleUrl: './public-home.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
