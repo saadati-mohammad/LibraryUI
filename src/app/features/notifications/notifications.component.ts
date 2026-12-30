@@ -11,8 +11,9 @@ import { formatFaNumber } from '../../core/util/persian-text.util';
 import { NotificationCounterService } from '../../core/service/notification-counter.service';
 import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
 import { LoadingStateComponent } from '../../shared/component/loading-state/loading-state.component';
+import { EmptyStateComponent } from '../../shared/component/empty-state/empty-state.component';
 interface Notice { id:number; title:string; body:string|null; type:string; createdAt:string; readAt:string|null; }
-@Component({selector:'app-notifications',imports:[RouterLink, InlineAlertComponent, LoadingStateComponent],changeDetection:ChangeDetectionStrategy.Eager,templateUrl: './notifications.component.html', styleUrl: './notifications.component.css' })
+@Component({selector:'app-notifications',imports:[RouterLink, InlineAlertComponent, LoadingStateComponent, EmptyStateComponent],changeDetection:ChangeDetectionStrategy.Eager,templateUrl: './notifications.component.html', styleUrl: './notifications.component.css' })
 export class NotificationsComponent implements OnInit {
  readonly isMember=inject(AuthService).role()?.toUpperCase()==='MEMBER'; private readonly counter=inject(NotificationCounterService); private readonly http=inject(HttpClient);private readonly destroy=inject(DestroyRef);private readonly url=`${environment.apiUrl}/notifications`;
  private listRequest?: Subscription;
