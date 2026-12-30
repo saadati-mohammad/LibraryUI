@@ -55,7 +55,6 @@ export class ModalComponent implements OnChanges, AfterViewInit {
   private previouslyFocusedElement: HTMLElement | null = null;
 
   private readonly renderer = inject(Renderer2);
-  private readonly el = inject(ElementRef);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -67,10 +66,14 @@ export class ModalComponent implements OnChanges, AfterViewInit {
         setTimeout(() => this.trapFocus(), 0);
       } else {
         this.renderer.removeClass(document.body, 'modal-open');
-        if (this.previouslyFocusedElement) {
-          this.previouslyFocusedElement.focus();
-          this.previouslyFocusedElement = null;
+        if (this.previouslyFocusedElement?.isConnected && !this.previouslyFocusedElement.hasAttribute('disabled')) {
+          try {
+            this.previouslyFocusedElement.focus({ preventScroll: true });
+          } catch {
+            this.previouslyFocusedElement.focus();
+          }
         }
+        this.previouslyFocusedElement = null;
       }
     }
   }
@@ -82,19 +85,28 @@ export class ModalComponent implements OnChanges, AfterViewInit {
     }
   }
 
+  private getFocusableElements(): HTMLElement[] {
+    if (!this.modalContent) return [];
+    return Array.from(this.modalContent.nativeElement.querySelectorAll<HTMLElement>(
+      'a[href], area[href], button, input, select, textarea, [contenteditable="true"], [tabindex]:not([tabindex="-1"])',
+    )).filter(element =>
+      !element.hasAttribute('disabled')
+      && element.getAttribute('aria-hidden') !== 'true'
+      && element.getAttribute('type') !== 'hidden'
+      && element.getClientRects().length > 0,
+    );
+  }
+
   private trapFocus(): void {
     if (!this.isVisible || !this.modalContent || !this.isBrowser) return;
 
-    const focusableElements = this.el.nativeElement.querySelectorAll(
-      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-    ) as NodeListOf<HTMLElement>;
+    const focusableElements = this.getFocusableElements();
+    this.firstFocusableElement = focusableElements[0] ?? null;
+    this.lastFocusableElement = focusableElements.at(-1) ?? null;
 
-    if (focusableElements.length === 0) return;
-
-    this.firstFocusableElement = focusableElements[0];
-    this.lastFocusableElement = focusableElements[focusableElements.length - 1];
-
-    this.firstFocusableElement.focus();
+    // A read-only/empty dialog still receives focus so keyboard users stay in context.
+    const target = this.firstFocusableElement ?? this.modalContent.nativeElement;
+    target.focus({ preventScroll: true });
   }
 
   @HostListener('document:keydown', ['$event'])
@@ -102,20 +114,30 @@ export class ModalComponent implements OnChanges, AfterViewInit {
     if (!this.isVisible || !this.isBrowser) return;
 
     if (event.key === 'Escape') {
+      event.preventDefault();
       this.closeModal();
+      return;
     }
 
     if (event.key === 'Tab') {
-      if (event.shiftKey) { // Shift + Tab
-        if (document.activeElement === this.firstFocusableElement) {
-          this.lastFocusableElement?.focus();
-          event.preventDefault();
-        }
-      } else { // Tab
-        if (document.activeElement === this.lastFocusableElement) {
-          this.firstFocusableElement?.focus();
-          event.preventDefault();
-        }
+      const focusableElements = this.getFocusableElements();
+      if (!focusableElements.length) {
+        event.preventDefault();
+        this.modalContent?.nativeElement.focus();
+        return;
+      }
+
+      const first = focusableElements[0];
+      const last = focusableElements[focusableElements.length - 1];
+      const active = document.activeElement;
+      const focusEscaped = !this.modalContent?.nativeElement.contains(active);
+
+      if (event.shiftKey && (active === first || focusEscaped)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (active === last || focusEscaped)) {
+        event.preventDefault();
+        first.focus();
       }
     }
   }
