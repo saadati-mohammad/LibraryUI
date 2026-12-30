@@ -9,10 +9,32 @@ import { Observable, tap } from 'rxjs';
 @Injectable({ providedIn: 'root' })
 export class PendingMutationKeyService {
   withKey<T>(scope: string, payload: unknown, send: (key: string) => Observable<T>): Observable<T> {
-    const pending = this.getOrCreate(scope, payload);
-    return send(pending.key).pipe(tap({
-      next: () => this.clear(pending.storageKey, pending.fingerprint),
-    }));
+    const key = this.keyFor(scope, payload);
+    return send(key).pipe(tap({ next: () => this.complete(scope, payload) }));
+  }
+
+  keyFor(scope: string, payload: unknown): string {
+    return this.getOrCreate(scope, payload).key;
+  }
+
+  complete(scope: string, payload: unknown): void {
+    this.clear(`library:idempotency:${scope}`, JSON.stringify(payload));
+  }
+
+  readPending<T = unknown>(scope: string): { key: string; payload: T } | null {
+    if (typeof window === 'undefined' || typeof window.sessionStorage === 'undefined') return null;
+    try {
+      const current = window.sessionStorage.getItem(`library:idempotency:${scope}`);
+      if (!current) return null;
+      const parsed = JSON.parse(current) as { key?: unknown; payload?: T; fingerprint?: unknown };
+      if (typeof parsed.key !== 'string' || typeof parsed.fingerprint !== 'string'
+          || parsed.payload === undefined || JSON.stringify(parsed.payload) !== parsed.fingerprint) return null;
+      return { key: this.validateKey(parsed.key), payload: parsed.payload };
+    } catch { return null; }
+  }
+
+  clearPending(scope: string): void {
+    try { window.sessionStorage.removeItem(`library:idempotency:${scope}`); } catch { /* fail closed */ }
   }
 
   private getOrCreate(scope: string, payload: unknown): { key: string; storageKey: string; fingerprint: string } {
@@ -36,7 +58,7 @@ export class PendingMutationKeyService {
       const key = this.validateKey(
         typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : '',
       );
-      window.sessionStorage.setItem(storageKey, JSON.stringify({ key, fingerprint }));
+      window.sessionStorage.setItem(storageKey, JSON.stringify({ key, fingerprint, payload }));
       return { key, storageKey, fingerprint };
     } catch (error) {
       if (error instanceof Error && error.message.includes('previous request')) throw error;

@@ -9,6 +9,7 @@ import { apiErrorMessage } from '../../core/util/api-error.util';
 import { PrintReceiptComponent, ReceiptField } from '../../shared/component/print-receipt/print-receipt.component';
 import { ConfirmationService } from '../../shared/service/confirmation.service';
 import { formatFaNumber } from '../../core/util/persian-text.util';
+import { PendingMutationKeyService } from '../../core/service/pending-mutation-key.service';
 
 interface Fine { id: number; personId: number; personName: string; loanId: number | null; amount: number; paidAmount: number; outstandingAmount: number; waivedAmount: number; currency: string; reason: string; status: string; createdAt: string; }
 interface Payment { id: number; amount: number; currency: string; method: string; referenceCode: string | null; createdAt: string; }
@@ -20,6 +21,7 @@ interface PendingFinePayment { fineId: number; amount: number; method: string; r
 `] })
 export class FinesComponent implements OnInit {
   private readonly http = inject(HttpClient); private readonly destroy = inject(DestroyRef); private readonly confirm = inject(ConfirmationService);
+  private readonly pendingKeys = inject(PendingMutationKeyService);
   private paymentsRequest?: Subscription; private ledgerRequest?: Subscription;
   private readonly url = `${environment.apiUrl}/fines`;
   fines: Fine[] = []; page = 0; pages = 0; status = ''; loading = false; saving = false; error = ''; listError = ''; message = '';
@@ -31,7 +33,21 @@ export class FinesComponent implements OnInit {
   selected: Fine | null = null; paymentAmount: number | null = null; method = 'CASH'; reference = ''; waiverReason = '';
   pendingPayment: PendingFinePayment | null = null;
   payments: Payment[] = []; ledger: LedgerEntry[] = []; paymentsLoading = false; ledgerLoading = false; paymentsError = ''; ledgerError = '';
-  ngOnInit(): void { this.load(); }
+  ngOnInit(): void {
+    const pendingCreate = this.pendingKeys.readPending<{
+      personId: number; loanId: number | null; amount: number; reason: string | null; note: string | null;
+    }>('fine:create');
+    if (pendingCreate) {
+      this.personId = pendingCreate.payload.personId;
+      this.loanId = pendingCreate.payload.loanId;
+      this.amount = pendingCreate.payload.amount;
+      this.reason = pendingCreate.payload.reason ?? '';
+      this.note = pendingCreate.payload.note ?? '';
+      this.uncertainCreate = true;
+      this.error = 'یک درخواست ثبت جریمه از قبل نتیجهٔ نامعلوم دارد؛ ابتدا سوابق را تطبیق دهید.';
+    }
+    this.load();
+  }
   /** Grouped Persian digits for money amounts (row 125); the currency code still follows. */
   money(value: number | null | undefined): string { return formatFaNumber(value ?? 0); }
   load(page = 0): void {
@@ -47,12 +63,55 @@ export class FinesComponent implements OnInit {
     if (this.saving || this.uncertainCreate) return;
     if (!this.validId(this.personId) || (this.loanId !== null && !this.validId(this.loanId)) || this.amount === null || !Number.isInteger(this.amount) || this.amount <= 0 || this.amount > this.maxAmount || this.reason.length > 255 || this.note.length > 1000) { this.error = 'شناسه‌های مثبت، مبلغ صحیح مثبت در محدودهٔ مجاز و متن‌های کوتاه وارد کنید.'; return; }
     this.saving = true; this.error = ''; this.message = '';
-    this.http.post<Fine>(this.url, { personId: this.personId, loanId: this.loanId, amount: this.amount, reason: this.reason.trim() || null, note: this.note.trim() || null }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
-      next: () => { this.saving = false; this.message = 'جریمه ثبت شد.'; this.personId = null; this.loanId = null; this.amount = null; this.reason = ''; this.note = ''; this.load(0); },
-      error: error => { this.saving = false; this.uncertainCreate = true; this.error = `${apiErrorMessage(error)} پیش از تکرار، جریمه‌های عضو را بررسی کنید.`; },
+    const payload = {
+      personId: this.personId,
+      loanId: this.loanId,
+      amount: this.amount,
+      reason: this.reason.trim() || null,
+      note: this.note.trim() || null,
+    };
+    this.pendingKeys.withKey('fine:create', payload, key =>
+      this.http.post<Fine>(this.url, payload, { headers: { 'Idempotency-Key': key } }),
+    ).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: () => {
+        this.saving = false; this.uncertainCreate = false;
+        this.message = 'جریمه ثبت شد.';
+        this.personId = null; this.loanId = null; this.amount = null; this.reason = ''; this.note = '';
+        this.load(0);
+      },
+      error: error => {
+        this.saving = false; this.uncertainCreate = true;
+        this.error = `${apiErrorMessage(error)} پیش از تکرار، جریمه‌های عضو را بررسی کنید؛ برای همان درخواست همان کلید استفاده می‌شود.`;
+      },
     });
   }
-  select(fine: Fine): void { if (this.saving || this.loading) return; if (this.pendingPayment && this.pendingPayment.fineId !== fine.id) { this.error = 'ابتدا درخواست پرداخت نامطمئن قبلی را با همان کلید تعیین تکلیف کنید.'; return; } this.paymentsRequest?.unsubscribe(); this.ledgerRequest?.unsubscribe(); this.paymentsLoading = false; this.ledgerLoading = false; this.selected = fine; this.receiptFields = null; this.paymentAmount = fine.outstandingAmount; this.method = 'CASH'; this.reference = ''; this.waiverReason = ''; this.loadPayments(); this.loadLedger(); }
+  select(fine: Fine): void {
+    if (this.saving || this.loading) return;
+    if (this.pendingPayment && this.pendingPayment.fineId !== fine.id) {
+      this.error = 'ابتدا درخواست پرداخت نامطمئن قبلی را با همان کلید تعیین تکلیف کنید.';
+      return;
+    }
+    this.paymentsRequest?.unsubscribe(); this.ledgerRequest?.unsubscribe();
+    this.paymentsLoading = false; this.ledgerLoading = false;
+    this.selected = fine; this.receiptFields = null;
+    this.paymentAmount = fine.outstandingAmount; this.method = 'CASH'; this.reference = ''; this.waiverReason = '';
+    const pendingPay = this.pendingKeys.readPending<{fineId:number;amount:number;method:string;referenceCode:string|null}>(`fine:pay:${fine.id}`);
+    if (pendingPay) {
+      this.pendingPayment = { ...pendingPay.payload, key: pendingPay.key };
+      this.paymentAmount = pendingPay.payload.amount;
+      this.method = pendingPay.payload.method;
+      this.reference = pendingPay.payload.referenceCode ?? '';
+      this.uncertainFineId = fine.id;
+    } else if (this.pendingPayment?.fineId === fine.id) {
+      this.pendingPayment = null;
+    }
+    const pendingWaiver = this.pendingKeys.readPending<{fineId:number;reason:string}>(`fine:waive:${fine.id}`);
+    if (pendingWaiver) {
+      this.waiverReason = pendingWaiver.payload.reason;
+      this.uncertainFineId = fine.id;
+    }
+    this.loadPayments(); this.loadLedger();
+  }
   loadPayments(): void {
     const fine = this.selected; if (!fine || this.paymentsLoading) return; this.paymentsLoading = true; this.paymentsError = ''; this.payments = [];
     this.paymentsRequest = this.http.get<Payment[]>(`${this.url}/${fine.id}/payments`).pipe(takeUntilDestroyed(this.destroy)).subscribe({ next: values => { if (this.selected?.id === fine.id) this.payments = values; this.paymentsLoading = false; }, error: error => { this.paymentsLoading = false; this.paymentsError = apiErrorMessage(error); } });
@@ -63,7 +122,12 @@ export class FinesComponent implements OnInit {
   }
   private validId(value: number | null): boolean { return value !== null && Number.isSafeInteger(value) && value > 0; }
   /** کاربر سوابق را بررسی کرده است → پرچم نامعلومی و خطای ایستا با هم پاک می‌شوند (ردیف ۱۶۷). */
-  acknowledgeCreate(): void { this.uncertainCreate = false; this.error = ''; }
+  acknowledgeCreate(): void {
+    // The operator has checked the member's fine history. Clear only after this explicit acknowledgement.
+    this.pendingKeys.clearPending('fine:create');
+    this.uncertainCreate = false;
+    this.error = '';
+  }
   acknowledgeUncertainFine(): void { this.uncertainFineId = null; this.error = ''; this.message = 'برای تکرار عملیات نامطمئن، همان مبلغ، روش و شماره مرجع را حفظ کنید؛ سرور همان کلید قبلی را دریافت می‌کند.'; }
   async pay(): Promise<void> {
     const fine = this.selected;
@@ -89,7 +153,7 @@ export class FinesComponent implements OnInit {
         amount,
         method: this.method,
         referenceCode,
-        key: crypto.randomUUID(),
+        key: this.pendingKeys.keyFor(`fine:pay:${fine.id}`, { fineId: fine.id, amount, method: this.method, referenceCode }),
       };
     }
 
@@ -116,6 +180,9 @@ export class FinesComponent implements OnInit {
     }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: updated => {
         this.saving = false;
+        this.pendingKeys.complete(`fine:pay:${fine.id}`, {
+          fineId: fine.id, amount: pending.amount, method: pending.method, referenceCode: pending.referenceCode,
+        });
         this.pendingPayment = null;
         this.uncertainFineId = null;
         this.message = 'پرداخت ثبت شد.';
@@ -126,6 +193,7 @@ export class FinesComponent implements OnInit {
         this.saving = false;
         if (error instanceof HttpErrorResponse && error.status >= 400
             && error.status < 500 && error.status !== 409) {
+          this.pendingKeys.clearPending(`fine:pay:${fine.id}`);
           this.pendingPayment = null;
           this.uncertainFineId = null;
         } else {
@@ -140,6 +208,24 @@ export class FinesComponent implements OnInit {
     const fine = this.selected; if (!fine || this.saving || this.uncertainFineId === fine.id || this.pendingPayment?.fineId === fine.id || !this.waiverReason.trim() || this.waiverReason.length > 500) { this.error = 'دلیل بخشودگی را وارد کنید.'; return; }
     this.saving = true; const ok = await this.confirm.confirm({ title: 'بخشودگی جریمه', message: `ماندهٔ جریمهٔ ${fine.id} بخشوده شود؟`, confirmLabel: 'بخشودگی' });
     if (!ok || this.destroy.destroyed) { this.saving = false; return; }
-    this.http.post<Fine>(`${this.url}/${fine.id}/waive`, { reason: this.waiverReason.trim() }).pipe(takeUntilDestroyed(this.destroy)).subscribe({ next: updated => { this.saving = false; this.message = 'بخشودگی ثبت شد.'; this.select(updated); this.load(this.page); }, error: error => { this.saving = false; this.uncertainFineId = fine.id; this.error = `${apiErrorMessage(error)} نتیجهٔ بخشودگی را پیش از تلاش دوباره از سرور بررسی کنید.`; this.load(this.page); } });
+    const payload = { fineId: fine.id, reason: this.waiverReason.trim() };
+    this.pendingKeys.withKey(`fine:waive:${fine.id}`, payload, key =>
+      this.http.post<Fine>(`${this.url}/${fine.id}/waive`, { reason: payload.reason }, {
+        headers: { 'Idempotency-Key': key },
+      }),
+    ).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: updated => {
+        this.saving = false;
+        this.pendingKeys.complete(`fine:waive:${fine.id}`, payload);
+        this.uncertainFineId = null;
+        this.message = 'بخشودگی ثبت شد.';
+        this.select(updated); this.load(this.page);
+      },
+      error: error => {
+        this.saving = false; this.uncertainFineId = fine.id;
+        this.error = `${apiErrorMessage(error)} نتیجهٔ بخشودگی را پیش از تلاش دوباره از سرور بررسی کنید؛ همان کلید حفظ شده است.`;
+        this.load(this.page);
+      },
+    });
   }
 }
