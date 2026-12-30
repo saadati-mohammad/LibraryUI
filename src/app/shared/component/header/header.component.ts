@@ -179,7 +179,7 @@ export class HeaderComponent {
     if (this.permissions.has(PERMISSIONS.membersEdit)) {
       quickActions.push({
         id: 'quick:create-member', path: '/person', label: 'افزودن عضو جدید',
-        icon: 'person_add', group: 'عملیات سریع', intent: 'createMember',
+        icon: 'person', group: 'عملیات سریع', intent: 'createMember',
       });
     }
     if (this.permissions.has(PERMISSIONS.circulationLoan)) {
