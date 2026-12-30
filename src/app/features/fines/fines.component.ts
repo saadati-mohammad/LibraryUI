@@ -33,7 +33,14 @@ interface PendingFinePayment { fineId: number; amount: number; method: string; r
 export class FinesComponent implements OnInit {
   private readonly http = inject(HttpClient); private readonly destroy = inject(DestroyRef); private readonly confirm = inject(ConfirmationService);
   private readonly pendingKeys = inject(PendingMutationKeyService);
-  private paymentsRequest?: Subscription; private ledgerRequest?: Subscription;
+  private paymentsRequest?: Subscription;
+  private ledgerRequest?: Subscription;
+  private listRequest?: Subscription;
+  private backfillRequest?: Subscription;
+  private listRequestId = 0;
+  private paymentsRequestId = 0;
+  private ledgerRequestId = 0;
+  private backfillRequestId = 0;
   private readonly url = `${environment.apiUrl}/fines`;
   fines: Fine[] = []; page = 0; pages = 0; status = ''; loading = false; saving = false; error = ''; listError = ''; message = '';
   receiptFields: ReceiptField[] | null = null;
@@ -65,13 +72,33 @@ export class FinesComponent implements OnInit {
   /** Grouped Persian digits for money amounts (row 125); the currency code still follows. */
   money(value: number | null | undefined): string { return formatFaNumber(value ?? 0); }
   load(page = 0): void {
-    if (this.loading) return; this.loading = true; this.listError = '';
+    if (!Number.isSafeInteger(page) || page < 0) return;
+    const requestId = ++this.listRequestId;
+    this.listRequest?.unsubscribe();
+    this.loading = true;
+    this.listError = '';
+
     let params = new HttpParams().set('page', page).set('size', 20);
     if (this.status) params = params.set('status', this.status);
-    this.http.get<PaginatedResponse<Fine>>(this.url, { params }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
-      next: result => { this.fines = result.content; this.page = result.number; this.pages = result.totalPages; this.loading = false; },
-      error: error => { this.loading = false; this.listError = apiErrorMessage(error, 'فهرست جریمه‌ها دریافت نشد.'); },
-    });
+
+    this.listRequest = this.http.get<PaginatedResponse<Fine>>(this.url, { params })
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: result => {
+          if (requestId !== this.listRequestId) return;
+          this.listRequest = undefined;
+          this.fines = result.content;
+          this.page = result.number;
+          this.pages = result.totalPages;
+          this.loading = false;
+        },
+        error: error => {
+          if (requestId !== this.listRequestId) return;
+          this.listRequest = undefined;
+          this.loading = false;
+          this.listError = apiErrorMessage(error, 'فهرست جریمه‌ها دریافت نشد.');
+        },
+      });
   }
   create(): void {
     if (this.saving || this.uncertainCreate) return;
@@ -105,8 +132,14 @@ export class FinesComponent implements OnInit {
       this.error = 'ابتدا درخواست پرداخت نامطمئن قبلی را با همان کلید تعیین تکلیف کنید.';
       return;
     }
-    this.paymentsRequest?.unsubscribe(); this.ledgerRequest?.unsubscribe();
-    this.paymentsLoading = false; this.ledgerLoading = false;
+    this.paymentsRequestId++;
+    this.ledgerRequestId++;
+    this.paymentsRequest?.unsubscribe();
+    this.ledgerRequest?.unsubscribe();
+    this.paymentsRequest = undefined;
+    this.ledgerRequest = undefined;
+    this.paymentsLoading = false;
+    this.ledgerLoading = false;
     this.selected = fine; this.receiptFields = null;
     this.paymentAmount = fine.outstandingAmount; this.method = 'CASH'; this.reference = ''; this.waiverReason = '';
     const pendingPay = this.pendingKeys.readPending<{fineId:number;amount:number;method:string;referenceCode:string|null}>(`fine:pay:${fine.id}`);
@@ -127,21 +160,82 @@ export class FinesComponent implements OnInit {
     this.loadPayments(); this.loadLedger();
   }
   loadPayments(): void {
-    const fine = this.selected; if (!fine || this.paymentsLoading) return; this.paymentsLoading = true; this.paymentsError = ''; this.payments = [];
-    this.paymentsRequest = this.http.get<Payment[]>(`${this.url}/${fine.id}/payments`).pipe(takeUntilDestroyed(this.destroy)).subscribe({ next: values => { if (this.selected?.id === fine.id) this.payments = values; this.paymentsLoading = false; }, error: error => { this.paymentsLoading = false; this.paymentsError = apiErrorMessage(error); } });
+    const fine = this.selected;
+    if (!fine) return;
+    const requestId = ++this.paymentsRequestId;
+    this.paymentsRequest?.unsubscribe();
+    this.paymentsLoading = true;
+    this.paymentsError = '';
+    this.payments = [];
+
+    this.paymentsRequest = this.http.get<Payment[]>(`${this.url}/${fine.id}/payments`)
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: values => {
+          if (requestId !== this.paymentsRequestId || this.selected?.id !== fine.id) return;
+          this.paymentsRequest = undefined;
+          this.payments = values;
+          this.paymentsLoading = false;
+        },
+        error: error => {
+          if (requestId !== this.paymentsRequestId || this.selected?.id !== fine.id) return;
+          this.paymentsRequest = undefined;
+          this.paymentsLoading = false;
+          this.paymentsError = apiErrorMessage(error, 'سوابق پرداخت دریافت نشد.');
+        },
+      });
   }
   loadLedger(): void {
-    const fine = this.selected; if (!fine || this.ledgerLoading) return; this.ledgerLoading = true; this.ledgerError = ''; this.ledger = [];
-    this.ledgerRequest = this.http.get<LedgerEntry[]>(`${this.url}/${fine.id}/ledger`).pipe(takeUntilDestroyed(this.destroy)).subscribe({ next: values => { if (this.selected?.id === fine.id) this.ledger = values; this.ledgerLoading = false; }, error: error => { this.ledgerLoading = false; this.ledgerError = apiErrorMessage(error); } });
+    const fine = this.selected;
+    if (!fine) return;
+    const requestId = ++this.ledgerRequestId;
+    this.ledgerRequest?.unsubscribe();
+    this.ledgerLoading = true;
+    this.ledgerError = '';
+    this.ledger = [];
+
+    this.ledgerRequest = this.http.get<LedgerEntry[]>(`${this.url}/${fine.id}/ledger`)
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: values => {
+          if (requestId !== this.ledgerRequestId || this.selected?.id !== fine.id) return;
+          this.ledgerRequest = undefined;
+          this.ledger = values;
+          this.ledgerLoading = false;
+        },
+        error: error => {
+          if (requestId !== this.ledgerRequestId || this.selected?.id !== fine.id) return;
+          this.ledgerRequest = undefined;
+          this.ledgerLoading = false;
+          this.ledgerError = apiErrorMessage(error, 'دفتر جریمه دریافت نشد.');
+        },
+      });
   }
   loadBackfillPreview(page = 0): void {
-    if (this.backfillLoading || page < 0) return;
-    this.backfillLoading = true; this.backfillError = ''; this.backfillMessage = '';
+    if (!Number.isSafeInteger(page) || page < 0 || this.backfillLoading) return;
+    const requestId = ++this.backfillRequestId;
+    this.backfillRequest?.unsubscribe();
+    this.backfillLoading = true;
+    this.backfillError = '';
+    this.backfillMessage = '';
+
     const params = new HttpParams().set('page', page).set('limit', this.backfillLimit);
-    this.http.get<LedgerBackfillResult>(`${this.url}/ledger/backfill/preview`, { params })
-      .pipe(takeUntilDestroyed(this.destroy)).subscribe({
-        next: result => { this.backfillPreview = result; this.backfillPage = page; this.backfillLoading = false; },
-        error: error => { this.backfillLoading = false; this.backfillError = apiErrorMessage(error, 'پیش‌نمایش تطبیق دفتر قدیمی دریافت نشد.'); },
+    this.backfillRequest = this.http.get<LedgerBackfillResult>(`${this.url}/ledger/backfill/preview`, { params })
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: result => {
+          if (requestId !== this.backfillRequestId) return;
+          this.backfillRequest = undefined;
+          this.backfillPreview = result;
+          this.backfillPage = page;
+          this.backfillLoading = false;
+        },
+        error: error => {
+          if (requestId !== this.backfillRequestId) return;
+          this.backfillRequest = undefined;
+          this.backfillLoading = false;
+          this.backfillError = apiErrorMessage(error, 'پیش‌نمایش تطبیق دفتر قدیمی دریافت نشد.');
+        },
       });
   }
 
