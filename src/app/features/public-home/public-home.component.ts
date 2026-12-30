@@ -28,6 +28,9 @@ export class PublicHomeComponent implements OnInit {
   /** Up to three cover ids per category for the collage cards (row 133). */
   readonly categoryCovers = signal<Record<string, number[]>>({});
   readonly books = signal<PublicBook[]>([]);
+  readonly popularBooks = signal<PublicBook[]>([]);
+  readonly popularLoading = signal(false);
+  readonly popularFailed = signal(false);
   readonly categories = signal<PublicCategory[]>([]);
   readonly loading = signal(true);
   readonly failed = signal(false);
@@ -38,10 +41,35 @@ export class PublicHomeComponent implements OnInit {
     this.title.setTitle('کتابخانه | کشف کتاب‌های تازه');
     this.meta.updateTag({ name: 'description', content: 'در فهرست کتابخانه جست‌وجو کنید، موضوع‌های گوناگون را ببینید و کتاب بعدی‌تان را پیدا کنید.' });
     this.loadBooks();
+    this.loadPopularBooks();
     this.loadCategories();
   }
 
   retryBooks(): void { this.loadBooks(); }
+
+  /** Show popularity only when the public projection actually supplies real loan counts. */
+  retryPopularBooks(): void { this.loadPopularBooks(); }
+
+  private loadPopularBooks(): void {
+    this.popularLoading.set(true);
+    this.popularFailed.set(false);
+    this.catalog.list({ page: 0, size: 6, sort: 'loanCount,desc' })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: page => {
+          const ranked = page.content
+            .filter(book => typeof book.loanCount === 'number' && book.loanCount > 0)
+            .sort((a, b) => (b.loanCount ?? 0) - (a.loanCount ?? 0))
+            .slice(0, 4);
+          this.popularBooks.set(ranked);
+          this.popularLoading.set(false);
+        },
+        error: () => {
+          this.popularFailed.set(true);
+          this.popularLoading.set(false);
+        },
+      });
+  }
 
   private loadBooks(): void {
     this.loading.set(true);
