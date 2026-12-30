@@ -21,8 +21,6 @@ export class PublicHomeComponent implements OnInit {
   private readonly meta = inject(Meta);
 
   readonly info = LIBRARY_INFO;
-  /** Hero search scope (row 133), forwarded to the catalog as `scope`. */
-  readonly scope = signal<'all' | 'title' | 'author' | 'isbn'>('all');
   readonly totalTitles = signal<number | null>(null);
   readonly categoryTotal = signal(0);
   /** Up to three cover ids per category for the collage cards (row 133). */
@@ -125,7 +123,6 @@ export class PublicHomeComponent implements OnInit {
   search(query: string): void {
     const params: Record<string, string> = {};
     if (query.trim()) params['q'] = query.trim();
-    if (this.scope() !== 'all') params['scope'] = this.scope();
     this.router.navigate(['/catalog'], { queryParams: params });
   }
 
