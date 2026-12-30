@@ -31,7 +31,7 @@ import type { InputDeviceRuntimeProfile, InputFormPolicy } from '../../core/mode
 import { isKeyboardWedgeAllowed, keyboardWedgeProfileFor } from '../../core/util/input-device-policy.util';
 import { PaginatedResponse } from '../../core/model/paginated-response.model';
 import { downloadUrl, EXCEL_FILE_RULES, IMAGE_FILE_RULES, storedImageToFile } from '../../shared/util/file.util';
-import { normalizeFaInput, normalizePhone, toEnglishDigits } from '../../core/util/persian-text.util';
+import { formatFaNumber, normalizeFaInput, normalizePhone, toEnglishDigits } from '../../core/util/persian-text.util';
 import { ConfirmationService } from '../../shared/service/confirmation.service';
 import { DateInputComponent } from '../../shared/component/date-input/date-input.component';
 import { currentTehranDateIso } from '../../core/util/date.util';
@@ -223,6 +223,8 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
       { columnDef: 'active', header: 'وضعیت', cell: (el: PersonModel) => el.active ? 'فعال' : 'غیرفعال', badgeClass: (el: PersonModel) => el.active ? 'status-badge status-active' : 'status-badge status-inactive' }
     ];
   }
+
+  formatPlanNumber(value: number): string { return formatFaNumber(value); }
 
   get selectedMembershipPlan(): MembershipPlanOption | null {
     if (this.membershipPlansLoading || this.membershipPlansError) return null;
