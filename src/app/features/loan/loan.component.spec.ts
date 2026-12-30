@@ -3,11 +3,11 @@ import { PLATFORM_ID } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideRouter, Router } from '@angular/router';
+import { convertToParamMap, provideRouter, Router } from '@angular/router';
 import { By } from '@angular/platform-browser';
 import { MatAutocompleteTrigger } from '@angular/material/autocomplete';
 import { ToastService } from '../../core/service/toast.service';
-import { of, Subject, throwError } from 'rxjs';
+import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 
 import { LoanComponent } from './loan.component';
 import { BookLoanService } from '../../core/service/book-loan.service';
@@ -100,6 +100,25 @@ describe('LoanComponent', () => {
         fixture = TestBed.createComponent(LoanComponent);
         component = fixture.componentInstance;
         fixture.detectChanges();
+    });
+
+    it('opens the validated loan form from a one-shot create query intent', () => {
+        const queryParams = new BehaviorSubject(convertToParamMap({ create: 'loan' }));
+        (component as unknown as { route: unknown }).route = {
+            queryParamMap: queryParams.asObservable(),
+        };
+        const router = TestBed.inject(Router);
+        const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+        component.ngOnInit();
+
+        expect(component.isLoanModalVisible).toBe(true);
+        expect(navigateSpy).toHaveBeenCalledWith([], {
+            relativeTo: expect.anything(),
+            queryParams: { create: null },
+            queryParamsHandling: 'merge',
+            replaceUrl: true,
+        });
     });
 
     it('renders the loans returned by the service', () => {
