@@ -1,4 +1,4 @@
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { isPlatformBrowser } from '@angular/common';
 import { Component, DestroyRef, HostListener, inject, OnInit, PLATFORM_ID, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -568,6 +568,7 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
   filtersForm: FormGroup;
 
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly personSearch$ = new Subject<string>();
   private readonly bookSearch$ = new Subject<string>();
@@ -597,6 +598,18 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
 
   ngOnInit(): void {
     this.setupTableColumns();
+
+    // Command-palette quick action opens the existing validated loan-creation workflow.
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      if (params.get('create') !== 'loan' || this.isLoanModalVisible) return;
+      this.openLoanModal();
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { create: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    });
     this.itemBookId$.pipe(
       switchMap(bookId => {
         this.loanForm.get('bookItemId')?.setValue(null);
