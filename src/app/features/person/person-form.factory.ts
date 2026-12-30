@@ -40,7 +40,6 @@ export class PersonFormFactory {
       // Soft-deleted members stay hidden unless explicitly requested.
       active: [true],
     }, { validators: membershipDateRange });
-    });
   }
 
   createImportForm(): FormGroup {
