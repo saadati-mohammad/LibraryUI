@@ -163,7 +163,7 @@ export class HeaderComponent {
     if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey
       && !target?.closest('input, textarea, select, [contenteditable="true"]')) {
       event.preventDefault();
-      this.shortcutsOpen.update(open => !open);
+      this.toggleHelpCenter();
       return;
     }
 
@@ -364,6 +364,12 @@ export class HeaderComponent {
       return;
     }
     void this.router.navigateByUrl(command.path);
+  }
+
+  toggleHelpCenter(): void {
+    const nextOpen = !this.shortcutsOpen();
+    this.shortcutsOpen.set(nextOpen);
+    if (!nextOpen) this.whatsNewOpen.set(false);
   }
 
   startOnboarding(): void {
