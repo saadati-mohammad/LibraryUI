@@ -382,6 +382,24 @@
           @if (currentPlanIsUnlisted) {
             <p class="text-sm text-amber-700">طرح فعلی عضو در فهرست طرح‌های قابل تخصیص نیست؛ در صورت غیرفعال‌شدن طرح، می‌توانید آن را نگه دارید یا «بدون طرح اختصاصی» را انتخاب کنید.</p>
           }
+          @if (selectedMembershipPlan; as plan) {
+            <section class="membership-plan-summary" aria-label="جزئیات طرح عضویت انتخاب‌شده">
+              <div class="membership-plan-summary-heading">
+                <strong>{{ plan.name }}</strong>
+                <span>قواعد این عضو پس از ذخیره از این طرح خوانده می‌شود.</span>
+              </div>
+              @if (plan.description) {
+                <p class="membership-plan-description">{{ plan.description }}</p>
+              }
+              <dl class="membership-plan-metrics">
+                <div><dt>مدت هر امانت</dt><dd>{{ formatPlanNumber(plan.loanDays) }} روز</dd></div>
+                <div><dt>سقف امانت هم‌زمان</dt><dd>{{ formatPlanNumber(plan.maxLoans) }} عنوان</dd></div>
+                <div><dt>سقف تمدید</dt><dd>{{ formatPlanNumber(plan.maxRenewals) }} بار</dd></div>
+                <div><dt>سقف رزرو فعال</dt><dd>{{ formatPlanNumber(plan.maxReservations) }} مورد</dd></div>
+                <div><dt>جریمهٔ هر روز دیرکرد</dt><dd>{{ formatPlanNumber(plan.finePerDay) }} ریال</dd></div>
+              </dl>
+            </section>
+          }
         </div>
         <div class="flex items-center mt-6">
           <!-- چک‌باکس بومی با mat-slide-toggle جایگزین شد (برچسب صحیح + صفحه‌کلید). -->
