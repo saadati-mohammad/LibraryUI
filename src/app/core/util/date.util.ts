@@ -1,71 +1,57 @@
 import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 
 /**
- * Calendar-date validators for the ISO (`yyyy-MM-dd`) strings that `<input type="date">`
- * and the backend's `LocalDate` fields both use.
- *
- * They live in one place because the book publication-date, the member birth-date and
- * the reservation expiry-date rules are the same rule with different bounds, and the
- * previous free-text inputs validated none of them.
+ * Calendar-date validators for ISO yyyy-MM-dd values shared by native date
+ * inputs and the backend LocalDate fields. Validation is independent of the
+ * visitor's timezone; the library's operating calendar is Asia/Tehran.
  */
 
-/** Parses an ISO `yyyy-MM-dd` string into a local-noon Date, or null when malformed. */
+function currentTehranDateIso(now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Tehran',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(now);
+  const value = (type: string): string => parts.find(part => part.type === type)?.value ?? '';
+  return `${value('year')}-${value('month')}-${value('day')}`;
+}
+
+/** True only for a real Gregorian calendar date in the exact ISO shape. */
 export function parseIsoDate(value: unknown): Date | null {
-  if (typeof value !== 'string' || value.length === 0) {
-    return null;
-  }
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!match) {
-    return null;
-  }
-  const [, year, month, day] = match;
-  const date = new Date(Number(year), Number(month) - 1, Number(day), 12, 0, 0, 0);
-  // Rejects rollovers such as 2025-02-31, which the Date constructor would accept.
-  if (
-    date.getFullYear() !== Number(year) ||
-    date.getMonth() !== Number(month) - 1 ||
-    date.getDate() !== Number(day)
-  ) {
+  if (typeof value !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return null;
+  const [yearText, monthText, dayText] = value.split('-');
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const day = Number(dayText);
+  const date = new Date(0);
+  date.setUTCHours(12, 0, 0, 0);
+  date.setUTCFullYear(year, month - 1, day);
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
     return null;
   }
   return date;
 }
 
-/** Midnight today, in local time — the reference point for "not in the future". */
-function startOfToday(): Date {
-  const now = new Date();
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
-}
-
 /** Validator: the value must be empty or a real calendar date. */
 export const isoDate: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
   const value = control.value;
-  if (value === null || value === undefined || value === '') {
-    return null;
-  }
+  if (value === null || value === undefined || value === '') return null;
   return parseIsoDate(value) ? null : { isoDate: true };
 };
 
-/**
- * Validator: the value must be empty or today-or-earlier.
- *
- * Used for a member's birth date and a book's publication date. Compared at day
- * granularity so "today" is always valid regardless of the time of day.
- */
+/** Validator: the value must be empty or today-or-earlier in the Tehran calendar. */
 export const notFutureDate: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
-  const date = parseIsoDate(control.value);
-  if (!date) {
-    return null;
-  }
-  date.setHours(0, 0, 0, 0);
-  return date.getTime() <= startOfToday().getTime() ? null : { notFutureDate: true };
+  const value = control.value;
+  if (value === null || value === undefined || value === '') return null;
+  if (!parseIsoDate(value)) return { isoDate: true };
+  return String(value) <= currentTehranDateIso() ? null : { notFutureDate: true };
 };
 
-/** Validator: the value must be empty or today-or-later (a reservation expiry). */
+/** Validator: the value must be empty or today-or-later in the Tehran calendar. */
 export const notPastDate: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
-  const date = parseIsoDate(control.value);
-  if (!date) {
-    return null;
-  }
-  return date.getTime() >= startOfToday().getTime() ? null : { notPastDate: true };
+  const value = control.value;
+  if (value === null || value === undefined || value === '') return null;
+  if (!parseIsoDate(value)) return { isoDate: true };
+  return String(value) >= currentTehranDateIso() ? null : { notPastDate: true };
 };
