@@ -101,6 +101,26 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
   quickNotice = '';
   quickBusy = false;
   quickReturnValue = '';
+  private quickMemberInputPolicy: InputFormPolicy | null = null;
+  private quickCheckoutInputPolicy: InputFormPolicy | null = null;
+  private quickPolicyRequestId = 0;
+
+  get quickMemberWedgeProfile(): InputDeviceRuntimeProfile | null {
+    return this.quickMemberInputPolicy?.deviceProfiles?.find(profile => profile.typeKey === 'KEYBOARD_WEDGE') ?? null;
+  }
+  get quickBookWedgeProfile(): InputDeviceRuntimeProfile | null {
+    return this.quickCheckoutInputPolicy?.deviceProfiles?.find(profile => profile.typeKey === 'KEYBOARD_WEDGE') ?? null;
+  }
+  get quickMemberScannerAllowed(): boolean {
+    return !this.quickMemberInputPolicy
+      || this.quickMemberInputPolicy.allowedSources.includes('KEYBOARD_WEDGE')
+      || this.quickMemberWedgeProfile !== null;
+  }
+  get quickBookScannerAllowed(): boolean {
+    return !this.quickCheckoutInputPolicy
+      || this.quickCheckoutInputPolicy.allowedSources.includes('KEYBOARD_WEDGE')
+      || this.quickBookWedgeProfile !== null;
+  }
 
   // --- Row 91: offline queue for quick-desk loans ------------------------------
   private static readonly QUICK_QUEUE_KEY = 'loan-quick-desk-queue-v2';
@@ -194,11 +214,30 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
   openQuickDesk(): void {
     this.quickDeskVisible = true;
     this.toggleQuickFullscreen(true);
+    this.loadQuickDeskPolicies();
     setTimeout(() => document.getElementById('quickMemberScan')?.focus(), 50);
   }
 
+  private loadQuickDeskPolicies(): void {
+    const requestId = ++this.quickPolicyRequestId;
+    this.quickMemberInputPolicy = null;
+    this.quickCheckoutInputPolicy = null;
+
+    forkJoin({
+      member: this.inputDevices.effectivePolicy('member-lookup').pipe(catchError(() => of(null))),
+      checkout: this.inputDevices.effectivePolicy('loan-checkout').pipe(catchError(() => of(null))),
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(result => {
+      if (requestId !== this.quickPolicyRequestId || !this.quickDeskVisible) return;
+      this.quickMemberInputPolicy = result.member;
+      this.quickCheckoutInputPolicy = result.checkout;
+    });
+  }
+
   closeQuickDesk(): void {
+    this.quickPolicyRequestId++;
     this.quickDeskVisible = false;
+    this.quickMemberInputPolicy = null;
+    this.quickCheckoutInputPolicy = null;
     this.toggleQuickFullscreen(false);
   }
 
