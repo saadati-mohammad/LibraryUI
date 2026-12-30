@@ -102,7 +102,7 @@ export class FinesComponent implements OnInit {
 
   dateTime(value: string | null | undefined): string {
     if (!value) return '---';
-    const hasExplicitZone = /(?:Z|[+-]\\d{2}:?\\d{2})$/i.test(value);
+    const hasExplicitZone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value);
     // Keep an unzoned server LocalDateTime unchanged rather than shifting it by the browser timezone.
     if (!hasExplicitZone) return value.replace('T', ' ');
     const date = new Date(value);
