@@ -230,6 +230,7 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
     if (filters.email) filters.email = normalizeFaInput(filters.email).toLowerCase();
     if (filters.phone) filters.phone = normalizePhone(filters.phone);
     if (filters.nationalId) filters.nationalId = toEnglishDigits(filters.nationalId).replace(/\D/g, '');
+    if (filters.address) filters.address = normalizeFaInput(filters.address);
 
     this.personService.getPersonList(filters, this.currentPage, this.pageSize, this.sortParam())
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -285,6 +286,10 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
   }
 
   applyFilters(): void {
+    if (this.personFiltersForm.invalid) {
+      this.personFiltersForm.markAllAsTouched();
+      return;
+    }
     this.resetPageAndReload();
     this.filterPanelOpenState = false;
   }
