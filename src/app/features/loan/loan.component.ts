@@ -100,6 +100,8 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
   quickMemberActiveLoans: number | null = null;
   quickBookScan = '';
   quickItems: { bookId: number; title: string }[] = [];
+  private quickMemberLookupRequestId = 0;
+  private quickBookLookupRequestId = 0;
   quickNotice = '';
   quickBusy = false;
   quickReturnValue = '';
@@ -233,6 +235,8 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
 
   closeQuickDesk(): void {
     this.quickPolicyRequestId++;
+    this.quickMemberLookupRequestId++;
+    this.quickBookLookupRequestId++;
     this.quickDeskVisible = false;
     this.quickMemberInputPolicy = null;
     this.quickCheckoutInputPolicy = null;
@@ -256,38 +260,66 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
   quickScanMember(): void {
     const scanned = this.quickMemberScan.trim();
     this.quickMemberScan = '';
-    this.quickMember = null;
-    this.quickMemberActiveLoans = null;
+    const requestId = ++this.quickMemberLookupRequestId;
+    this.quickBookLookupRequestId++;
     const nationalId = scanned
       .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
       .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+
     if (!isValidNationalCode(nationalId)) {
       this.quickNotice = 'کد ملی عضو معتبر نیست؛ ده رقم و رقم کنترل آن را بررسی کنید.';
       this.scanFeedback(false);
       return;
     }
+
+    // Never let a queued book list silently move from one member to another.
+    const currentNationalId = this.quickMember?.nationalId ?? null;
+    if (this.quickItems.length && currentNationalId && currentNationalId !== nationalId) {
+      this.quickNotice = 'کتاب‌هایی در صف برای عضو فعلی وجود دارد؛ ابتدا آن‌ها را ثبت کنید یا از صف حذف کنید، سپس عضو دیگری انتخاب کنید.';
+      this.scanFeedback(false);
+      return;
+    }
+
+    this.quickMember = null;
+    this.quickMemberActiveLoans = null;
     this.personService.getPersonList({ active: true, nationalId }, 0, SEARCH_PAGE_SIZE)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) => {
+          if (requestId !== this.quickMemberLookupRequestId) return;
           const matches = result.content.filter((p) => p.nationalId === nationalId);
           if (matches.length !== 1 || typeof matches[0]?.id !== 'number') {
             this.quickNotice = 'عضویی با این کد ملی پیدا نشد.';
             this.scanFeedback(false);
             return;
           }
+
           this.quickMember = matches[0];
           this.scanFeedback(true);
+          const memberId = matches[0].id;
           this.loanService.getLoanList({ personNationalId: nationalId, status: 'ON_LOAN' }, 0, 1)
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe({
-              next: (page) => { this.quickMemberActiveLoans = page.totalElements; },
-              error: () => { this.quickMemberActiveLoans = null; },
+              next: (page) => {
+                if (requestId === this.quickMemberLookupRequestId && this.quickMember?.id === memberId) {
+                  this.quickMemberActiveLoans = page.totalElements;
+                }
+              },
+              error: () => {
+                if (requestId === this.quickMemberLookupRequestId && this.quickMember?.id === memberId) {
+                  this.quickMemberActiveLoans = null;
+                }
+              },
             });
           this.quickNotice = `عضو «${matches[0].firstName ?? ''} ${matches[0].lastName ?? ''}» انتخاب شد؛ نسخه‌ها را اسکن کنید.`;
-          setTimeout(() => document.getElementById('quickBookScan')?.focus(), 50);
+          setTimeout(() => {
+            if (requestId === this.quickMemberLookupRequestId && this.quickMember?.id === memberId) {
+              document.getElementById('quickBookScan')?.focus();
+            }
+          }, 50);
         },
         error: () => {
+          if (requestId !== this.quickMemberLookupRequestId) return;
           this.quickNotice = 'جست‌وجوی عضو انجام نشد؛ اتصال شبکه را بررسی کنید.';
           this.scanFeedback(false);
         },
@@ -298,7 +330,9 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
   quickScanBook(): void {
     const raw = this.quickBookScan.trim();
     this.quickBookScan = '';
-    if (!this.quickMember) {
+    const requestId = ++this.quickBookLookupRequestId;
+    const memberId = this.quickMember?.id ?? null;
+    if (!this.quickMember || typeof memberId !== 'number') {
       this.quickNotice = 'ابتدا کارت عضو را اسکن کنید.';
       this.scanFeedback(false);
       return;
@@ -313,6 +347,7 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) => {
+          if (requestId !== this.quickBookLookupRequestId || this.quickMember?.id !== memberId) return;
           const matches = result.content.filter((b) => normalizeIsbn((isbn.length === 10 ? b.isbn10 : b.isbn13) ?? '') === isbn);
           if (matches.length !== 1 || result.totalElements > 1 || typeof matches[0]?.id !== 'number') {
             this.quickNotice = matches.length || result.totalElements > 1
@@ -331,6 +366,7 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
           this.scanFeedback(true);
         },
         error: () => {
+          if (requestId !== this.quickBookLookupRequestId || this.quickMember?.id !== memberId) return;
           this.quickNotice = 'جست‌وجوی کتاب انجام نشد؛ اتصال شبکه را بررسی کنید.';
           this.scanFeedback(false);
         },
