@@ -37,6 +37,7 @@ import { ConfirmationService } from '../../shared/service/confirmation.service';
 import { PagedFilterPage } from '../../shared/component/paged-filter-page';
 import { KeyboardWedgeScannerDirective } from '../../shared/directive/keyboard-wedge-scanner.directive';
 import type { InputDeviceRuntimeProfile, InputFormPolicy } from '../../core/model/input-device.model';
+import { isKeyboardWedgeAllowed, keyboardWedgeProfileFor } from '../../core/util/input-device-policy.util';
 
 interface QueuedLoanRequest {
   request: CreateLoanRequest;
@@ -107,20 +108,16 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
   private quickPolicyRequestId = 0;
 
   get quickMemberWedgeProfile(): InputDeviceRuntimeProfile | null {
-    return this.quickMemberInputPolicy?.deviceProfiles?.find(profile => profile.typeKey === 'KEYBOARD_WEDGE') ?? null;
+    return keyboardWedgeProfileFor(this.quickMemberInputPolicy);
   }
   get quickBookWedgeProfile(): InputDeviceRuntimeProfile | null {
-    return this.quickCheckoutInputPolicy?.deviceProfiles?.find(profile => profile.typeKey === 'KEYBOARD_WEDGE') ?? null;
+    return keyboardWedgeProfileFor(this.quickCheckoutInputPolicy);
   }
   get quickMemberScannerAllowed(): boolean {
-    return !this.quickMemberInputPolicy
-      || this.quickMemberInputPolicy.allowedSources.includes('KEYBOARD_WEDGE')
-      || this.quickMemberWedgeProfile !== null;
+    return isKeyboardWedgeAllowed(this.quickMemberInputPolicy);
   }
   get quickBookScannerAllowed(): boolean {
-    return !this.quickCheckoutInputPolicy
-      || this.quickCheckoutInputPolicy.allowedSources.includes('KEYBOARD_WEDGE')
-      || this.quickBookWedgeProfile !== null;
+    return isKeyboardWedgeAllowed(this.quickCheckoutInputPolicy);
   }
 
   // --- Row 91: offline queue for quick-desk loans ------------------------------
@@ -670,7 +667,7 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
     this.inputDevices.effectivePolicy('loan-return').subscribe({
       next: policy => {
         this.returnInputPolicy = policy;
-        this.returnScannerAllowed = policy.allowedSources.includes('KEYBOARD_WEDGE') || !!this.returnWedgeProfile;
+        this.returnScannerAllowed = isKeyboardWedgeAllowed(policy);
       },
       error: () => { this.returnScannerAllowed = true; },
     });
@@ -761,7 +758,7 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
     this.inputDevices.effectivePolicy('loan-checkout').subscribe({
       next: policy => {
         this.checkoutInputPolicy = policy;
-        this.scannerInputAllowed = policy.allowedSources.includes('KEYBOARD_WEDGE') || !!this.checkoutWedgeProfile;
+        this.scannerInputAllowed = isKeyboardWedgeAllowed(policy);
       },
       // Manual entry remains available when the policy service cannot be reached.
       error: () => { this.scannerInputAllowed = true; },
@@ -838,11 +835,11 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
   }
 
   get checkoutWedgeProfile(): InputDeviceRuntimeProfile | null {
-    return this.checkoutInputPolicy?.deviceProfiles?.find(profile => profile.typeKey === 'KEYBOARD_WEDGE') ?? null;
+    return keyboardWedgeProfileFor(this.checkoutInputPolicy);
   }
 
   get returnWedgeProfile(): InputDeviceRuntimeProfile | null {
-    return this.returnInputPolicy?.deviceProfiles?.find(profile => profile.typeKey === 'KEYBOARD_WEDGE') ?? null;
+    return keyboardWedgeProfileFor(this.returnInputPolicy);
   }
 
   handleCheckoutWedgeScan(value: string): void {
