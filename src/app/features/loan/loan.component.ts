@@ -701,6 +701,10 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
   protected override reloadPage(): void { this.loadLoans(); }
 
   applyFilters(): void {
+    if (this.filtersForm.invalid) {
+      this.filtersForm.markAllAsTouched();
+      return;
+    }
     this.resetPageAndReload();
   }
 
