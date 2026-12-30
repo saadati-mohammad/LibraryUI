@@ -96,6 +96,10 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
   /** Set only when the operator cleared the picker of a member who had a picture. */
   private pictureRemovalArmed = false;
   private pictureRemovalSubscription?: Subscription;
+  private personListSubscription?: Subscription;
+  private personListRequestId = 0;
+  private memberCardLookupSubscription?: Subscription;
+  private memberCardLookupRequestId = 0;
 
   override pageSizeOptions: number[] = [5, 10, 25, 50, 100];
   /** Server sort from the list headers (rows 31/119); '' restores the id default. */
@@ -182,6 +186,10 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
   }
 
   ngOnDestroy(): void {
+    this.personListRequestId++;
+    this.memberCardLookupRequestId++;
+    this.personListSubscription?.unsubscribe();
+    this.memberCardLookupSubscription?.unsubscribe();
     this.pictureRemovalSubscription?.unsubscribe();
     // Release the object URLs for every picture this page loaded.
     [...this.imageLoader.pictures.keys()].forEach((id) => this.imageLoader.forget('picture', id));
@@ -229,6 +237,8 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
   }
 
   loadPersons(): void {
+    const requestId = ++this.personListRequestId;
+    this.personListSubscription?.unsubscribe();
     this.isLoadingTable = true;
     const filters: PersonFilterModel = { ...this.personFiltersForm.value };
     // Row 125: Arabic-script variants and Persian digits never reach the API.
@@ -239,10 +249,12 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
     if (filters.nationalId) filters.nationalId = toEnglishDigits(filters.nationalId).replace(/\D/g, '');
     if (filters.address) filters.address = normalizeFaInput(filters.address);
 
-    this.personService.getPersonList(filters, this.currentPage, this.pageSize, this.sortParam())
+    this.personListSubscription = this.personService.getPersonList(filters, this.currentPage, this.pageSize, this.sortParam())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (response: PaginatedResponse<PersonModel>) => {
+          if (requestId !== this.personListRequestId) return;
+          this.personListSubscription = undefined;
           this.data = response.content;
           this.totalElements = response.totalElements;
           this.isLoadingTable = false;
@@ -252,6 +264,8 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
           );
         },
         error: (err) => {
+          if (requestId !== this.personListRequestId) return;
+          this.personListSubscription = undefined;
           console.error('Error loading persons:', err);
           if (isPlatformBrowser(this.platformId)) {
             this.toast.show('خطا در بارگذاری لیست اعضا.', { duration: 5000 });
@@ -273,22 +287,32 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
   }
 
   scanMemberCard(code: string = this.memberCardScanValue): void {
+    const requestId = ++this.memberCardLookupRequestId;
+    this.memberCardLookupSubscription?.unsubscribe();
+    this.memberCardLookupSubscription = undefined;
     const nationalId = toEnglishDigits(code).replace(/\D/g, '');
     if (!/^\d{10}$/.test(nationalId)) {
       this.memberCardScanMessage = 'کد ملی روی کارت باید ۱۰ رقم باشد.';
       return;
     }
     this.memberCardScanMessage = '';
-    this.personService.getPersonList({ active: true, nationalId }, 0, 5).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.memberCardLookupSubscription = this.personService.getPersonList({ active: true, nationalId }, 0, 5)
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: result => {
-        const matches = (result.content ?? []).filter(person => person.nationalId === nationalId);
+        if (requestId !== this.memberCardLookupRequestId) return;
+        this.memberCardLookupSubscription = undefined;
+        const matches = (result.content ?? []).filter(person => toEnglishDigits(person.nationalId ?? '').replace(/\D/g, '') === nationalId);
         if (matches.length === 1 && matches[0].id != null) {
           void this.router.navigate(['/person', matches[0].id, 'summary']);
         } else {
           this.memberCardScanMessage = matches.length > 1 ? 'چند عضو با این کد ملی پیدا شد؛ از فهرست انتخاب کنید.' : 'عضوی با این کد ملی پیدا نشد.';
         }
       },
-      error: () => { this.memberCardScanMessage = 'جست‌وجوی کارت عضو انجام نشد. دوباره تلاش کنید.'; },
+      error: () => {
+        if (requestId !== this.memberCardLookupRequestId) return;
+        this.memberCardLookupSubscription = undefined;
+        this.memberCardScanMessage = 'جست‌وجوی کارت عضو انجام نشد. دوباره تلاش کنید.';
+      },
     });
   }
 
