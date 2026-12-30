@@ -42,6 +42,8 @@ export class MemberAccountComponent implements OnInit {
   readonly profile = signal<MemberProfile | null>(null);
   readonly loans = signal<MemberLoan[]>([]);
   readonly reservations = signal<MemberReservation[]>([]);
+  readonly reservationPage = signal(0);
+  readonly reservationPageSize = 10;
   readonly fines = signal<MemberFine[]>([]);
   readonly finePage = signal(0);
   readonly finePageSize = 10;
@@ -286,6 +288,21 @@ export class MemberAccountComponent implements OnInit {
       });
   }
 
+  /** Client-side paging only: /account/reservations returns at most 50 recent entries. */
+  get visibleReservations(): MemberReservation[] {
+    const start = this.reservationPage() * this.reservationPageSize;
+    return this.reservations().slice(start, start + this.reservationPageSize);
+  }
+
+  get reservationPages(): number {
+    return Math.ceil(this.reservations().length / this.reservationPageSize);
+  }
+
+  setReservationPage(page: number): void {
+    if (!Number.isSafeInteger(page) || page < 0 || page >= this.reservationPages) return;
+    this.reservationPage.set(page);
+  }
+
   /** Client-side paging only: the current /account/fines contract returns a complete list. */
   get visibleFines(): MemberFine[] {
     const start = this.finePage() * this.finePageSize;
@@ -388,6 +405,10 @@ export class MemberAccountComponent implements OnInit {
       .subscribe({
         next: value => {
           this.reservations.set(value);
+          this.reservationPage.set(Math.min(
+            this.reservationPage(),
+            Math.max(0, Math.ceil(value.length / this.reservationPageSize) - 1),
+          ));
           this.reservationsLoading.set(false);
         },
         error: error => {
