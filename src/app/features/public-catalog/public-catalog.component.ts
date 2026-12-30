@@ -6,14 +6,14 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
 import { formatFaNumber, normalizePersianSearch } from '../../core/util/persian-text.util';
-import { coverColor } from '../../core/util/cover-color.util';
 import { PublicBook, PublicCategory } from '../../core/model/public-catalog.model';
 import { PublicCatalogService } from '../../core/service/public-catalog.service';
 import { PublicNavComponent } from '../../shared/component/public-nav/public-nav.component';
 import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
+import { BookCoverComponent } from '../../shared/component/book-cover/book-cover.component';
 
 @Component({
-  selector: 'app-public-catalog', imports: [RouterLink, PublicNavComponent, InlineAlertComponent],
+  selector: 'app-public-catalog', imports: [RouterLink, PublicNavComponent, InlineAlertComponent, BookCoverComponent],
   templateUrl: './public-catalog.component.html', styleUrl: './public-catalog.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -28,7 +28,6 @@ export class PublicCatalogComponent implements OnInit {
   private readonly meta = inject(Meta);
   readonly books = signal<PublicBook[]>([]);
   readonly view = signal<'grid' | 'list'>('grid');
-  readonly failedCovers = signal<Set<number>>(new Set());
   readonly categories = signal<PublicCategory[]>([]);
   readonly query = signal('');
   readonly subject = signal('');
@@ -121,9 +120,6 @@ export class PublicCatalogComponent implements OnInit {
   go(delta: number): void { this.navigate({ page: Math.max(0, this.page() + delta) }); }
   retry(): void { this.load(); }
   clearFilters(): void { this.router.navigate([], { relativeTo: this.route, queryParams: { q: null, subject: null, page: null, sort: null, scope: null }, queryParamsHandling: 'merge' }); }
-  markCoverFailed(id: number): void { this.failedCovers.update(ids => new Set([...ids, id])); }
-  readonly coverColor = coverColor;
-  initials(title: string): string { return (title.trim().split(/\s+/u).filter(Boolean).slice(0, 2).map(word => Array.from(word)[0]).join('') || 'ک'); }
   cover(id: number): string { return this.service.coverUrl(id); }
 
   private navigate(queryParams: Record<string, string | number | null>): void {
