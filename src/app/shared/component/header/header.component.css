@@ -275,3 +275,259 @@
 @media print { .staff-navigation,.nav-backdrop,.shortcut-help { display:none; } }
 
 @media(max-width:480px) { .toolbar-brand { display:none; } .app-header .header-content { gap:2px; } }
+
+
+/* Staff command palette — permission-filtered, keyboard-first route launcher. */
+.command-palette-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2200;
+  background: rgb(7 15 28 / 0.66);
+  backdrop-filter: blur(5px);
+}
+
+.command-palette {
+  position: fixed;
+  z-index: 2201;
+  inset-block-start: clamp(4.5rem, 9vh, 7rem);
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  width: min(42rem, calc(100vw - 2rem));
+  max-height: min(78vh, 42rem);
+  overflow: hidden;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid var(--app-light-border-color-stronger);
+  border-radius: var(--app-radius-xl, 1.25rem);
+  background: var(--app-light-bg-secondary);
+  color: var(--app-light-text-primary);
+  box-shadow: var(--app-shadow-5, 0 24px 64px rgb(15 23 42 / 0.24));
+  font-family: var(--app-font-family);
+}
+
+.command-palette-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-end: 1.1rem;
+}
+
+.command-palette-eyebrow {
+  display: block;
+  margin-block-end: 0.25rem;
+  color: var(--app-light-text-secondary);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.command-palette-heading h2 {
+  margin: 0;
+  color: var(--app-light-text-primary);
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.command-palette-close {
+  min-width: 44px;
+  min-height: 40px;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid var(--app-light-border-color-stronger);
+  border-radius: var(--app-radius-sm, 0.5rem);
+  background: var(--app-light-bg-tertiary);
+  color: var(--app-light-text-secondary);
+  cursor: pointer;
+}
+
+.command-palette-label {
+  margin-block-end: 0.45rem;
+  color: var(--app-light-text-secondary);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.command-palette-search {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 3.25rem;
+  padding-inline: 0.9rem;
+  border: 1px solid var(--app-light-border-color-stronger);
+  border-radius: var(--app-radius-md, 0.75rem);
+  background: var(--app-light-bg-primary);
+  color: var(--app-light-text-secondary);
+}
+
+.command-palette-search:focus-within {
+  border-color: var(--app-light-accent-primary);
+  outline: 3px solid rgb(var(--app-light-accent-primary-rgb) / 0.18);
+}
+
+.command-palette-search input {
+  width: 100%;
+  min-width: 0;
+  min-height: 3rem;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--app-light-text-primary);
+  font: inherit;
+}
+
+.command-palette-search input::placeholder {
+  color: var(--app-light-text-secondary);
+  opacity: 0.8;
+}
+
+.command-palette-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-height: 4rem;
+  max-height: min(48vh, 27rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin-block: 0.9rem;
+  padding: 0.15rem;
+}
+
+.command-palette-option {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3.4rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid transparent;
+  border-radius: var(--app-radius-md, 0.75rem);
+  background: transparent;
+  color: var(--app-light-text-primary);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--app-motion-fast, 100ms) ease, border-color var(--app-motion-fast, 100ms) ease;
+}
+
+.command-palette-option:hover,
+.command-palette-option.active {
+  border-color: var(--app-light-border-color-stronger);
+  background: var(--app-light-bg-tertiary);
+}
+
+.command-palette-option.active {
+  border-color: var(--app-light-accent-primary);
+  box-shadow: inset 3px 0 0 var(--app-light-accent-primary);
+}
+
+.command-palette-option:focus-visible,
+.command-palette-close:focus-visible {
+  outline: 3px solid var(--app-light-accent-primary);
+  outline-offset: 2px;
+}
+
+.command-palette-option-icon {
+  display: grid;
+  flex: 0 0 2.25rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border-radius: var(--app-radius-sm, 0.5rem);
+  background: var(--app-light-bg-tertiary);
+  color: var(--app-light-accent-primary);
+}
+
+.command-palette-option-copy {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.command-palette-option-copy strong {
+  overflow: hidden;
+  color: var(--app-light-text-primary);
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.command-palette-option-copy small {
+  color: var(--app-light-text-secondary);
+  font-size: 0.76rem;
+}
+
+.command-palette-option-enter {
+  flex: 0 0 auto;
+  color: var(--app-light-text-secondary);
+  font-size: 1.1rem;
+}
+
+.command-palette-empty {
+  margin: 0;
+  padding: 1.5rem 1rem;
+  color: var(--app-light-text-secondary);
+  text-align: center;
+}
+
+.command-palette-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem 1.1rem;
+  align-items: center;
+  padding-block-start: 0.8rem;
+  border-block-start: 1px solid var(--app-light-border-color);
+  color: var(--app-light-text-secondary);
+  font-size: 0.75rem;
+}
+
+.command-palette-footer span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.command-palette kbd {
+  min-width: 1.35rem;
+  padding: 0.1rem 0.3rem;
+  border: 1px solid var(--app-light-border-color-stronger);
+  border-radius: 0.3rem;
+  background: var(--app-light-bg-tertiary);
+  color: var(--app-light-text-primary);
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
+}
+
+@media (max-width: 480px) {
+  .command-palette {
+    inset-block-start: 0.75rem;
+    width: calc(100vw - 1rem);
+    max-height: calc(100dvh - 1.5rem);
+    padding: 1rem;
+    border-radius: var(--app-radius-lg, 1rem);
+  }
+
+  .command-palette-options {
+    max-height: 52dvh;
+  }
+
+  .command-palette-footer {
+    gap: 0.5rem;
+    font-size: 0.68rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .command-palette-option {
+    transition: none;
+  }
+}
+
+@media print {
+  .command-palette,
+  .command-palette-backdrop {
+    display: none !important;
+  }
+}
