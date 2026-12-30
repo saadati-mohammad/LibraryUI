@@ -7,6 +7,7 @@ import { PublicCatalogService } from '../../core/service/public-catalog.service'
 import { LIBRARY_INFO } from '../../core/config/library-info';
 import { formatFaNumber } from '../../core/util/persian-text.util';
 import { PublicNavComponent } from '../../shared/component/public-nav/public-nav.component';
+import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'app-public-home',
@@ -21,6 +22,11 @@ export class PublicHomeComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
+
+  private booksRequest?: Subscription;
+  private popularBooksRequest?: Subscription;
+  private categoriesRequest?: Subscription;
+  private categoryCoverRequests?: Subscription;
 
   readonly info = LIBRARY_INFO;
   readonly totalTitles = signal<number | null>(null);
@@ -51,9 +57,10 @@ export class PublicHomeComponent implements OnInit {
   retryPopularBooks(): void { this.loadPopularBooks(); }
 
   private loadPopularBooks(): void {
+    this.popularBooksRequest?.unsubscribe();
     this.popularLoading.set(true);
     this.popularFailed.set(false);
-    this.catalog.list({ page: 0, size: 6, sort: 'loanCount,desc' })
+    this.popularBooksRequest = this.catalog.list({ page: 0, size: 6, sort: 'loanCount,desc' })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: page => {
@@ -72,15 +79,16 @@ export class PublicHomeComponent implements OnInit {
   }
 
   private loadBooks(): void {
+    this.booksRequest?.unsubscribe();
     this.loading.set(true);
     this.failed.set(false);
-    this.catalog.list({ page: 0, sort: 'id,desc' }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.booksRequest = this.catalog.list({ page: 0, sort: 'id,desc' })
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: page => { this.books.set(page.content); this.totalTitles.set(page.totalElements); this.loading.set(false); },
       error: () => { this.failed.set(true); this.loading.set(false); },
     });
   }
 
-  /** Today's opening range from the shared library info (rows 80, 133). */
   /** Library opening hours use Tehran's local weekday, independent of the visitor's device timezone. */
   readonly todayHours = (() => {
     const weekday = new Intl.DateTimeFormat('fa-IR', {
@@ -129,9 +137,12 @@ export class PublicHomeComponent implements OnInit {
   retryCategories(): void { this.loadCategories(); }
 
   private loadCategories(): void {
+    this.categoriesRequest?.unsubscribe();
+    this.categoryCoverRequests?.unsubscribe();
+    this.categoryCovers.set({});
     this.categoriesLoading.set(true);
     this.categoriesFailed.set(false);
-    this.catalog.categories().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.categoriesRequest = this.catalog.categories().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: rows => {
         this.categoryTotal.set(rows.length);
         this.categories.set(rows.slice(0, 8));
@@ -143,14 +154,20 @@ export class PublicHomeComponent implements OnInit {
   }
 
   private loadCategoryCovers(rows: PublicCategory[]): void {
+    this.categoryCoverRequests?.unsubscribe();
+    const requests = new Subscription();
+    this.categoryCoverRequests = requests;
+
     for (const category of rows) {
-      this.catalog.list({ subject: category.name, page: 0, size: 6 }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      const request = this.catalog.list({ subject: category.name, page: 0, size: 6 })
+        .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: page => {
           const ids = page.content.filter(book => book.hasCover).slice(0, 3).map(book => book.id);
           if (ids.length) this.categoryCovers.update(current => ({ ...current, [category.name]: ids }));
         },
         error: () => undefined,
       });
+      requests.add(request);
     }
   }
 
