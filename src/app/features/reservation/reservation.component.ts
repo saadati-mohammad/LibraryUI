@@ -57,6 +57,8 @@ import faLocale from 'fullcalendar/locales/fa';
 import { toGregorian, toJalaali } from 'jalaali-js';
 import { DateInputComponent } from '../../shared/component/date-input/date-input.component';
 import { FaIconComponent } from '../../ui/icon/icon.component';
+import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
+import { LoadingStateComponent } from '../../shared/component/loading-state/loading-state.component';
 
 /** Bounded autocomplete page size — never fetch a thousand rows to fill a picker. */
 const SEARCH_PAGE_SIZE = 25;
