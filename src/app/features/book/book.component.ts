@@ -1,5 +1,5 @@
 import { CommonModule, isPlatformBrowser } from "@angular/common";
-import { RouterLink } from "@angular/router";
+import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { Component, DestroyRef, inject, Input, OnDestroy, OnInit, PLATFORM_ID, ChangeDetectionStrategy } from "@angular/core";
 import { ReactiveFormsModule, FormGroup, FormBuilder } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
@@ -130,6 +130,8 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
   filterPanelOpenState = false;
 
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly bookForms = inject(BookFormFactory);
   private readonly workService = inject(WorkService);
   private workSearchSubscription?: Subscription;
@@ -249,6 +251,18 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
 
     this.watchFilters(this.bookFiltersForm);
     this.watchIsbnDuplicates();
+
+    // Command-palette create action: open the real editor, then consume the one-shot query.
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      if (params.get('create') !== 'book' || this.isBookModalVisible) return;
+      this.openAddBookModal();
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { create: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    });
   }
 
   /** Row 42: debounced duplicate-ISBN lookup for the add-book form. */
