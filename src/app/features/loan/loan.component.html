@@ -62,15 +62,14 @@
             </div>
             <div>
               <label for="dueDateFrom" class="mb-1 block text-sm font-medium text-gray-700">سررسید از</label>
-              <input id="dueDateFrom" type="date" formControlName="dueDateFrom"
-                class="w-full rounded-md border border-gray-300 px-3 py-2" />
+              <app-date-input inputId="dueDateFrom" formControlName="dueDateFrom"
+                describedBy="loanDueDateFromHint"></app-date-input>
+              <small id="loanDueDateFromHint" class="mt-1 block text-xs text-gray-600">فقط امانت‌هایی که سررسیدشان از این تاریخ به بعد است.</small>
             </div>
             <div>
               <label for="dueDateTo" class="mb-1 block text-sm font-medium text-gray-700">سررسید تا</label>
-              <input id="dueDateTo" type="date" formControlName="dueDateTo"
-                [attr.aria-invalid]="filtersForm.hasError('dueDateRange') ? 'true' : null"
-                aria-describedby="loanDueDateFilterHint"
-                class="w-full rounded-md border border-gray-300 px-3 py-2" />
+              <app-date-input inputId="dueDateTo" formControlName="dueDateTo"
+                describedBy="loanDueDateFilterHint"></app-date-input>
               <small id="loanDueDateFilterHint" class="mt-1 block text-xs text-gray-600">تاریخ پایان باید برابر یا بعد از تاریخ شروع باشد.</small>
             </div>
           </div>
@@ -89,19 +88,31 @@
           </div>
         </form>
       </details>
+      @if (activeLoanFilterChips.length) {
+        <section class="active-loan-filter-chips" aria-label="فیلترهای فعال امانت">
+          <div class="active-loan-filter-heading">
+            <strong>فیلترهای اعمال‌شده</strong>
+            <button type="button" class="clear-loan-filters" (click)="resetFilters()">پاک‌کردن همه</button>
+          </div>
+          <div class="active-loan-filter-list">
+            @for (chip of activeLoanFilterChips; track chip.key) {
+              <button type="button" class="active-loan-filter-chip"
+                [attr.aria-label]="'حذف فیلتر ' + chip.label + ': ' + chip.value"
+                (click)="removeLoanFilter(chip.key)">
+                <span>{{ chip.label }}: {{ chip.value }}</span><span aria-hidden="true">×</span>
+              </button>
+            }
+          </div>
+        </section>
+      }
     </div>
 
     <!-- خطای بارگذاری با تلاش مجدد؛ قبلاً خطا بی‌صدا نادیده گرفته می‌شد. -->
     @if (loadError) {
       <div class="px-6 pt-4">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-lg border border-red-300 bg-red-50 px-4 py-3"
-          role="alert">
-          <p class="text-sm text-red-800">
-            <app-fa-icon class="align-middle text-red-700" aria-hidden="true" name="error_outline"></app-fa-icon>
-            خطا در بارگذاری امانت‌ها: {{ loadError }}
-          </p>
-          <button type="button" mat-stroked-button color="warn" (click)="loadLoans()">تلاش مجدد</button>
-        </div>
+        <app-inline-alert kind="error" title="دریافت فهرست امانت‌ها ناموفق بود"
+          [message]="loadError" actionLabel="تلاش دوباره" [dismissible]="true"
+          (actionRequested)="loadLoans()" (dismissed)="dismissLoanLoadError()" />
       </div>
     }
 
