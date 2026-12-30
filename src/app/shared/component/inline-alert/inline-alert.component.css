@@ -1,0 +1,103 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.inline-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: .8rem;
+  min-width: 0;
+  padding: .9rem 1rem;
+  border: 1px solid var(--app-info-border, #9db7d8);
+  border-inline-start-width: 4px;
+  border-radius: .8rem;
+  background: var(--app-info-bg, #eff6ff);
+  color: var(--app-info-text, #183c64);
+  line-height: 1.8;
+}
+
+.inline-alert-symbol {
+  display: grid;
+  flex: 0 0 1.65rem;
+  width: 1.65rem;
+  height: 1.65rem;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: .9rem;
+  font-weight: 850;
+  line-height: 1;
+}
+
+.inline-alert-content {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+  gap: .15rem;
+}
+
+.inline-alert-title { font-size: .92rem; font-weight: 800; }
+.inline-alert-message { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.inline-alert-action {
+  align-self: flex-start;
+  min-height: 40px;
+  margin-block-start: .45rem;
+  padding: .3rem .8rem;
+  border: 1px solid currentColor;
+  border-radius: .55rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+.inline-alert-dismiss {
+  display: grid;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 0;
+  border-radius: .55rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+.inline-alert :where(button):focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+
+.inline-alert-success {
+  border-color: var(--app-success-border, #9ac8ad);
+  background: var(--app-success-bg, #edf8f1);
+  color: var(--app-success-text, #155e36);
+}
+.inline-alert-warning {
+  border-color: var(--app-warning-border, #e3c27b);
+  background: var(--app-warning-bg, #fff8e8);
+  color: var(--app-warning-text, #744b06);
+}
+.inline-alert-error {
+  border-color: var(--app-danger-border, #e2a4a4);
+  background: var(--app-danger-bg, #fff1f1);
+  color: var(--app-danger-text, #8d2020);
+}
+.inline-alert-info {
+  border-color: var(--app-info-border, #9db7d8);
+  background: var(--app-info-bg, #eff6ff);
+  color: var(--app-info-text, #183c64);
+}
+
+@media (max-width: 480px) {
+  .inline-alert { gap: .6rem; padding: .75rem; }
+  .inline-alert-action { width: 100%; }
+}
+@media (forced-colors: active) {
+  .inline-alert, .inline-alert :where(button) { border: 1px solid CanvasText; }
+  .inline-alert-symbol { border: 1px solid currentColor; }
+}
