@@ -37,7 +37,7 @@
   }
 
   @if (loading) {
-    <p class="status" role="status">در حال دریافت اعلان‌ها…</p>
+    <app-loading-state message="در حال دریافت اعلان‌ها…" />
   } @else if (!notices.length && !error) {
     <section class="empty-state" aria-live="polite">
       <span class="empty-icon" aria-hidden="true">✓</span>
