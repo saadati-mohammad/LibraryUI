@@ -48,7 +48,7 @@
   <div class="results-heading"><h2>{{ subject() || (query() ? 'نتایج جست‌وجو' : 'همهٔ عنوان‌ها') }}</h2><span>{{ totalElements() }} عنوان</span></div>
   @if (loading()) { <p class="status" role="status">در حال دریافت کتاب‌ها…</p> }
   @else if (error()) { <app-inline-alert kind="error" title="دریافت فهرست با مشکل روبه‌رو شد" message="اتصال یا دسترسی را بررسی کنید و دوباره تلاش کنید." actionLabel="تلاش دوباره" (actionRequested)="retry()" /> }
-  @else if (!books().length) { <div class="empty"><span aria-hidden="true">⌕</span><h2>کتابی پیدا نشد</h2><p>عبارت دیگری جست‌وجو کنید یا فیلتر موضوع را پاک کنید.</p><button type="button" (click)="clearFilters()">پاک‌کردن فیلترها</button></div> }
+  @else if (!books().length) { <app-empty-state title="کتابی پیدا نشد" message="عبارت دیگری جست‌وجو کنید یا فیلتر موضوع را پاک کنید." symbol="⌕" actionLabel="پاک‌کردن فیلترها" (actionRequested)="clearFilters()" /> }
   @else {
     <div class="book-grid" [class.list-view]="view() === 'list'">@for (book of books(); track book.id) {
       <a class="book-card" [routerLink]="['/books',book.id]"><div class="cover" [class.with-image]="book.hasCover"><app-book-cover [title]="book.title" [src]="book.hasCover ? cover(book.id) : null" [hasImage]="book.hasCover === true" aspectRatio="auto" /></div><div class="book-info"><small>{{ book.subject || 'بدون موضوع' }}</small><h3>{{ book.title }}</h3><p>{{ book.author }}</p>@if(book.publicationDate){<time>{{ book.publicationDate.slice(0,4) }}</time>}@if(availabilityLabel(book); as availability){<small class="availability">{{availability}}</small>}</div></a>
