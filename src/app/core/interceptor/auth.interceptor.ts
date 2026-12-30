@@ -89,6 +89,34 @@ export function isAuthEndpoint(url: string): boolean {
  * login page reads and renders inline — same one-message guarantee, ~16 kB less on first
  * paint. A bare `/login` (no `returnUrl`) still carries the reason.
  */
+/**
+ * Retry only safe API reads after transient transport/rate-limit/gateway failures.
+ * The server's Retry-After value is honored but capped so a malformed response cannot
+ * leave a request sleeping indefinitely. Mutations are never replayed automatically.
+ */
+function transientReadRetryDelay(error: unknown, retryCount: number): number | null {
+  if (!(error instanceof HttpErrorResponse)) return null;
+  const transientStatus = error.status === 0
+    || error.status === 429
+    || error.status === 502
+    || error.status === 503
+    || error.status === 504;
+  if (!transientStatus) return null;
+
+  const retryAfter = error.headers.get('Retry-After');
+  if (retryAfter) {
+    const seconds = Number(retryAfter.trim());
+    const retryAt = Number.isFinite(seconds)
+      ? Date.now() + Math.max(0, seconds) * 1000
+      : Date.parse(retryAfter);
+    if (Number.isFinite(retryAt)) {
+      return Math.min(10_000, Math.max(100, retryAt - Date.now()));
+    }
+  }
+
+  return Math.min(2_400, 300 * (2 ** Math.max(0, retryCount - 1)));
+}
+
 function handleSessionExpiry(auth: AuthService, router: Router): void {
   auth.logout();
 
@@ -127,17 +155,18 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     : req;
 
   return next(authReq).pipe(
-    // Row 127: transient network failures (status 0, no response) on idempotent
-    // reads are retried twice with backoff. Server errors (5xx) are NOT retried
-    // here — they surface immediately so operators see them; token refresh
-    // remains dependent on the backend contract (noted in the checklist).
+    // Row 127: bounded retry for safe API reads on network, rate-limit and
+    // transient gateway failures. POST/PUT/PATCH/DELETE are never replayed.
     retry({
       count: 2,
       delay: (error, retryCount) => {
-        const status = error instanceof HttpErrorResponse ? error.status : 0;
         const method = authReq.method.toUpperCase();
-        const retryable = (method === 'GET' || method === 'HEAD') && status === 0;
-        return retryable ? timer(300 * retryCount) : throwError(() => error);
+        const isSafeRead = method === 'GET' || method === 'HEAD';
+        const isConfiguredApi = isApiRequest(authReq.url);
+        const delayMs = isSafeRead && isConfiguredApi
+          ? transientReadRetryDelay(error, retryCount)
+          : null;
+        return delayMs === null ? throwError(() => error) : timer(delayMs);
       },
     }),
     catchError((error: unknown) => {
