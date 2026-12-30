@@ -27,7 +27,8 @@ import { BookLoanService } from '../../core/service/book-loan.service';
 import { BookService } from '../../core/service/book.service';
 import { PersonService } from '../../core/service/person.service';
 import { InputDeviceService } from '../../core/service/input-device.service';
-import { apiErrorMessage } from '../../core/util/api-error.util';
+import { apiErrorMessage, applyApiFieldErrors } from '../../core/util/api-error.util';
+import { focusFirstInvalid } from '../../core/util/form-focus.util';
 import { isValidIsbn, normalizeIsbn } from '../../core/util/isbn.util';
 import { isValidNationalCode } from '../../core/util/persian-text.util';
 import { ListComponent, TableColumn } from '../../shared/component/list/list.component';
@@ -1058,6 +1059,10 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
         this.loadLoans();
       },
       error: (err: unknown) => {
+        const hasFieldErrors = applyApiFieldErrors(this.loanForm, err);
+        if (hasFieldErrors && isPlatformBrowser(this.platformId)) {
+          focusFirstInvalid(document.querySelector('app-modal') ?? document);
+        }
         this.notify(this.describeError(err, 'خطا در ثبت امانت. ممکن است کتاب در دسترس نباشد.'));
         this.isSubmitting = false;
       },
