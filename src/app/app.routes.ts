@@ -96,6 +96,7 @@ export const routes: Routes = [
   {
     path: 'works', title: 'مدیریت آثار — کتابخانه',
     canActivate: [permissionGuard(PERMISSIONS.catalogView)],
+    canDeactivate: [unsavedChangesGuard],
     loadComponent: () => import('./features/works/works.component').then(m => m.WorksComponent),
   },
   {
