@@ -11,11 +11,14 @@ import { BookService } from '../../core/service/book.service';
 import { PrintLabelsComponent } from '../../shared/component/print-labels/print-labels.component';
 import { ConfirmationService } from '../../shared/service/confirmation.service';
 import { BatchOperationsService } from '../../core/service/batch-operations.service';
+import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
+import { EmptyStateComponent } from '../../shared/component/empty-state/empty-state.component';
+import { LoadingStateComponent } from '../../shared/component/loading-state/loading-state.component';
 
 @Component({
   selector: 'app-book-items',
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [FormsModule, RouterLink, PrintLabelsComponent],
+  imports: [FormsModule, RouterLink, PrintLabelsComponent, InlineAlertComponent, EmptyStateComponent, LoadingStateComponent],
   templateUrl: './book-items.component.html',
   styles: [`
     .items-page { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
