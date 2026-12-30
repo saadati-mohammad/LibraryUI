@@ -57,4 +57,6 @@ export interface MemberReservation {
   workId?: number | null; workTitle?: string | null;
   id: number; bookId: number; title: string; author: string;
   reservationDate: string; expiryDate: string | null; status: string;
+  queuePosition?: number | null; pickupLocation?: string | null;
+  pickupExpiryDate?: string | null; suspendedUntil?: string | null;
 }

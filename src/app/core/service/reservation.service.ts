@@ -8,6 +8,7 @@ import {
   ReservationModel,
 } from '../model/reservation.model';
 import { buildQueryParams } from '../util/http-request.util';
+import { PendingMutationKeyService } from './pending-mutation-key.service';
 
 /** Wire shape returned by Spring's ReservationDto. Keep nested API data out of views. */
 interface ReservationApiResponse {
@@ -15,6 +16,10 @@ interface ReservationApiResponse {
   reservationDate: string;
   expiryDate: string;
   status: string;
+  queuePosition?: number | null;
+  pickupLocation?: string | null;
+  pickupExpiryDate?: string | null;
+  suspendedUntil?: string | null;
   person: { id: number; firstName: string | null; lastName: string | null };
   book: { id: number; title: string | null; workId?: number | null; workTitle?: string | null };
 }
@@ -32,6 +37,10 @@ function toReservationModel(response: ReservationApiResponse): ReservationModel 
     reservationDate: response.reservationDate,
     expiryDate: response.expiryDate,
     status: response.status,
+    queuePosition: response.queuePosition ?? null,
+    pickupLocation: response.pickupLocation ?? null,
+    pickupExpiryDate: response.pickupExpiryDate ?? null,
+    suspendedUntil: response.suspendedUntil ?? null,
   };
 }
 
@@ -51,6 +60,7 @@ export class ReservationService {
   readonly baseUrl: string = `${environment.apiUrl}/reservations`;
 
   private readonly http = inject(HttpClient);
+  private readonly pendingKeys = inject(PendingMutationKeyService);
 
   /** Active reservations. `filters` are optional (server returns every active row). */
   getActiveReservations(filters?: Partial<ReservationFilterModel>): Observable<ReservationModel[]> {

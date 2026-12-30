@@ -430,6 +430,16 @@ export class ReservationComponent implements OnInit {
         cell: (element: ReservationModel) => formatPersianDate(element.expiryDate),
       },
       {
+        columnDef: 'queuePosition',
+        header: 'نوبت صف',
+        cell: (element: ReservationModel) => element.queuePosition == null ? '—' : `نوبت ${element.queuePosition}`,
+      },
+      {
+        columnDef: 'pickupLocation',
+        header: 'محل تحویل',
+        cell: (element: ReservationModel) => element.pickupLocation || 'تعیین نشده',
+      },
+      {
         columnDef: 'status',
         header: 'وضعیت',
         cell: (element: ReservationModel) => this.statusLabel(element.status),

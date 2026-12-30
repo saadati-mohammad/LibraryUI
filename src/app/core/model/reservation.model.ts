@@ -26,6 +26,10 @@ export interface ReservationModel {
   /** ISO `yyyy-MM-dd` (server `LocalDate`). */
   expiryDate: string;
   status: ReservationStatus | string;
+  queuePosition?: number | null;
+  pickupLocation?: string | null;
+  pickupExpiryDate?: string | null;
+  suspendedUntil?: string | null;
   notes?: string | null;
 }
 

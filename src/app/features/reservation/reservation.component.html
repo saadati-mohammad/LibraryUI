@@ -86,7 +86,11 @@
               <div><dt>عضو</dt><dd>{{personName(reservation)}}</dd></div>
               <div><dt>تاریخ رزرو</dt><dd>{{reservation.reservationDate}}</dd></div>
               <div><dt>انقضا</dt><dd>{{reservation.expiryDate}}</dd></div>
-              <div><dt>وضعیت</dt><dd>{{reservation.status}}</dd></div>
+              <div><dt>وضعیت</dt><dd>{{statusLabel(reservation.status)}}</dd></div>
+              <div><dt>نوبت صف</dt><dd>{{reservation.queuePosition ?? 'نامشخص'}}</dd></div>
+              <div><dt>محل تحویل</dt><dd>{{reservation.pickupLocation || 'تعیین نشده'}}</dd></div>
+              @if(reservation.pickupExpiryDate){<div><dt>مهلت دریافت</dt><dd>{{formatDate(reservation.pickupExpiryDate)}}</dd></div>}
+              @if(reservation.suspendedUntil){<div><dt>تعلیق تا</dt><dd>{{formatDate(reservation.suspendedUntil)}}</dd></div>}
             </dl>
             <a [routerLink]="['/history', 'reservation', reservation.id]">تاریخچهٔ تغییرات رزرو</a>
           </div>
