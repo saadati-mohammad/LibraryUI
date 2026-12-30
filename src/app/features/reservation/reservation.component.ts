@@ -15,6 +15,7 @@ import {
   FormBuilder,
   FormGroup,
   ReactiveFormsModule,
+  FormsModule,
   ValidationErrors,
   ValidatorFn,
   Validators,
@@ -162,6 +163,12 @@ export class ReservationComponent implements OnInit {
   isReservationModalVisible = false;
   reservationForm: FormGroup;
   isSubmitting = false;
+  isOpsModalVisible = false;
+  opsReservation: ReservationModel | null = null;
+  pickupLocationDraft = '';
+  pickupExpiryDraft = '';
+  suspensionUntilDraft = '';
+  isOpsSaving = false;
 
   // Type-ahead state for the two pickers.
   readonly personOptions = signal<PersonModel[]>([]);
@@ -324,6 +331,12 @@ export class ReservationComponent implements OnInit {
       .subscribe({
         next: (reservations) => {
           this.reservations = Array.isArray(reservations) ? reservations : [];
+          if (this.selectedEvent) {
+            this.selectedEvent = this.reservations.find(row => row.id === this.selectedEvent?.id) ?? this.selectedEvent;
+          }
+          if (this.opsReservation) {
+            this.opsReservation = this.reservations.find(row => row.id === this.opsReservation?.id) ?? this.opsReservation;
+          }
           this.updateCalendarEvents();
           this.isLoading = false;
         },
@@ -381,6 +394,104 @@ export class ReservationComponent implements OnInit {
           this.notify(`خطا در لغو رزرو: ${this.describeError(error)}`, 'بستن');
         },
       });
+  }
+
+  manageReservation(reservation: ReservationModel): void {
+    this.opsReservation = reservation;
+    this.pickupLocationDraft = reservation.pickupLocation ?? '';
+    this.pickupExpiryDraft = reservation.pickupExpiryDate ?? '';
+    this.suspensionUntilDraft = reservation.suspendedUntil ?? '';
+    this.isOpsModalVisible = true;
+  }
+
+  savePickupDetails(): void {
+    const reservation = this.opsReservation;
+    const location = this.pickupLocationDraft.trim();
+    const expiry = this.pickupExpiryDraft || null;
+    if (!reservation || this.isOpsSaving || !location || location.length > 200
+        || (expiry !== null && expiry < this.today)) {
+      this.notify('محل تحویل معتبر و مهلت دریافتِ امروز یا آینده وارد کنید.', 'بستن');
+      return;
+    }
+    this.isOpsSaving = true;
+    this.reservationService.updatePickupDetails(reservation.id, location, expiry)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: updated => {
+          this.isOpsSaving = false;
+          this.opsReservation = updated;
+          this.notify('اطلاعات تحویل رزرو به‌روزرسانی شد.', 'بستن');
+          this.loadReservations();
+        },
+        error: error => {
+          this.isOpsSaving = false;
+          this.notify(`ذخیره اطلاعات تحویل انجام نشد: ${this.describeError(error)}`, 'بستن');
+        },
+      });
+  }
+
+  async suspendSelectedReservation(): Promise<void> {
+    const reservation = this.opsReservation;
+    const until = this.suspensionUntilDraft;
+    if (!reservation || this.isOpsSaving || !until || until <= this.today) {
+      this.notify('تاریخ تعلیق باید بعد از امروز باشد.', 'بستن');
+      return;
+    }
+    const confirmed = await this.confirmation.confirm({
+      title: 'تعلیق رزرو',
+      message: `رزرو تا ${formatPersianDate(until)} از صف فعال خارج شود؟`,
+      confirmLabel: 'تعلیق رزرو',
+    });
+    if (!confirmed || this.destroyRef.destroyed) return;
+    this.isOpsSaving = true;
+    this.reservationService.suspendReservation(reservation.id, until)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: updated => {
+          this.isOpsSaving = false;
+          this.opsReservation = updated;
+          this.suspensionUntilDraft = updated.suspendedUntil ?? '';
+          this.notify('رزرو تا تاریخ انتخاب‌شده تعلیق شد.', 'بستن');
+          this.loadReservations();
+        },
+        error: error => {
+          this.isOpsSaving = false;
+          this.notify(`تعلیق رزرو انجام نشد: ${this.describeError(error)}`, 'بستن');
+        },
+      });
+  }
+
+  async resumeSelectedReservation(): Promise<void> {
+    const reservation = this.opsReservation;
+    if (!reservation || this.isOpsSaving || !reservation.suspendedUntil) return;
+    const confirmed = await this.confirmation.confirm({
+      title: 'ازسرگیری رزرو',
+      message: 'رزرو دوباره وارد صف فعال شود؟',
+      confirmLabel: 'ازسرگیری',
+    });
+    if (!confirmed || this.destroyRef.destroyed) return;
+    this.isOpsSaving = true;
+    this.reservationService.resumeReservation(reservation.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: updated => {
+          this.isOpsSaving = false;
+          this.opsReservation = updated;
+          this.suspensionUntilDraft = '';
+          this.notify('رزرو دوباره به صف فعال برگشت.', 'بستن');
+          this.loadReservations();
+        },
+        error: error => {
+          this.isOpsSaving = false;
+          this.notify(`ازسرگیری رزرو انجام نشد: ${this.describeError(error)}`, 'بستن');
+        },
+      });
+  }
+
+  closeOpsModal(): void {
+    if (this.isOpsSaving) return;
+    this.isOpsModalVisible = false;
+    this.opsReservation = null;
   }
 
   personName(reservation: ReservationModel): string {
