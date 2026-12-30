@@ -19,7 +19,7 @@ export function currentTehranDateIso(now: Date = new Date()): string {
 
 /** True only for a real Gregorian calendar date in the exact ISO shape. */
 export function parseIsoDate(value: unknown): Date | null {
-  if (typeof value !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return null;
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
   const [yearText, monthText, dayText] = value.split('-');
   const year = Number(yearText);
   const month = Number(monthText);
