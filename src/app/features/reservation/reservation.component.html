@@ -203,14 +203,10 @@
           @if (personSearchError()) {
             <p class="field-error" role="alert">جست‌وجوی عضو ناموفق بود. <button type="button" mat-button (click)="retryPersonSearch()">تلاش دوباره</button></p>
           }
-      @if (reservationForm.get('personId')?.invalid && reservationForm.get('personId')?.touched) {
-        <p
-          id="reservationPersonError"
-          class="field-error"
-          role="alert"
-          >
-          انتخاب یک عضو از فهرست الزامی است.
-        </p>
+      @if (reservationForm.get('personId')?.hasError('serverValidation') && reservationForm.get('personId')?.touched) {
+        <p id="reservationPersonError" class="field-error" role="alert">{{ reservationForm.get('personId')?.getError('serverValidation') }}</p>
+      } @else if (reservationForm.get('personId')?.invalid && reservationForm.get('personId')?.touched) {
+        <p id="reservationPersonError" class="field-error" role="alert">انتخاب یک عضو از فهرست الزامی است.</p>
       }
 
       <!-- انتخاب کتاب با جستجوی نوع‌به‌نوع -->
@@ -252,14 +248,10 @@
           @if (bookSearchError()) {
             <p class="field-error" role="alert">جست‌وجوی کتاب ناموفق بود. <button type="button" mat-button (click)="retryBookSearch()">تلاش دوباره</button></p>
           }
-    @if (reservationForm.get('bookId')?.invalid && reservationForm.get('bookId')?.touched) {
-      <p
-        id="reservationBookError"
-        class="field-error"
-        role="alert"
-        >
-        انتخاب یک کتاب از فهرست الزامی است.
-      </p>
+    @if (reservationForm.get('bookId')?.hasError('serverValidation') && reservationForm.get('bookId')?.touched) {
+      <p id="reservationBookError" class="field-error" role="alert">{{ reservationForm.get('bookId')?.getError('serverValidation') }}</p>
+    } @else if (reservationForm.get('bookId')?.invalid && reservationForm.get('bookId')?.touched) {
+      <p id="reservationBookError" class="field-error" role="alert">انتخاب یک کتاب از فهرست الزامی است.</p>
     }
 
     <!-- تاریخ انقضا -->
@@ -273,16 +265,12 @@
         [min]="today"
         [max]="maxExpiry"
         [required]="true"
-        [describedBy]="reservationForm.get('expiryDate')?.invalid && reservationForm.get('expiryDate')?.touched ? 'reservationExpiryError' : null"
+        [describedBy]="reservationForm.get('expiryDate')?.hasError('serverValidation') ? 'reservationExpiryError reservationExpiryServerError' : reservationForm.get('expiryDate')?.invalid && reservationForm.get('expiryDate')?.touched ? 'reservationExpiryError' : null"
         ></app-date-input>
-      @if (reservationForm.get('expiryDate')?.invalid && reservationForm.get('expiryDate')?.touched) {
-        <p
-          id="reservationExpiryError"
-          class="field-error"
-          role="alert"
-          >
-          تاریخ انقضا باید امروز یا بعد از آن باشد.
-        </p>
+      @if (reservationForm.get('expiryDate')?.hasError('serverValidation') && reservationForm.get('expiryDate')?.touched) {
+        <p id="reservationExpiryServerError" class="field-error" role="alert">{{ reservationForm.get('expiryDate')?.getError('serverValidation') }}</p>
+      } @else if (reservationForm.get('expiryDate')?.invalid && reservationForm.get('expiryDate')?.touched) {
+        <p id="reservationExpiryError" class="field-error" role="alert">تاریخ انقضا باید امروز یا بعد از آن باشد.</p>
       }
     </div>
   </form>
