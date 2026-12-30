@@ -60,7 +60,7 @@ export class PublicCatalogComponent implements OnInit {
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(content => this.suggestions.set((content ?? []).slice(0, 5)));
     this.meta.updateTag({ name: 'description', content: 'جست‌وجو و مرور کتاب‌های ثبت‌شده در فهرست کتابخانه.' });
-    this.service.categories().subscribe({ next: items => this.categories.set(items), error: () => undefined });
+    this.service.categories().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: items => this.categories.set(items), error: () => undefined });
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       this.query.set(params.get('q') ?? '');
       this.subject.set(params.get('subject') ?? '');
