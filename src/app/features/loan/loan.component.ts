@@ -94,10 +94,12 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
   }
 
   hasUnsavedChanges(): boolean {
-    const quickDeskHasDrafts = this.quickDeskVisible && this.quickItems.length > 0;
+    // Quick-desk drafts remain in memory even if the operator closes the panel.
+    const quickDeskHasDrafts = this.quickItems.length > 0;
     const loanFormHasDraft = this.isLoanModalVisible && this.loanForm.dirty;
     const opsFormHasDraft = this.isOpsVisible && (
-      this.opsReason.trim().length > 0
+      this.opsStatus !== ''
+      || this.opsReason.trim().length > 0
       || (this.canEditDueDate && !!this.opsLoan && this.opsDueDate !== this.opsLoan.dueDate)
     );
     return quickDeskHasDrafts || loanFormHasDraft || opsFormHasDraft;
