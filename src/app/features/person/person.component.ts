@@ -25,6 +25,8 @@ import { PersonModel, PersonFilterModel } from '../../core/model/personModel';
 import { PersonService } from '../../core/service/person.service';
 import { MembershipPlanService, MembershipPlanOption } from '../../core/service/membership-plan.service';
 import { ImageLoaderService } from '../../core/service/image-loader.service';
+import { InputDeviceService } from '../../core/service/input-device.service';
+import type { InputDeviceRuntimeProfile, InputFormPolicy } from '../../core/model/input-device.model';
 import { PaginatedResponse } from '../../core/model/paginated-response.model';
 import { downloadUrl, EXCEL_FILE_RULES, IMAGE_FILE_RULES, storedImageToFile } from '../../shared/util/file.util';
 import { KeyboardWedgeScannerDirective } from '../../shared/directive/keyboard-wedge-scanner.directive';
@@ -115,6 +117,17 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
   private personFormFactory = inject(PersonFormFactory);
   private personService = inject(PersonService);
   private readonly membershipPlanService = inject(MembershipPlanService);
+  private readonly inputDevices = inject(InputDeviceService);
+  memberCardInputPolicy: InputFormPolicy | null = null;
+
+  get memberCardWedgeProfile(): InputDeviceRuntimeProfile | null {
+    return this.memberCardInputPolicy?.deviceProfiles?.find(profile => profile.typeKey === 'KEYBOARD_WEDGE') ?? null;
+  }
+
+  get memberCardScannerAllowed(): boolean {
+    const policy = this.memberCardInputPolicy;
+    return !policy || policy.allowedSources.includes('KEYBOARD_WEDGE') || this.memberCardWedgeProfile !== null;
+  }
   private imageLoader = inject(ImageLoaderService);
   private toast = inject(ToastService);
   private readonly formDrafts = inject(FormDraftService);
@@ -138,6 +151,13 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
     this.setupTableColumns();
     this.loadPersons();
     this.loadMembershipPlans();
+    // Row 160: use the effective station/device profile for member-card HID scans.
+    this.inputDevices.effectivePolicy('member-card')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: policy => { this.memberCardInputPolicy = policy; },
+        error: () => { this.memberCardInputPolicy = null; },
+      });
 
     // Row 62 and the command palette use the same one-shot create-member route contract.
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
