@@ -17,6 +17,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ToastService } from '../../core/service/toast.service';
 import { FormDraftService } from '../../core/service/form-draft.service';
 import { focusFirstInvalid } from '../../core/util/form-focus.util';
+import { apiErrorMessage } from '../../core/util/api-error.util';
 import { type UnsavedChangesAware } from '../../core/guard/unsaved-changes.guard';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Subscription, debounceTime } from 'rxjs';
@@ -467,7 +468,7 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
       },
       error: (error) => {
         console.error('Error submitting person:', error);
-        const backendError = error?.error?.message || error?.error?.title || error?.message || 'خطا در ثبت اطلاعات.';
+        const backendError = apiErrorMessage(error, 'ثبت اطلاعات عضو انجام نشد.');
         if (isPlatformBrowser(this.platformId)) {
           this.toast.show(`خطا: ${backendError} لطفاً دوباره تلاش کنید.`, { duration: 5000 });
         }
@@ -524,7 +525,7 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
         this.loadPersons();
       },
       error: (err) => {
-        const backendError = err?.error?.message || 'خطا در غیرفعال سازی عضو.';
+        const backendError = apiErrorMessage(err, 'غیرفعال‌سازی عضو انجام نشد.');
         this.toast.show(backendError, { duration: 5000 });
         console.error(err);
       }
@@ -601,7 +602,7 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
       error: (err) => {
         if (requestVersion !== this.importRequestVersion) return;
         this.isImporting = false;
-        const message = err.error?.message || 'پیش‌نمایش یا بارگذاری فایل ناموفق بود.';
+        const message = apiErrorMessage(err, 'پیش‌نمایش یا بارگذاری فایل ناموفق بود.');
         this.toast.show(message, { duration: 5000 });
         this.importError = message;
         console.error(err);
