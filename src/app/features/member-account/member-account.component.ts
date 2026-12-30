@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { apiErrorMessage } from '../../core/util/api-error.util';
+import { parseIsoDate } from '../../core/util/date.util';
 import { AuthService } from '../../core/service/auth.service';
 import { MemberAccountService } from '../../core/service/member-account.service';
 import { MemberFine, MemberLoan, MemberProfile, MemberReservation } from '../../core/model/public-catalog.model';
@@ -150,9 +151,9 @@ export class MemberAccountComponent implements OnInit {
           this.saving.set(false);
           this.message.set('شمارهٔ همراه ذخیره شد.');
         },
-        error: () => {
+        error: error => {
           this.saving.set(false);
-          this.error.set('ذخیرهٔ شماره انجام نشد.');
+          this.error.set(apiErrorMessage(error, 'ذخیرهٔ شماره انجام نشد.'));
         },
       });
   }
@@ -215,9 +216,9 @@ export class MemberAccountComponent implements OnInit {
           this.message.set('رزرو لغو شد.');
           this.loadReservations();
         },
-        error: () => {
+        error: error => {
           this.reservationBusy.set(false);
-          this.error.set('نتیجهٔ لغو مشخص نیست؛ پیش از تکرار فهرست را بررسی کنید.');
+          this.error.set(apiErrorMessage(error, 'نتیجهٔ لغو مشخص نیست؛ پیش از تکرار فهرست را بررسی کنید.'));
           this.loadReservations();
         },
       });
@@ -235,8 +236,7 @@ export class MemberAccountComponent implements OnInit {
   }
 
   dueLabel(value: string): string {
-    const date = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
-    if (!date) return 'سررسید نامشخص';
+    if (!parseIsoDate(value)) return 'سررسید نامشخص';
 
     const parts = new Intl.DateTimeFormat('en-CA', {
       timeZone: 'Asia/Tehran',
@@ -247,10 +247,12 @@ export class MemberAccountComponent implements OnInit {
 
     const part = (key: string): number =>
       Number(parts.find(item => item.type === key)?.value);
+    const todayIso = `${part('year')}-${String(part('month')).padStart(2, '0')}-${String(part('day')).padStart(2, '0')}`;
 
-    const today = Date.UTC(part('year'), part('month') - 1, part('day'));
-    const due = Date.UTC(Number(date[1]), Number(date[2]) - 1, Number(date[3]));
-    const days = Math.round((due - today) / 86_400_000);
+    // ISO dates are safe for calendar-day arithmetic once both values are validated.
+    const today = parseIsoDate(todayIso)!;
+    const due = parseIsoDate(value)!;
+    const days = Math.round((due.getTime() - today.getTime()) / 86_400_000);
 
     if (days < 0) return `${Math.abs(days)} روز از سررسید گذشته`;
     if (days === 0) return 'امروز سررسید است';
@@ -366,9 +368,9 @@ export class MemberAccountComponent implements OnInit {
           this.reservations.set(value);
           this.reservationsLoading.set(false);
         },
-        error: () => {
+        error: error => {
           this.reservationsLoading.set(false);
-          this.reservationsError.set('فهرست رزروها دریافت نشد.');
+          this.reservationsError.set(apiErrorMessage(error, 'فهرست رزروها دریافت نشد.'));
         },
       });
   }
