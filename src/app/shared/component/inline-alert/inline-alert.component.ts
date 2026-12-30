@@ -32,7 +32,4 @@ export class InlineAlertComponent {
     }
   }
 
-  get actionLabelId(): string | null {
-    return this.actionLabel ? 'inline-alert-action' : null;
-  }
 }
