@@ -44,12 +44,22 @@ export class BookLoanService {
 
   /** Row 68: operator due-date change with an auditable reason (LoanOpsController). */
   updateDueDate(loanId: number, dueDate: string, reason: string): Observable<{ id: number; dueDate: string }> {
-    return this.http.post<{ id: number; dueDate: string }>(`${this.baseUrl}/${loanId}/due-date`, { dueDate, reason });
+    const payload = { loanId, dueDate, reason };
+    return this.pendingKeys.withKey(`loan:due-date:${loanId}`, payload, key =>
+      this.http.post<{ id: number; dueDate: string }>(`${this.baseUrl}/${loanId}/due-date`, { dueDate, reason }, {
+        headers: { 'Idempotency-Key': key },
+      }),
+    );
   }
 
   /** Row 68: operator status change (LOST/DAMAGED/CLAIMED_RETURNED/ON_LOAN/RETURNED) with a reason. */
   updateStatus(loanId: number, status: string, reason: string): Observable<{ id: number; status: string }> {
-    return this.http.post<{ id: number; status: string }>(`${this.baseUrl}/${loanId}/status`, { status, reason });
+    const payload = { loanId, status, reason };
+    return this.pendingKeys.withKey(`loan:status:${loanId}`, payload, key =>
+      this.http.post<{ id: number; status: string }>(`${this.baseUrl}/${loanId}/status`, { status, reason }, {
+        headers: { 'Idempotency-Key': key },
+      }),
+    );
   }
 
   renewLoan(loanId: number): Observable<BookLoanModel> {
