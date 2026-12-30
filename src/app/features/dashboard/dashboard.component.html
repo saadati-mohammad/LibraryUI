@@ -39,19 +39,9 @@
 
   <!-- حالت خطا با تلاش مجدد -->
   @if (!isLoading() && error(); as message) {
-    <div
-      class="rounded-2xl border border-red-300 bg-red-50 p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
-      role="alert"
-    >
-      <p class="text-red-800">
-        <app-fa-icon class="align-middle text-red-700" aria-hidden="true" name="error_outline"></app-fa-icon>
-        {{ message }}
-      </p>
-      <button type="button" mat-flat-button color="primary" (click)="loadSummary()">
-        <app-fa-icon aria-hidden="true" name="refresh"></app-fa-icon>
-        تلاش مجدد
-      </button>
-    </div>
+    <app-inline-alert kind="error" title="دریافت داشبورد ناموفق بود"
+      [message]="message" actionLabel="تلاش مجدد" [dismissible]="true"
+      (actionRequested)="loadSummary()" (dismissed)="error.set('')" />
   }
 
   <!-- محتوا -->
@@ -175,10 +165,9 @@
           </div>
         }
       } @else {
-        <div class="empty-chart" role="status">
-          <app-fa-icon aria-hidden="true" name="insights"></app-fa-icon>
-          <p>داده‌ای برای رسم نمودار امانت‌های ماهانه ثبت نشده است.</p>
-        </div>
+        <app-empty-state title="داده‌ای برای رسم نمودار وجود ندارد"
+          message="هنوز آمار ماهانهٔ قابل‌نمایشی از امانت‌ها دریافت نشده است."
+          symbol="▤" compact />
       }
     </section>
 
@@ -219,10 +208,9 @@
           </table>
         </div>
       } @else {
-        <div class="empty-chart" role="status">
-          <app-fa-icon aria-hidden="true" name="history_toggle_off"></app-fa-icon>
-          <p>امانتی ثبت نشده است.</p>
-        </div>
+        <app-empty-state title="امانتی ثبت نشده است"
+          message="با ثبت نخستین امانت، سوابق اخیر در این بخش نمایش داده می‌شوند."
+          symbol="📚" compact />
       }
     </section>
   }
