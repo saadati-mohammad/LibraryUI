@@ -175,6 +175,18 @@
       </div>
       <!-- بدنه کارت محتوا: لیست کتاب‌ها -->
       <div class="px-6 py-4">
+        @if (bookListError) {
+          <app-inline-alert
+            class="mb-4"
+            kind="error"
+            title="دریافت فهرست کتاب‌ها ناموفق بود"
+            [message]="bookListError"
+            actionLabel="تلاش دوباره"
+            [dismissible]="true"
+            (actionRequested)="loadBooks()"
+            (dismissed)="dismissBookListError()"
+          />
+        }
         <!-- کامپوننت سفارشی app-list بدون تغییر -->
         <app-list [tableTitle]="tableTitle" [columns]="columns" [data]="data" [showPaginator]="true" [rowDetailEnabled]="true"
           [pageSizeOptions]="pageSizeOptions" [actionsTemplate]="bookActionsTemplate" [isLoading]="isLoadingTable"
