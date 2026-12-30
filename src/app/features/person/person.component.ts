@@ -500,7 +500,7 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
       ...personFields,
       firstName: normalizeFaInput(personFields.firstName ?? '').trim(),
       lastName: normalizeFaInput(personFields.lastName ?? '').trim(),
-      nationalId: toEnglishDigits(personFields.nationalId ?? '').replace(/\\D/g, ''),
+      nationalId: toEnglishDigits(personFields.nationalId ?? '').replace(/\D/g, ''),
       phone: personFields.phone ? normalizePhone(personFields.phone) : personFields.phone,
       address: personFields.address ? normalizeFaInput(personFields.address).trim() : personFields.address,
       // `''` is not a valid LocalDate; the API expects null/absent for "no date".
