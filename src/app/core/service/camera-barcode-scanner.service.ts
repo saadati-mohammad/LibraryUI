@@ -89,6 +89,7 @@ export class CameraBarcodeScannerService {
     // while a previous detection is reading it, otherwise results can be stale.
     let nativeDecodeInFlight = false;
     let nativeDetectorDisabled = false;
+    let nativeEmptyFrames = 0;
     this.paused = false;
 
     const decodeWithZxing = (): void => {
@@ -121,7 +122,23 @@ export class CameraBarcodeScannerService {
             const accepted = (results ?? [])
               .map(hit => acceptDecodedScan(hit.rawValue, hit.format))
               .find((value): value is string => value !== null) ?? null;
-            onFrame(accepted);
+            if (accepted) {
+              nativeEmptyFrames = 0;
+              onFrame(accepted);
+              return;
+            }
+
+            // BarcodeDetector implementations rarely support every symbology.
+            // Periodically let ZXing inspect empty/unsupported native frames so
+            // Code39, ITF, QR and DataMatrix remain usable without doubling CPU
+            // work on every camera frame.
+            nativeEmptyFrames++;
+            if (nativeEmptyFrames >= NATIVE_FALLBACK_EVERY_EMPTY_FRAMES) {
+              nativeEmptyFrames = 0;
+              decodeWithZxing();
+            } else {
+              onFrame(null);
+            }
           }).catch(() => {
             if (generation !== this.generation) return;
             // Some browsers expose BarcodeDetector but reject real camera frames.
@@ -237,6 +254,8 @@ export function waitForFirstFrame(
 
 /** Minimum gap between decode attempts — keep camera work bounded on low-end phones. */
 const DECODE_INTERVAL_MS = 75;
+/** Check less common formats with ZXing at least several times per second. */
+const NATIVE_FALLBACK_EVERY_EMPTY_FRAMES = 4;
 
 /**
  * BarcodeDetector is still unevenly implemented across browsers. Use it only
