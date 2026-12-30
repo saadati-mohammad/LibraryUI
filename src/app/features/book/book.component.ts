@@ -1046,6 +1046,9 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     this.metadataLookupSubscription?.unsubscribe();
     this.metadataLookupSubscription = undefined;
     this.isLookingUpMetadata = false;
+    this.workSearchSubscription?.unsubscribe();
+    this.workSearchSubscription = undefined;
+    this.workLoading = false;
     this.continuousScanMode = false;
     this.closePhoneScannerSession();
     this.pendingBatchIsbns.length = 0;
