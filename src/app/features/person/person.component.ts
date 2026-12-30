@@ -40,6 +40,7 @@ import { FilePickerComponent } from '../../shared/component/file-picker/file-pic
 import { PagedFilterPage } from '../../shared/component/paged-filter-page';
 import { PersonFormFactory } from './person-form.factory';
 import { FaIconComponent } from '../../ui/icon/icon.component';
+import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
 
 type PersonFilterKey = keyof PersonFilterModel;
 interface PersonFilterChip {
@@ -57,7 +58,7 @@ export enum FormOperation {
 @Component({
   selector: 'app-person',
   standalone: true,
-  imports: [FaIconComponent, 
+  imports: [FaIconComponent, InlineAlertComponent, 
     ReactiveFormsModule, CommonModule, MatFormFieldModule, MatSelectModule,
     MatInputModule, MatButtonModule, MatTooltipModule,
     MatMenuModule, MatProgressSpinnerModule, MatExpansionModule, MatCheckboxModule,
@@ -77,6 +78,7 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
   isPersonModalVisible = false;
   personForm: FormGroup;
   isSubmitting = false;
+  personListError = '';
   /** Persian message emitted by the picture picker (type/size rejection). */
   fileError: string | null = null;
   currentPictureUrl: string | null = null;
@@ -239,6 +241,7 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
   loadPersons(): void {
     const requestId = ++this.personListRequestId;
     this.personListSubscription?.unsubscribe();
+    this.personListError = '';
     this.isLoadingTable = true;
     const filters: PersonFilterModel = { ...this.personFiltersForm.value };
     // Row 125: Arabic-script variants and Persian digits never reach the API.
@@ -255,6 +258,7 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
         next: (response: PaginatedResponse<PersonModel>) => {
           if (requestId !== this.personListRequestId) return;
           this.personListSubscription = undefined;
+          this.personListError = '';
           this.data = response.content;
           this.totalElements = response.totalElements;
           this.isLoadingTable = false;
@@ -267,13 +271,13 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
           if (requestId !== this.personListRequestId) return;
           this.personListSubscription = undefined;
           console.error('Error loading persons:', err);
-          if (isPlatformBrowser(this.platformId)) {
-            this.toast.show('خطا در بارگذاری لیست اعضا.', { duration: 5000 });
-          }
+          this.personListError = apiErrorMessage(err, 'فهرست اعضا دریافت نشد؛ اتصال یا دسترسی را بررسی کنید.');
           this.isLoadingTable = false;
         }
       });
   }
+
+  dismissPersonListError(): void { this.personListError = ''; }
 
   protected override reloadPage(): void { this.loadPersons(); }
 
