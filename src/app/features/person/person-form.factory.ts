@@ -15,7 +15,7 @@ export class PersonFormFactory {
       email: ['', [Validators.required, Validators.email]],
       nationalId: ['', [Validators.required, nationalCodeValidator]],
       phone: [''],
-      birthDate: [null, [notFutureDate]],
+      birthDate: [null, [isoDate, notFutureDate]],
       membershipType: [''],
       membershipPlanId: [null as number | null],
       membershipPlanSpecified: [true],
