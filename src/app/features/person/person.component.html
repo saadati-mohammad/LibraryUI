@@ -246,9 +246,10 @@
             class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
             [attr.aria-invalid]="personForm.get('firstName')?.invalid && personForm.get('firstName')?.touched ? 'true' : null"
             [attr.aria-describedby]="personForm.get('firstName')?.invalid && personForm.get('firstName')?.touched ? 'personFirstNameError' : null" />
-          @if (personForm.get('firstName')?.invalid && personForm.get('firstName')?.touched) {
-            <small id="personFirstNameError"
-            class="text-red-700 text-sm mt-1 block" role="alert">نام الزامی است.</small>
+          @if (personForm.get('firstName')?.hasError('serverValidation') && personForm.get('firstName')?.touched) {
+            <small id="personFirstNameError" class="text-red-700 text-sm mt-1 block" role="alert">{{ personForm.get('firstName')?.getError('serverValidation') }}</small>
+          } @else if (personForm.get('firstName')?.hasError('required') && personForm.get('firstName')?.touched) {
+            <small id="personFirstNameError" class="text-red-700 text-sm mt-1 block" role="alert">نام الزامی است.</small>
           }
         </div>
         <div>
@@ -260,9 +261,10 @@
             class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
             [attr.aria-invalid]="personForm.get('lastName')?.invalid && personForm.get('lastName')?.touched ? 'true' : null"
             [attr.aria-describedby]="personForm.get('lastName')?.invalid && personForm.get('lastName')?.touched ? 'personLastNameError' : null" />
-          @if (personForm.get('lastName')?.invalid && personForm.get('lastName')?.touched) {
-            <small id="personLastNameError"
-            class="text-red-700 text-sm mt-1 block" role="alert">نام خانوادگی الزامی است.</small>
+          @if (personForm.get('lastName')?.hasError('serverValidation') && personForm.get('lastName')?.touched) {
+            <small id="personLastNameError" class="text-red-700 text-sm mt-1 block" role="alert">{{ personForm.get('lastName')?.getError('serverValidation') }}</small>
+          } @else if (personForm.get('lastName')?.hasError('required') && personForm.get('lastName')?.touched) {
+            <small id="personLastNameError" class="text-red-700 text-sm mt-1 block" role="alert">نام خانوادگی الزامی است.</small>
           }
         </div>
       </div>
@@ -278,7 +280,9 @@
             class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
             [attr.aria-invalid]="personForm.get('nationalId')?.invalid && personForm.get('nationalId')?.touched ? 'true' : null"
             [attr.aria-describedby]="personForm.get('nationalId')?.invalid && personForm.get('nationalId')?.touched ? 'personNationalIdError' : null" />
-          @if (personForm.get('nationalId')?.hasError('required') && personForm.get('nationalId')?.touched) {
+          @if (personForm.get('nationalId')?.hasError('serverValidation') && personForm.get('nationalId')?.touched) {
+            <small id="personNationalIdError" class="text-red-700 text-sm mt-1 block" role="alert">{{ personForm.get('nationalId')?.getError('serverValidation') }}</small>
+          } @else if (personForm.get('nationalId')?.hasError('required') && personForm.get('nationalId')?.touched) {
             <small id="personNationalIdError" class="text-red-700 text-sm mt-1 block" role="alert">کد ملی الزامی است.</small>
           } @else if (personForm.get('nationalId')?.hasError('nationalCode') && personForm.get('nationalId')?.touched) {
             <small id="personNationalIdError" class="text-red-700 text-sm mt-1 block" role="alert">کد ملی معتبر نیست؛ رقم کنترل را بررسی کنید.</small>
@@ -293,9 +297,10 @@
             class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
             [attr.aria-invalid]="personForm.get('email')?.invalid && personForm.get('email')?.touched ? 'true' : null"
             [attr.aria-describedby]="personForm.get('email')?.invalid && personForm.get('email')?.touched ? 'personEmailError' : null" />
-          @if (personForm.get('email')?.invalid && personForm.get('email')?.touched) {
-            <small id="personEmailError"
-            class="text-red-700 text-sm mt-1 block" role="alert">ایمیل معتبر الزامی است.</small>
+          @if (personForm.get('email')?.hasError('serverValidation') && personForm.get('email')?.touched) {
+            <small id="personEmailError" class="text-red-700 text-sm mt-1 block" role="alert">{{ personForm.get('email')?.getError('serverValidation') }}</small>
+          } @else if (personForm.get('email')?.invalid && personForm.get('email')?.touched) {
+            <small id="personEmailError" class="text-red-700 text-sm mt-1 block" role="alert">ایمیل معتبر الزامی است.</small>
           }
         </div>
       </div>
@@ -305,7 +310,12 @@
           <label for="personPhone" class="block text-sm font-medium text-gray-700 mb-1">شماره تلفن</label>
           <input type="tel" id="personPhone" formControlName="phone" inputmode="tel" autocomplete="tel" dir="ltr"
             placeholder="مثال: 09123456789"
-            class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400" />
+            class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+            [attr.aria-invalid]="personForm.get('phone')?.hasError('serverValidation') ? 'true' : null"
+            [attr.aria-describedby]="personForm.get('phone')?.hasError('serverValidation') ? 'personPhoneError' : null" />
+          @if (personForm.get('phone')?.hasError('serverValidation')) {
+            <small id="personPhoneError" class="block text-red-700 text-sm mt-1" role="alert">{{ personForm.get('phone')?.getError('serverValidation') }}</small>
+          }
         </div>
         <div>
           <label for="personBirthDate" class="block text-sm font-medium text-gray-700 mb-1">تاریخ تولد</label>
@@ -316,11 +326,10 @@
           <small id="personBirthDateHint" class="block text-xs text-gray-600 mt-1">
             تاریخ تولد نمی‌تواند بعد از امروز باشد.
           </small>
-          @if (personForm.get('birthDate')?.invalid && personForm.get('birthDate')?.touched) {
-            <small
-              class="block text-red-700 text-sm mt-1" role="alert">
-              تاریخ تولد باید یک تاریخ معتبر و حداکثر تا امروز باشد.
-            </small>
+          @if (personForm.get('birthDate')?.hasError('serverValidation') && personForm.get('birthDate')?.touched) {
+            <small id="personBirthDateServerError" class="block text-red-700 text-sm mt-1" role="alert">{{ personForm.get('birthDate')?.getError('serverValidation') }}</small>
+          } @else if (personForm.get('birthDate')?.invalid && personForm.get('birthDate')?.touched) {
+            <small class="block text-red-700 text-sm mt-1" role="alert">تاریخ تولد باید یک تاریخ معتبر و حداکثر تا امروز باشد.</small>
           }
         </div>
       </div>
@@ -345,7 +354,9 @@
         <div>
           <mat-form-field appearance="outline" class="w-full">
             <mat-label>طرح عضویت</mat-label>
-            <mat-select id="personMembershipPlan" formControlName="membershipPlanId">
+            <mat-select id="personMembershipPlan" formControlName="membershipPlanId"
+              [attr.aria-invalid]="personForm.get('membershipPlanId')?.hasError('serverValidation') ? 'true' : null"
+              [attr.aria-describedby]="personForm.get('membershipPlanId')?.hasError('serverValidation') ? 'personMembershipPlanError' : null">
               <mat-option [value]="null">بدون طرح اختصاصی (قواعد پیش‌فرض کتابخانه)</mat-option>
               @for (plan of membershipPlans; track plan.id) {
                 <mat-option [value]="plan.id" [disabled]="!plan.active">
@@ -356,6 +367,9 @@
             </mat-select>
             <mat-hint>مدت امانت، سقف امانت/تمدید/رزرو و نرخ جریمهٔ دیرکرد از این طرح خوانده می‌شود.</mat-hint>
           </mat-form-field>
+          @if (personForm.get('membershipPlanId')?.hasError('serverValidation')) {
+            <small id="personMembershipPlanError" class="block text-red-700 text-sm mt-1" role="alert">{{ personForm.get('membershipPlanId')?.getError('serverValidation') }}</small>
+          }
           @if (membershipPlansLoading) { <p role="status">در حال دریافت طرح‌های عضویت…</p> }
           @if (membershipPlansError) {
             <p class="text-sm text-red-700" role="alert">{{ membershipPlansError }}
