@@ -322,10 +322,10 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
   removeFilter(key: PersonFilterKey): void {
     const control = this.personFiltersForm.get(key);
     if (!control) return;
-    control.setValue(key === 'active' ? true : '');
+    control.setValue(key === 'active' ? true : '', { emitEvent: false });
     control.markAsPristine();
     control.markAsUntouched();
-    this.personFiltersForm.updateValueAndValidity();
+    this.personFiltersForm.updateValueAndValidity({ emitEvent: false });
     this.applyFilters();
   }
 
