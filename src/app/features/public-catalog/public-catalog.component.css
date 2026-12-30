@@ -10,3 +10,7 @@
 @media(max-width:560px){.catalog-page{width:calc(100% - 32px);padding-top:27px}.filters{align-items:stretch;padding:12px}.search-field,.select-field{flex-basis:100%;width:100%}.filters>button{width:100%}.book-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cover{height:155px}.book-info{padding:11px}.book-info h3{font-size:.9rem}.pagination{gap:12px}.pagination button{padding:0 12px}}
 
 .filter-chips,.view-toggle{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 1rem}.filter-chips button,.view-toggle button{min-height:44px;padding:.4rem .8rem;border:1px solid var(--app-brand-300);border-radius:.65rem;background:var(--app-surface);color:var(--app-brand-text);font:inherit;cursor:pointer}.view-toggle button[aria-pressed=true]{background:var(--app-brand-primary);color:var(--app-on-brand)}.list-view{grid-template-columns:1fr!important}.list-view .book-card{display:flex;align-items:stretch}.list-view .cover{height:145px;flex:0 0 110px}.list-view .book-info{flex:1;min-width:0}@media(prefers-reduced-motion:reduce){.book-card:hover{transform:none}}
+
+
+.cover { position: relative; overflow: hidden; }
+.cover app-book-cover { position: absolute; inset: 0; width: 100%; height: 100%; }
