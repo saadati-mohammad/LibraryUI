@@ -68,13 +68,14 @@ export class InputDevicesComponent implements OnInit {
   }
 
   loadPolicy(): void {
+    // Never let a manual refresh race with a policy save.
+    if (this.policySaving()) return;
     const requestId = ++this.policyRequestId;
     const formKey = this.policyFormKey();
     const station = this.policyStation().trim() || undefined;
     const owner = this.policyOwner().trim() || undefined;
 
     this.policyLoading.set(true);
-    this.policySaving.set(false);
     this.error.set(null);
     this.service.globalPolicy(formKey, station, owner).subscribe({
       next: policy => {
