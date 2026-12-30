@@ -9,6 +9,7 @@ function storeValidSession(): void {
   const payload = btoa(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 }));
   localStorage.setItem('library.auth.token', `e30.${payload}.sig`);
   localStorage.setItem('library.auth.user', 'admin');
+  localStorage.setItem('library.auth.role', 'ADMIN');
 }
 
 describe('HeaderComponent', () => {
@@ -31,6 +32,7 @@ describe('HeaderComponent', () => {
   afterEach(() => {
     localStorage.removeItem('library.auth.token');
     localStorage.removeItem('library.auth.user');
+    localStorage.removeItem('library.auth.role');
   });
 
   it('should create', () => {
@@ -101,6 +103,27 @@ describe('HeaderComponent', () => {
 
     expect(navigateSpy).toHaveBeenCalledWith('/book');
     expect(component.commandPaletteOpen()).toBe(false);
+  });
+
+  it('offers create quick actions only through effective permissions', () => {
+    const intents = component.commandResults().map(command => command.intent).filter(Boolean);
+    expect(intents).toEqual(['createBook', 'createMember', 'createLoan']);
+  });
+
+  it('routes each create quick action to the owning feature with a one-shot intent', () => {
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigate');
+
+    for (const [intent, path, create] of [
+      ['createBook', '/book', 'book'],
+      ['createMember', '/person', 'member'],
+      ['createLoan', '/loan', 'loan'],
+    ] as const) {
+      const command = component.commandResults().find(item => item.intent === intent);
+      expect(command).toBeDefined();
+      component.executeCommand(command!);
+      expect(navigateSpy).toHaveBeenLastCalledWith([path], { queryParams: { create } });
+    }
   });
 
   it('opens and closes the mobile navigation drawer', () => {
