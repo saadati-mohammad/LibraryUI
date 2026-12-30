@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal, DestroyRef } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { ChangeDetectionStrategy, Component, OnInit, PLATFORM_ID, inject, signal, DestroyRef } from '@angular/core';
 import { Subject, Subscription, catchError, of } from 'rxjs';
 import { debounceTime, distinctUntilChanged, map, switchMap } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -17,6 +18,7 @@ import { PublicNavComponent } from '../../shared/component/public-nav/public-nav
 })
 export class PublicCatalogComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private loadSubscription?: Subscription;
   private readonly service = inject(PublicCatalogService);
   private readonly route = inject(ActivatedRoute);
@@ -99,6 +101,7 @@ export class PublicCatalogComponent implements OnInit {
     setTimeout(() => this.showSuggestions.set(false), 150);
   }
   private rememberSearch(term: string): void {
+    if (!this.isBrowser) return;
     const value = term.trim();
     if (!value) return;
     const next = [value, ...this.recentSearches().filter(item => item !== value)].slice(0, 5);
@@ -106,6 +109,7 @@ export class PublicCatalogComponent implements OnInit {
     try { localStorage.setItem(PublicCatalogComponent.RECENT_KEY, JSON.stringify(next)); } catch { /* storage may be blocked */ }
   }
   private readRecentSearches(): string[] {
+    if (!this.isBrowser) return [];
     try {
       const parsed = JSON.parse(localStorage.getItem(PublicCatalogComponent.RECENT_KEY) ?? '[]') as unknown;
       return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string').slice(0, 5) : [];
