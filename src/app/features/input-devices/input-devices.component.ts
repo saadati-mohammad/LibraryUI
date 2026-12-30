@@ -47,6 +47,7 @@ export class InputDevicesComponent implements OnInit {
   readonly policyScope = signal('');
   readonly lastTestScan = signal('');
   readonly testScanStatus = signal('');
+  private policyRequestId = 0;
   private readonly selectedTypeKey = signal('');
   readonly selectedType = computed(() => this.types().find(type => type.key === this.selectedTypeKey()) ?? null);
   readonly configFields = computed<ConfigField[]>(() => Object.entries(this.selectedType()?.configSchema.properties ?? {})
@@ -67,16 +68,27 @@ export class InputDevicesComponent implements OnInit {
   }
 
   loadPolicy(): void {
+    const requestId = ++this.policyRequestId;
+    const formKey = this.policyFormKey();
+    const station = this.policyStation().trim() || undefined;
+    const owner = this.policyOwner().trim() || undefined;
+
     this.policyLoading.set(true);
-    this.service.globalPolicy(this.policyFormKey(), this.policyStation().trim() || undefined,
-      this.policyOwner().trim() || undefined).subscribe({
+    this.policySaving.set(false);
+    this.error.set(null);
+    this.service.globalPolicy(formKey, station, owner).subscribe({
       next: policy => {
+        if (requestId !== this.policyRequestId) return;
         this.policyAllowed.set(policy.allowedSources);
         this.policyDefault.set(policy.defaultSource);
         this.policyScope.set(policy.scope);
         this.policyLoading.set(false);
       },
-      error: () => { this.policyLoading.set(false); this.error.set('دریافت سیاست ورودی فرم انجام نشد.'); },
+      error: () => {
+        if (requestId !== this.policyRequestId) return;
+        this.policyLoading.set(false);
+        this.error.set('دریافت سیاست ورودی فرم انجام نشد.');
+      },
     });
   }
 
@@ -91,16 +103,34 @@ export class InputDevicesComponent implements OnInit {
   savePolicy(): void {
     if (this.policySaving()) return;
     const allowedSources = this.policyAllowed();
-    const body = { allowedSources, defaultSource: this.policyDefault(),
-      station: this.policyStation().trim() || undefined, ownerUsername: this.policyOwner().trim() || undefined };
+    const defaultSource = this.policyDefault();
+    if (!allowedSources.length || !allowedSources.includes(defaultSource)) {
+      this.error.set('روش پیش‌فرض باید در میان روش‌های مجاز همین فرم باشد.');
+      return;
+    }
+    const formKey = this.policyFormKey();
+    const body = {
+      allowedSources,
+      defaultSource,
+      station: this.policyStation().trim() || undefined,
+      ownerUsername: this.policyOwner().trim() || undefined,
+    };
+    const requestId = ++this.policyRequestId;
     this.policySaving.set(true);
-    this.service.saveGlobalPolicy(this.policyFormKey(), body).subscribe({
+    this.service.saveGlobalPolicy(formKey, body).subscribe({
       next: policy => {
-        this.policyAllowed.set(policy.allowedSources); this.policyDefault.set(policy.defaultSource);
-        this.policyScope.set(policy.scope); this.policySaving.set(false);
+        if (requestId !== this.policyRequestId) return;
+        this.policyAllowed.set(policy.allowedSources);
+        this.policyDefault.set(policy.defaultSource);
+        this.policyScope.set(policy.scope);
+        this.policySaving.set(false);
         this.notice.set('سیاست ورودی ذخیره شد.');
       },
-      error: () => { this.policySaving.set(false); this.error.set('ذخیره سیاست انجام نشد؛ نوع ورودی یا دستگاه انتخابی را بررسی کنید.'); },
+      error: () => {
+        if (requestId !== this.policyRequestId) return;
+        this.policySaving.set(false);
+        this.error.set('ذخیره سیاست انجام نشد؛ نوع ورودی یا دستگاه انتخابی را بررسی کنید.');
+      },
     });
   }
 
