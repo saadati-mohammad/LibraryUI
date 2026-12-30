@@ -6,7 +6,7 @@ import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
  * visitor's timezone; the library's operating calendar is Asia/Tehran.
  */
 
-function currentTehranDateIso(now: Date = new Date()): string {
+export function currentTehranDateIso(now: Date = new Date()): string {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Tehran',
     year: 'numeric',
