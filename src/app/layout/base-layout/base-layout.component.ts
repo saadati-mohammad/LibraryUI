@@ -11,6 +11,7 @@ import {
 import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
 import { AuthService } from '../../core/service/auth.service';
+import { StaffNavigationService } from '../../core/service/staff-navigation.service';
 import { HeaderComponent } from '../../shared/component/header/header.component';
 import { FooterComponent } from '../../shared/component/footer/footer.component';
 
@@ -25,6 +26,7 @@ export class BaseLayoutComponent {
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
   private readonly destroy = inject(DestroyRef);
+  readonly staffNavigation = inject(StaffNavigationService);
 
   /** آیا ناوبری در جریان است — نوار پیشرفت بالای صفحه. */
   readonly navigating = signal(false);
