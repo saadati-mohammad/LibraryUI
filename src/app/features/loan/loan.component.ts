@@ -37,6 +37,7 @@ import { ConfirmationService } from '../../shared/service/confirmation.service';
 import { PagedFilterPage } from '../../shared/component/paged-filter-page';
 import { KeyboardWedgeScannerDirective } from '../../shared/directive/keyboard-wedge-scanner.directive';
 import type { InputDeviceRuntimeProfile, InputFormPolicy } from '../../core/model/input-device.model';
+import { UnsavedChangesAware } from '../../core/guard/unsaved-changes.guard';
 import { isKeyboardWedgeAllowed, keyboardWedgeProfileFor } from '../../core/util/input-device-policy.util';
 
 interface QueuedLoanRequest {
@@ -81,7 +82,27 @@ const SEARCH_DEBOUNCE_MS = 300;
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./loan.component.css'],
 })
-export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnInit {
+export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnInit, UnsavedChangesAware {
+  get unsavedChangesMessage(): string {
+    if (this.quickItems.length) {
+      return `${this.quickItems.length} کتاب هنوز در میز امانت سریع ثبت نشده است؛ با ترک صفحه این فهرست پاک می‌شود. صفحه را ترک می‌کنید؟`;
+    }
+    if (this.isLoanModalVisible) {
+      return 'اطلاعات فرم ثبت امانت ذخیره نشده است؛ با ترک صفحه از بین می‌رود. صفحه را ترک می‌کنید؟';
+    }
+    return 'تغییرات عملیات تکمیلی امانت ذخیره نشده است؛ با ترک صفحه از بین می‌رود. صفحه را ترک می‌کنید؟';
+  }
+
+  hasUnsavedChanges(): boolean {
+    const quickDeskHasDrafts = this.quickDeskVisible && this.quickItems.length > 0;
+    const loanFormHasDraft = this.isLoanModalVisible && this.loanForm.dirty;
+    const opsFormHasDraft = this.isOpsVisible && (
+      this.opsReason.trim().length > 0
+      || (this.canEditDueDate && !!this.opsLoan && this.opsDueDate !== this.opsLoan.dueDate)
+    );
+    return quickDeskHasDrafts || loanFormHasDraft || opsFormHasDraft;
+  }
+
   tableTitle = 'لیست امانت‌ها';
   receiptFields: ReceiptField[] | null = null;
   showReceipt(loan: BookLoanModel): void { this.receiptFields = [{ label: 'شناسه امانت', value: String(loan.id) }, { label: 'کتاب', value: loan.bookTitle || 'نامشخص' }, { label: 'عضو', value: `${loan.personFirstName || ''} ${loan.personLastName || ''}`.trim() || 'نامشخص' }, { label: 'بارکد نسخه', value: loan.bookItemBarcode || 'ثبت نشده' }, { label: 'تاریخ امانت', value: loan.loanDate || 'نامشخص' }, { label: 'سررسید', value: loan.dueDate || 'نامشخص' }, { label: 'تاریخ بازگشت', value: loan.returnDate || 'ثبت نشده' }, { label: 'تعداد تمدید', value: loan.renewalCount != null ? String(loan.renewalCount) : '—' }, { label: 'آخرین تمدید', value: loan.lastRenewedAt || '—' }, { label: 'وضعیت', value: loan.status }]; }
