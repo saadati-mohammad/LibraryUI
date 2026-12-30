@@ -51,8 +51,12 @@ export class PublicHomeComponent implements OnInit {
   }
 
   /** Today's opening range from the shared library info (rows 80, 133). */
+  /** Library opening hours use Tehran's local weekday, independent of the visitor's device timezone. */
   readonly todayHours = (() => {
-    const weekday = new Intl.DateTimeFormat('fa-IR', { weekday: 'long' }).format(new Date());
+    const weekday = new Intl.DateTimeFormat('fa-IR', {
+      weekday: 'long',
+      timeZone: 'Asia/Tehran',
+    }).format(new Date());
     if (weekday === 'جمعه') return LIBRARY_INFO.hours[2].value;
     if (weekday === 'پنجشنبه') return LIBRARY_INFO.hours[1].value;
     return LIBRARY_INFO.hours[0].value;
