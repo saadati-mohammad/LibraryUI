@@ -102,4 +102,30 @@ describe('HeaderComponent', () => {
     expect(navigateSpy).toHaveBeenCalledWith('/book');
     expect(component.commandPaletteOpen()).toBe(false);
   });
+
+  it('opens and closes the mobile navigation drawer', () => {
+    component.navigation.setViewport(false);
+    component.toggleNavigation();
+    fixture.detectChanges();
+
+    expect(component.navigation.mobileOpen()).toBe(true);
+    expect((fixture.nativeElement as HTMLElement).querySelector('.nav-backdrop')).not.toBeNull();
+
+    component.closeNavigation();
+    fixture.detectChanges();
+    expect(component.navigation.mobileOpen()).toBe(false);
+    expect((fixture.nativeElement as HTMLElement).querySelector('.nav-backdrop')).toBeNull();
+  });
+
+  it('collapses the persistent desktop rail without hiding navigation entirely', () => {
+    component.navigation.setViewport(true);
+    component.toggleNavigation();
+    fixture.detectChanges();
+
+    const nav = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('#staff-navigation');
+    expect(component.navigation.expanded()).toBe(false);
+    expect(component.navigation.mobileOpen()).toBe(false);
+    expect(nav?.classList.contains('open')).toBe(true);
+    expect(nav?.classList.contains('collapsed')).toBe(true);
+  });
 });
