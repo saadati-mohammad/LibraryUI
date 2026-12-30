@@ -35,6 +35,7 @@ export class InputDevicesComponent implements OnInit {
     { key: 'loan-return', label: 'بازگشت کتاب' },
     { key: 'inventory-stocktake', label: 'انبارگردانی' },
     { key: 'member-lookup', label: 'جست‌وجوی عضو' },
+    { key: 'global-search', label: 'جست‌وجوی سراسری' },
   ];
   readonly policyFormKey = signal('book-registration');
   readonly policyStation = signal('');
