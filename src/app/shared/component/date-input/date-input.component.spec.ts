@@ -74,6 +74,17 @@ class HolidayHost {
 
 const faDay = (day: number): string => new Intl.NumberFormat('fa-IR', { useGrouping: false }).format(day);
 const pad2 = (n: number): string => String(n).padStart(2, '0');
+const tehranGregorianToday = (): { gy: number; gm: number; gd: number } => {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Tehran', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(new Date());
+  const part = (type: string): number => Number(parts.find(item => item.type === type)?.value);
+  return { gy: part('year'), gm: part('month'), gd: part('day') };
+};
+const tehranJalaaliToday = () => {
+  const today = tehranGregorianToday();
+  return toJalaali(today.gy, today.gm, today.gd);
+};
 
 function openPicker(fixture: ComponentFixture<unknown>): void {
   (fixture.nativeElement.querySelector('.date-input-trigger') as HTMLButtonElement).click();
@@ -131,7 +142,7 @@ describe('Date input range/time/holidays (row 107)', () => {
     openPicker(fixture);
     const yearSelect = document.getElementById('rangeDate-jump-year') as HTMLSelectElement;
     expect(yearSelect).not.toBeNull();
-    const nextYear = toJalaali(new Date()).jy + 1;
+    const nextYear = tehranJalaaliToday().jy + 1;
     yearSelect.value = String(nextYear);
     yearSelect.dispatchEvent(new Event('change'));
     fixture.detectChanges();
@@ -179,12 +190,12 @@ describe('Date input range/time/holidays (row 107)', () => {
   it('marks holidays, blocks disabled ones, and validates typed Fridays', () => {
     TestBed.configureTestingModule({ imports: [HolidayHost] });
     const fixture = TestBed.createComponent(HolidayHost);
-    const now = new Date();
-    const todayIso = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+    const now = tehranGregorianToday();
+    const todayIso = `${now.gy}-${pad2(now.gm)}-${pad2(now.gd)}`;
     fixture.componentInstance.holidays = [todayIso];
     fixture.detectChanges();
     openPicker(fixture);
-    const todayNumber = toJalaali(now).jd;
+    const todayNumber = tehranJalaaliToday().jd;
     const marked = [...document.querySelectorAll<HTMLButtonElement>('.jalali-picker .day')];
     const todayButton = marked.find(b => (b.getAttribute('aria-label') ?? '').startsWith(`${faDay(todayNumber)} `));
     expect(todayButton?.classList.contains('holiday')).toBe(true);
