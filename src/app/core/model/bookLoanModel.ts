@@ -24,12 +24,25 @@ export function loanStatusLabel(
     case 'CLAIMED_RETURNED':
       return 'ادعای بازگشت';
     default: {
-      const due = new Date(`${loan.dueDate}T00:00:00`);
-      if (!Number.isNaN(due.getTime())) {
-        const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        const days = Math.floor((due.getTime() - startOfToday.getTime()) / 86_400_000);
-        if (days >= 0 && days <= NEAR_DUE_DAYS) return 'نزدیک سررسید';
-      }
+      const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(loan.dueDate);
+      if (!match) return 'فعال';
+      const [, year, month, day] = match;
+      const due = Date.UTC(Number(year), Number(month) - 1, Number(day));
+      const dueCheck = new Date(due);
+      if (dueCheck.getUTCFullYear() !== Number(year)
+        || dueCheck.getUTCMonth() !== Number(month) - 1
+        || dueCheck.getUTCDate() !== Number(day)) return 'فعال';
+
+      const todayParts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Tehran',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).formatToParts(now);
+      const part = (type: string): number => Number(todayParts.find(item => item.type === type)?.value);
+      const today = Date.UTC(part('year'), part('month') - 1, part('day'));
+      const days = Math.round((due - today) / 86_400_000);
+      if (days >= 0 && days <= NEAR_DUE_DAYS) return 'نزدیک سررسید';
       return 'فعال';
     }
   }
