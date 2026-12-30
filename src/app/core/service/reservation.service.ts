@@ -73,22 +73,29 @@ export class ReservationService {
   /** Creates a reservation; the payload travels as query parameters. */
   createReservation(request: CreateReservationRequest): Observable<ReservationModel> {
     const params = buildQueryParams(request);
-    return this.http
-      .post<ReservationApiResponse>(this.baseUrl, null, { params })
-      .pipe(map(toReservationModel));
+    return this.pendingKeys.withKey('reservation:create', request, key =>
+      this.http.post<ReservationApiResponse>(this.baseUrl, null, {
+        params,
+        headers: { 'Idempotency-Key': key },
+      }),
+    ).pipe(map(toReservationModel));
   }
 
   /** Marks a reservation as fulfilled (the book was handed to the member). */
   fulfillReservation(id: number): Observable<ReservationModel> {
-    return this.http
-      .put<ReservationApiResponse>(`${this.baseUrl}/${id}/fulfill`, {})
-      .pipe(map(toReservationModel));
+    return this.pendingKeys.withKey(`reservation:fulfill:${id}`, { id }, key =>
+      this.http.put<ReservationApiResponse>(`${this.baseUrl}/${id}/fulfill`, {}, {
+        headers: { 'Idempotency-Key': key },
+      }),
+    ).pipe(map(toReservationModel));
   }
 
   /** Cancels an active reservation and keeps the historical state on the server. */
   cancelReservation(id: number): Observable<ReservationModel> {
-    return this.http
-      .put<ReservationApiResponse>(`${this.baseUrl}/${id}/cancel`, {})
-      .pipe(map(toReservationModel));
+    return this.pendingKeys.withKey(`reservation:cancel:${id}`, { id }, key =>
+      this.http.put<ReservationApiResponse>(`${this.baseUrl}/${id}/cancel`, {}, {
+        headers: { 'Idempotency-Key': key },
+      }),
+    ).pipe(map(toReservationModel));
   }
 }
