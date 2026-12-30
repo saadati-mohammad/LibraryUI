@@ -447,11 +447,10 @@
             class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
             [attr.aria-invalid]="bookForm.get('title')?.invalid && bookForm.get('title')?.touched ? 'true' : null"
             [attr.aria-describedby]="bookForm.get('title')?.invalid && bookForm.get('title')?.touched ? 'bookTitleError' : null" />
-          @if (bookForm.get('title')?.invalid && bookForm.get('title')?.touched) {
-            <small id="bookTitleError"
-              class="text-red-700 text-sm mt-1 block" role="alert">
-              عنوان الزامی است.
-            </small>
+          @if (bookForm.get('title')?.hasError('serverValidation') && bookForm.get('title')?.touched) {
+            <small id="bookTitleError" class="text-red-700 text-sm mt-1 block" role="alert">{{ bookForm.get('title')?.getError('serverValidation') }}</small>
+          } @else if (bookForm.get('title')?.hasError('required') && bookForm.get('title')?.touched) {
+            <small id="bookTitleError" class="text-red-700 text-sm mt-1 block" role="alert">عنوان الزامی است.</small>
           }
         </div>
         <div>
@@ -461,11 +460,10 @@
           <app-autocomplete inputId="bookSubjectForm" formControlName="subject" placeholder="موضوع کتاب"
             [required]="true" [allowCreate]="true" [loadSuggestions]="subjectSuggestions"
             describedBy="bookSubjectError" (createRequested)="onAuthorityCreate('subjects', $event)"></app-autocomplete>
-          @if (bookForm.get('subject')?.invalid && bookForm.get('subject')?.touched) {
-            <small id="bookSubjectError"
-              class="text-red-700 text-sm mt-1 block" role="alert">
-              موضوع الزامی است.
-            </small>
+          @if (bookForm.get('subject')?.hasError('serverValidation') && bookForm.get('subject')?.touched) {
+            <small id="bookSubjectError" class="text-red-700 text-sm mt-1 block" role="alert">{{ bookForm.get('subject')?.getError('serverValidation') }}</small>
+          } @else if (bookForm.get('subject')?.hasError('required') && bookForm.get('subject')?.touched) {
+            <small id="bookSubjectError" class="text-red-700 text-sm mt-1 block" role="alert">موضوع الزامی است.</small>
           }
         </div>
       </div>
@@ -478,11 +476,10 @@
           <app-autocomplete inputId="bookAuthorForm" formControlName="author" placeholder="نام پدیدآور"
             [required]="true" [allowCreate]="true" [loadSuggestions]="authorSuggestions"
             describedBy="bookAuthorError" (createRequested)="onAuthorityCreate('authors', $event)"></app-autocomplete>
-          @if (bookForm.get('author')?.invalid && bookForm.get('author')?.touched) {
-            <small id="bookAuthorError"
-              class="text-red-700 text-sm mt-1 block" role="alert">
-              نویسنده الزامی است.
-            </small>
+          @if (bookForm.get('author')?.hasError('serverValidation') && bookForm.get('author')?.touched) {
+            <small id="bookAuthorError" class="text-red-700 text-sm mt-1 block" role="alert">{{ bookForm.get('author')?.getError('serverValidation') }}</small>
+          } @else if (bookForm.get('author')?.hasError('required') && bookForm.get('author')?.touched) {
+            <small id="bookAuthorError" class="text-red-700 text-sm mt-1 block" role="alert">نویسنده الزامی است.</small>
           }
         </div>
         <div>
@@ -503,9 +500,11 @@
           <input type="text" id="bookIsbn10Form" formControlName="isbn10" (blur)="completeEquivalentIsbn('isbn10')" placeholder="شابک ۱۰ رقمی"
             autocomplete="off" inputmode="numeric"
             class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
-            [attr.aria-invalid]="bookForm.get('isbn10')?.hasError('isbnChecksum') || (bookForm.hasError('isbnRequired') && bookForm.touched) ? 'true' : null"
-            [attr.aria-describedby]="bookForm.get('isbn10')?.hasError('isbnChecksum') ? 'bookIsbn10Error' : bookForm.hasError('isbnRequired') && bookForm.touched ? 'bookIsbn10Error' : null" />
-          @if (bookForm.get('isbn10')?.hasError('isbnChecksum') && bookForm.get('isbn10')?.touched) {
+            [attr.aria-invalid]="bookForm.get('isbn10')?.hasError('serverValidation') || bookForm.get('isbn10')?.hasError('isbnChecksum') || (bookForm.hasError('isbnRequired') && bookForm.touched) ? 'true' : null"
+            [attr.aria-describedby]="bookForm.get('isbn10')?.hasError('serverValidation') || bookForm.get('isbn10')?.hasError('isbnChecksum') || (bookForm.hasError('isbnRequired') && bookForm.touched) ? 'bookIsbn10Error' : null" />
+          @if (bookForm.get('isbn10')?.hasError('serverValidation') && bookForm.get('isbn10')?.touched) {
+            <small id="bookIsbn10Error" class="text-red-700 text-sm mt-1 block" role="alert">{{ bookForm.get('isbn10')?.getError('serverValidation') }}</small>
+          } @else if (bookForm.get('isbn10')?.hasError('isbnChecksum') && bookForm.get('isbn10')?.touched) {
             <small id="bookIsbn10Error" class="text-red-700 text-sm mt-1 block" role="alert">شابک ۱۰ رقمی معتبر نیست؛ رقم کنترلی را بررسی کنید.</small>
           }
           @if (bookForm.hasError('isbnRequired') && bookForm.touched) {
@@ -522,9 +521,11 @@
           <input type="text" id="bookIsbn13Form" formControlName="isbn13" (blur)="completeEquivalentIsbn('isbn13')" placeholder="شابک ۱۳ رقمی"
             autocomplete="off" inputmode="numeric"
             class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
-            [attr.aria-invalid]="bookForm.get('isbn13')?.hasError('isbnChecksum') ? 'true' : null"
-            [attr.aria-describedby]="bookForm.get('isbn13')?.hasError('isbnChecksum') ? 'bookIsbn13Error' : null" />
-          @if (bookForm.get('isbn13')?.hasError('isbnChecksum') && bookForm.get('isbn13')?.touched) {
+            [attr.aria-invalid]="bookForm.get('isbn13')?.hasError('serverValidation') || bookForm.get('isbn13')?.hasError('isbnChecksum') ? 'true' : null"
+            [attr.aria-describedby]="bookForm.get('isbn13')?.hasError('serverValidation') || bookForm.get('isbn13')?.hasError('isbnChecksum') ? 'bookIsbn13Error' : null" />
+          @if (bookForm.get('isbn13')?.hasError('serverValidation') && bookForm.get('isbn13')?.touched) {
+            <small id="bookIsbn13Error" class="text-red-700 text-sm mt-1 block" role="alert">{{ bookForm.get('isbn13')?.getError('serverValidation') }}</small>
+          } @else if (bookForm.get('isbn13')?.hasError('isbnChecksum') && bookForm.get('isbn13')?.touched) {
             <small id="bookIsbn13Error" class="text-red-700 text-sm mt-1 block" role="alert">شابک ۱۳ رقمی معتبر نیست؛ رقم کنترلی را بررسی کنید.</small>
           }
           @if (duplicateIsbnBook; as existing) {
