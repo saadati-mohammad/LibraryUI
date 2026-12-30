@@ -48,7 +48,7 @@
       <app-inline-alert kind="error" title="دریافت امانت‌ها ناموفق بود" [message]="loanError() || ''"
         actionLabel="تلاش دوباره" [dismissible]="true"
         (actionRequested)="loadLoans(loanRequestPage())" (dismissed)="loanError.set(null)" />
-    }@else if(!loans().length){<app-empty-state title="هنوز امانتی ندارید" message="پس از ثبت نخستین امانت، وضعیت کتاب و موعد بازگشت آن در این بخش نمایش داده می‌شود." symbol="📚" compact />}@else{<div class="record-list">@for(loan of loans();track loan.id){<article class="record"><div><h3>{{loan.title}}</h3><p>{{loan.author}}</p></div><dl><div><dt>تاریخ امانت</dt><dd>{{loan.loanDate}}</dd></div><div><dt>موعد بازگشت</dt><dd>{{loan.dueDate}} @if(loan.status === 'ON_LOAN' || loan.status === 'OVERDUE'){<small> · {{dueLabel(loan.dueDate)}}</small>}</dd></div></dl><span class="status" [class.overdue]="loan.status==='OVERDUE'" [class.unresolved]="loan.status==='LOST' || loan.status==='CLAIMED_RETURNED' || loan.status==='DAMAGED'">{{loanStatusLabel(loan.status)}}</span>@if(loan.status==='ON_LOAN' || loan.status==='OVERDUE'){<button class="action" type="button" [disabled]="renewingId() !== null" (click)="renew(loan)">{{renewingId()===loan.id?'در حال تمدید…':'تمدید'}}</button>}</article>}</div>@if(loanPages()>1){<nav class="loan-pagination" aria-label="صفحه‌بندی امانت‌ها"><button type="button" class="action" [disabled]="loanPage()===0" [attr.aria-label]="loanPage()===0 ? 'صفحهٔ قبلی (در اولین صفحه)' : 'صفحهٔ قبلی'" (click)="loadLoans(loanPage()-1)">صفحهٔ قبلی</button><span aria-live="polite">صفحهٔ {{loanPage()+1}} از {{loanPages()}}</span><button type="button" class="action" [disabled]="loanPage()+1>=loanPages()" [attr.aria-label]="loanPage()+1>=loanPages() ? 'صفحهٔ بعدی (در آخرین صفحه)' : 'صفحهٔ بعدی'" (click)="loadLoans(loanPage()+1)">صفحهٔ بعدی</button></nav>}}</section>
+    }@else if(!loans().length){<app-empty-state title="هنوز امانتی ندارید" message="پس از ثبت نخستین امانت، وضعیت کتاب و موعد بازگشت آن در این بخش نمایش داده می‌شود." symbol="📚" compact />}@else{<div class="record-list">@for(loan of loans();track loan.id){<article class="record"><div><h3>{{loan.title}}</h3><p>{{loan.author}}</p></div><dl><div><dt>تاریخ امانت</dt><dd>{{loan.loanDate}}</dd></div><div><dt>موعد بازگشت</dt><dd>{{loan.dueDate}} @if(loan.status === 'ON_LOAN' || loan.status === 'OVERDUE'){<small> · {{dueLabel(loan.dueDate)}}</small>}</dd></div></dl><span class="status" [class.overdue]="loan.status==='OVERDUE'" [class.unresolved]="loan.status==='LOST' || loan.status==='CLAIMED_RETURNED' || loan.status==='DAMAGED'">{{loanStatusLabel(loan.status)}}</span>@if(loan.status==='ON_LOAN' || loan.status==='OVERDUE'){<button class="action" type="button" [disabled]="renewingId() !== null" (click)="renew(loan)">{{renewingId()===loan.id?'در حال تمدید…':'تمدید'}}</button>}</article>}</div>@if(loanPages()>1){<app-pagination [currentPage]="loanPage()" [totalPages]="loanPages()" label="صفحه‌بندی امانت‌ها" [disabled]="loading()" (pageChange)="loadLoans($event)" />}}</section>
     <section class="panel" aria-labelledby="fines-title">
       <div class="section-title"><h2 id="fines-title">جریمه‌ها و ماندهٔ بدهی</h2>
         <span>ماندهٔ قابل وصول: {{ formatFineAmount(totalOutstandingFines()) }} ریال</span>
@@ -86,15 +86,8 @@
           }
         </div>
         @if (finePages > 1) {
-          <nav class="loan-pagination fine-pagination" aria-label="صفحه‌بندی سوابق جریمه">
-            <button type="button" class="action" [disabled]="finePage() === 0"
-              [attr.aria-label]="finePage() === 0 ? 'صفحهٔ قبلی (در اولین صفحه)' : 'صفحهٔ قبلی'"
-              (click)="setFinePage(finePage() - 1)">صفحهٔ قبلی</button>
-            <span aria-live="polite">صفحهٔ {{ formatFineAmount(finePage() + 1) }} از {{ formatFineAmount(finePages) }}</span>
-            <button type="button" class="action" [disabled]="finePage() + 1 >= finePages"
-              [attr.aria-label]="finePage() + 1 >= finePages ? 'صفحهٔ بعدی (در آخرین صفحه)' : 'صفحهٔ بعدی'"
-              (click)="setFinePage(finePage() + 1)">صفحهٔ بعدی</button>
-          </nav>
+          <app-pagination [currentPage]="finePage()" [totalPages]="finePages" label="صفحه‌بندی سوابق جریمه"
+            compact (pageChange)="setFinePage($event)" />
         }
       }
     </section>
