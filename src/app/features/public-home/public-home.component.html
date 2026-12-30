@@ -6,7 +6,7 @@
       <h1>کتاب بعدی‌تان<br><span>منتظر کشف شدن است.</span></h1>
       <p class="intro">در میان عنوان‌های کتابخانه بگردید، موضوع دلخواهتان را پیدا کنید و برای امانت یا رزرو با کتابدار در ارتباط باشید.</p>
       <form class="search-box" (submit)="$event.preventDefault(); search(query.value)">
-        <label class="visually-hidden" for="home-search">جست‌وجوی عنوان، نویسنده یا موضوع</label>
+        <label class="visually-hidden" for="home-search">جست‌وجوی عنوان، نویسنده، ناشر، موضوع یا شابک</label>
         <span aria-hidden="true">⌕</span>
         <input #query id="home-search" type="search" placeholder="عنوان، نویسنده، ناشر، موضوع یا شابک…" autocomplete="off">
         <button type="submit">جست‌وجو</button>
@@ -95,7 +95,7 @@
   </div></section>
 
   <section class="how-section section-wrap" id="how-it-works" aria-labelledby="how-title"><div class="how-intro"><p class="eyebrow">شروع ساده است</p><h2 id="how-title">از جست‌وجو تا ورق زدن</h2><p>فهرست را ببینید و عنوان مناسب را پیدا کنید. برای امانت و رزرو، اعضا می‌توانند با کتابخانه وارد ارتباط شوند.</p><a routerLink="/catalog" class="primary-action">شروع جست‌وجو <span aria-hidden="true">←</span></a></div>
-    <ol class="steps"><li><span>۱</span><div><h3>کتاب را پیدا کنید</h3><p>بر اساس عنوان، نویسنده یا موضوع در فهرست جست‌وجو کنید.</p></div></li><li><span>۲</span><div><h3>وضعیت را بررسی کنید</h3><p>اطلاعات کتاب را ببینید و برای راهنمایی امانت با کتابدار در تماس باشید.</p></div></li><li><span>۳</span><div><h3>با خیال آسوده بخوانید</h3><p>اعضا می‌توانند وضعیت امانت‌ها و رزروهای خود را در پنل کتابخانه پیگیری کنند.</p></div></li></ol>
+    <ol class="steps"><li><span>۱</span><div><h3>کتاب را پیدا کنید</h3><p>بر اساس عنوان، نویسنده، ناشر، موضوع یا شابک در فهرست جست‌وجو کنید.</p></div></li><li><span>۲</span><div><h3>وضعیت را بررسی کنید</h3><p>اطلاعات کتاب را ببینید و برای راهنمایی امانت با کتابدار در تماس باشید.</p></div></li><li><span>۳</span><div><h3>با خیال آسوده بخوانید</h3><p>اعضا می‌توانند وضعیت امانت‌ها و رزروهای خود را در پنل کتابخانه پیگیری کنند.</p></div></li></ol>
   </section>
 </main>
 <footer class="site-footer"><div class="section-wrap footer-inner"><a class="brand" routerLink="/"><span class="brand-mark" aria-hidden="true">ک</span><span>کتابخانه</span></a><p>فهرست کتابخانه را بگردید و خواندنی بعدی‌تان را پیدا کنید.</p><nav aria-label="پیوندهای پایانی"><a routerLink="/catalog">فهرست کتاب‌ها</a><a routerLink="/categories">موضوع‌ها</a><a routerLink="/login">ورود اعضا</a></nav></div></footer>
