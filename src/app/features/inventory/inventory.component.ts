@@ -7,6 +7,7 @@ import { KeyboardWedgeScannerDirective } from '../../shared/directive/keyboard-w
 import { environment } from '../../../environments/environment';
 import { apiErrorMessage } from '../../core/util/api-error.util';
 import { ConfirmationService } from '../../shared/service/confirmation.service';
+import { PendingMutationKeyService } from '../../core/service/pending-mutation-key.service';
 interface Session { id:number; name:string; locationCode:string|null; status:string; createdAt:string; closedAt:string|null; }
 interface Scan { id:number; barcode:string; bookItemId:number|null; scannedAt:string; scannedBy?:string|null; expected?:boolean; }
 interface SnapshotItem { bookItemId:number; barcode:string; expectedStatus:string; expectedLocationCode:string|null; }
@@ -27,11 +28,21 @@ interface InventoryReport {
 @if(report.unexpectedItems.length){<h3>نسخه‌های اضافه خارج از تصویر اولیه</h3>@for(item of report.unexpectedItems;track item.id){<p><bdi>{{item.barcode}}</bdi> · شناسه نسخه {{item.bookItemId}} · {{item.scannedAt}}</p>}}@if(!report.scans.length){<p>اسکنی ثبت نشده است.</p>}@for(item of report.scans;track item.id){<p><bdi>{{item.barcode}}</bdi> · {{item.bookItemId ? 'نسخه '+item.bookItemId : 'ناشناخته'}} · {{item.scannedAt}}</p>}}</section>}</main>`,styles:[`.page{max-width:1000px;margin:auto;padding:1.5rem 1rem 4rem}.panel{background:var(--app-light-bg-secondary);color:var(--app-light-text-primary);border:1px solid var(--app-light-border-color);border-radius:12px;padding:1rem;margin-block:1rem}.row{display:flex;flex-wrap:wrap;gap:.7rem;align-items:end}.record{border-block-start:1px solid var(--app-light-border-color);padding-block:1rem}label{display:grid;gap:.3rem}input{min-height:44px;padding:.5rem;border:1px solid var(--app-light-border-color-stronger);border-radius:6px;color:inherit;background:inherit}button{min-height:44px;padding:.5rem 1rem;border:0;border-radius:6px;background:var(--app-brand-primary);color:var(--app-on-brand)}button:disabled{opacity:.55}.error{border:2px solid var(--app-danger-text);padding:.6rem}`]})
 export class InventoryComponent implements OnInit {
  @ViewChild('barcodeField') private barcodeField?: { nativeElement: HTMLInputElement };
- private readonly http=inject(HttpClient);private readonly destroy=inject(DestroyRef);private readonly confirm=inject(ConfirmationService);private readonly url=`${environment.apiUrl}/admin/inventory/sessions`;
+ private readonly http=inject(HttpClient);private readonly destroy=inject(DestroyRef);private readonly confirm=inject(ConfirmationService);private readonly pendingKeys=inject(PendingMutationKeyService);private readonly url=`${environment.apiUrl}/admin/inventory/sessions`;
  sessions:Session[]=[];selected:Session|null=null;report:InventoryReport|null=null;loading=false;saving=false;reportLoading=false;error='';reportError='';message='';name='';location='';barcode='';
  ngOnInit():void{this.load();}
  load():void{if(this.loading)return;this.loading=true;this.error='';this.http.get<Session[]>(this.url).pipe(takeUntilDestroyed(this.destroy)).subscribe({next:items=>{this.sessions=items;this.loading=false;},error:error=>{this.loading=false;this.error=apiErrorMessage(error);}});}
- create():void{if(this.saving || !this.name.trim()){this.error='نام جلسه الزامی است.';return;}this.saving=true;this.error='';this.http.post<Session>(this.url,{name:this.name.trim(),locationCode:this.location.trim() || null}).pipe(takeUntilDestroyed(this.destroy)).subscribe({next:value=>{this.saving=false;this.name='';this.location='';this.message='جلسه ایجاد شد.';this.load();this.show(value);},error:error=>{this.saving=false;this.error=apiErrorMessage(error);}});}
+ create():void{
+  if(this.saving || !this.name.trim()){this.error='نام جلسه الزامی است.';return;}
+  this.saving=true;this.error='';
+  const payload={name:this.name.trim(),locationCode:this.location.trim() || null};
+  this.pendingKeys.withKey('inventory:create',payload,key=>
+    this.http.post<Session>(this.url,payload,{headers:{'Idempotency-Key':key}}),
+  ).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+    next:value=>{this.saving=false;this.name='';this.location='';this.message='جلسه ایجاد شد.';this.load();this.show(value);},
+    error:error=>{this.saving=false;this.error=apiErrorMessage(error);},
+  });
+ }
  show(session:Session):void{this.focusBarcode();if(this.reportLoading)return;this.selected=session;this.report=null;this.reportLoading=true;this.reportError='';this.http.get<InventoryReport>(`${this.url}/${session.id}/report`).pipe(takeUntilDestroyed(this.destroy)).subscribe({next:value=>{this.report=value;this.reportLoading=false;},error:error=>{this.reportLoading=false;this.reportError=apiErrorMessage(error);}});}
  scan():void{const session=this.selected;const barcode=this.barcode.trim();if(!session || session.status!=='OPEN' || !barcode || this.saving || this.reportLoading)return;this.saving=true;this.error='';this.http.post<{scanId:number;found:boolean;duplicate?:boolean}>(`${this.url}/${session.id}/scan`,{barcode}).pipe(takeUntilDestroyed(this.destroy)).subscribe({next:value=>{this.saving=false;this.barcode='';this.message=value.duplicate?'این بارکد قبلاً در همین جلسه ثبت شده است و دوباره شمرده نشد.':value.found?'نسخه اسکن شد.':'بارکد ناشناخته ثبت شد.';this.show(session);},error:error=>{this.saving=false;this.error=`${apiErrorMessage(error)} پیش از تکرار، گزارش را بازخوانی کنید.`;this.show(session);}});}
  /** ردیف ۵۷ — اسکنر wedge بدون پیکربندی سرور؛ ورودی پس از هر اسکن دوباره فعال می‌ماند. */
