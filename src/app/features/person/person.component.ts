@@ -17,7 +17,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ToastService } from '../../core/service/toast.service';
 import { FormDraftService } from '../../core/service/form-draft.service';
 import { focusFirstInvalid } from '../../core/util/form-focus.util';
-import { apiErrorMessage } from '../../core/util/api-error.util';
+import { apiErrorMessage, applyApiFieldErrors } from '../../core/util/api-error.util';
 import { type UnsavedChangesAware } from '../../core/guard/unsaved-changes.guard';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Subscription, debounceTime } from 'rxjs';
@@ -536,6 +536,10 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
       },
       error: (error) => {
         console.error('Error submitting person:', error);
+        const hasFieldErrors = applyApiFieldErrors(this.personForm, error);
+        if (hasFieldErrors && isPlatformBrowser(this.platformId)) {
+          focusFirstInvalid(document.querySelector('app-modal') ?? document);
+        }
         const backendError = apiErrorMessage(error, 'ثبت اطلاعات عضو انجام نشد.');
         if (isPlatformBrowser(this.platformId)) {
           this.toast.show(`خطا: ${backendError} لطفاً دوباره تلاش کنید.`, { duration: 5000 });
