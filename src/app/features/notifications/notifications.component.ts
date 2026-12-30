@@ -7,6 +7,7 @@ import { AuthService } from '../../core/service/auth.service';
 import { environment } from '../../../environments/environment';
 import { PaginatedResponse } from '../../core/model/paginated-response.model';
 import { apiErrorMessage } from '../../core/util/api-error.util';
+import { formatFaNumber } from '../../core/util/persian-text.util';
 import { NotificationCounterService } from '../../core/service/notification-counter.service';
 interface Notice { id:number; title:string; body:string|null; type:string; createdAt:string; readAt:string|null; }
 @Component({selector:'app-notifications',imports:[RouterLink],changeDetection:ChangeDetectionStrategy.Eager,templateUrl: './notifications.component.html', styleUrl: './notifications.component.css' })
@@ -111,6 +112,8 @@ export class NotificationsComponent implements OnInit {
     },
    });
  }
+
+ formatNumber(value: number): string { return formatFaNumber(value); }
 
  typeLabel(type: string): string {
   const labels: Record<string, string> = {
