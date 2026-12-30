@@ -1,6 +1,6 @@
 import { CommonModule, isPlatformBrowser } from "@angular/common";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
-import { Component, DestroyRef, inject, Input, OnDestroy, OnInit, PLATFORM_ID, ChangeDetectionStrategy } from "@angular/core";
+import { Component, DestroyRef, inject, Input, OnDestroy, OnInit, PLATFORM_ID, ChangeDetectionStrategy, signal } from "@angular/core";
 import { ReactiveFormsModule, FormGroup, FormBuilder } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
 import { MatFormFieldModule } from "@angular/material/form-field";
@@ -93,6 +93,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
   columns: TableColumn[] = [];
 
   isBookModalVisible = false;
+  readonly bookFormStep = signal<0 | 1>(0);
   bookForm: FormGroup;
   isSubmitting = false;
   /** Persian message emitted by the cover picker (type/size rejection). */
@@ -434,7 +435,51 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
   }
 
 
+  /**
+   * Row 41: the editor is split into identity/metadata and publication/holding details.
+   * Keep the controls mounted in the DOM (via [hidden]) so reactive validation,
+   * autocomplete state and saved drafts survive moving between steps.
+   */
+  goToBookFormStep(step: 0 | 1): void {
+    if (step === 0) {
+      this.bookFormStep.set(0);
+      return;
+    }
+    if (this.currentFormOperation === FormOperation.VIEW) return;
+
+    const requiredFields = ['title', 'subject', 'author'] as const;
+    for (const name of requiredFields) {
+      const control = this.bookForm.get(name);
+      control?.markAsTouched();
+      control?.updateValueAndValidity();
+    }
+    const isbn10 = this.bookForm.get('isbn10');
+    const isbn13 = this.bookForm.get('isbn13');
+    isbn10?.markAsTouched();
+    isbn13?.markAsTouched();
+    this.bookForm.updateValueAndValidity();
+
+    const missingRequiredField = requiredFields.some(name => this.bookForm.get(name)?.invalid);
+    const invalidIsbn = this.bookForm.hasError('isbnRequired')
+      || isbn10?.hasError('isbnChecksum') === true
+      || isbn13?.hasError('isbnChecksum') === true;
+    if (missingRequiredField || invalidIsbn) {
+      if (isPlatformBrowser(this.platformId)) {
+        focusFirstInvalid(document.querySelector('app-modal') ?? document);
+      }
+      this.toast.show('برای ادامه، عنوان، نویسنده، موضوع و دست‌کم یک شابک معتبر را وارد کنید.', { duration: 3500 });
+      return;
+    }
+
+    // Camera/phone scanner controls belong to the first stage. Release their resources
+    // before hiding the panel so a hidden video cannot keep decoding in the background.
+    this.stopCameraScan();
+    this.closePhoneScannerSession();
+    this.bookFormStep.set(1);
+  }
+
   openBookModal(operation: FormOperation, book?: BookModel): void {
+    this.bookFormStep.set(0);
     this.closePhoneScannerSession();
     this.stopCameraScan();
     this.bookForm.enable();
