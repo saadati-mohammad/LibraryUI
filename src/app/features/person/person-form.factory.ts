@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { notFutureDate } from '../../core/util/date.util';
+import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
+import { isoDate, notFutureDate } from '../../core/util/date.util';
 
 /** Owns member form schemas so the page component can focus on member workflows. */
 @Injectable({ providedIn: 'root' })
@@ -34,8 +34,12 @@ export class PersonFormFactory {
       phone: [''],
       nationalId: [''],
       membershipType: [''],
+      address: [''],
+      membershipDateFrom: ['', isoDate],
+      membershipDateTo: ['', isoDate],
       // Soft-deleted members stay hidden unless explicitly requested.
       active: [true],
+    }, { validators: membershipDateRange });
     });
   }
 
@@ -43,3 +47,11 @@ export class PersonFormFactory {
     return this.formBuilder.group({ excelFile: [null as File | null] });
   }
 }
+
+
+/** Prevent an inverted membership-date interval before it reaches the API. */
+const membershipDateRange: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
+  const from = String(control.get('membershipDateFrom')?.value ?? '');
+  const to = String(control.get('membershipDateTo')?.value ?? '');
+  return from && to && from > to ? { membershipDateRange: true } : null;
+};
