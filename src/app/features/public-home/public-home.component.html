@@ -28,7 +28,7 @@
 
   <section class="discovery section-wrap" aria-labelledby="new-books-title">
     <div class="section-heading"><div><p class="eyebrow">از قفسه‌های کتابخانه</p><h2 id="new-books-title">تازه در فهرست</h2></div><a routerLink="/catalog">همهٔ کتاب‌ها <span aria-hidden="true">←</span></a></div>
-    @if (loading()) { <p class="status" role="status">در حال دریافت فهرست کتاب‌ها…</p> }
+    @if (loading()) { <app-loading-state message="در حال دریافت فهرست کتاب‌ها…" /> }
     @else if (failed()) { <div class="status" role="alert"><p>فهرست اکنون در دسترس نیست.</p><button type="button" (click)="retryBooks()">تلاش دوباره</button></div> }
     @else if (books().length === 0) {
       <div class="welcome-empty" role="status">
@@ -62,7 +62,7 @@
         <div><p class="eyebrow">بر پایهٔ آمار واقعی</p><h2 id="popular-books-title">پرامانت‌ترین کتاب‌ها</h2></div>
         <a routerLink="/catalog" [queryParams]="{sort: 'loanCount,desc'}">مرتب‌سازی در فهرست <span aria-hidden="true">←</span></a>
       </div>
-      @if (popularLoading()) { <p class="status" role="status">در حال دریافت آمار امانت…</p> }
+      @if (popularLoading()) { <app-loading-state message="در حال دریافت آمار امانت…" /> }
       @else if (popularFailed()) { <div class="status" role="alert"><p>آمار امانت اکنون در دسترس نیست.</p><button type="button" (click)="retryPopularBooks()">تلاش دوباره</button></div> }
       @else if (popularBooks().length) {
         <div class="book-grid">
@@ -87,7 +87,7 @@
 
   <section class="categories-section" aria-labelledby="categories-title"><div class="section-wrap">
     <div class="section-heading"><div><p class="eyebrow">از علاقه‌تان شروع کنید</p><h2 id="categories-title">موضوع‌هایی برای گشت‌وگذار</h2></div><a routerLink="/categories">همهٔ موضوع‌ها <span aria-hidden="true">←</span></a></div>
-    @if (categoriesLoading()) { <p class="muted" role="status">در حال دریافت موضوع‌ها…</p> }
+    @if (categoriesLoading()) { <app-loading-state message="در حال دریافت موضوع‌ها…" size="small" align="start" /> }
     @else if (categoriesFailed()) { <div class="status" role="alert"><p>دریافت موضوع‌ها ممکن نشد.</p><button type="button" (click)="retryCategories()">تلاش دوباره</button></div> }
     @else if (categories().length) { <div class="category-grid">
       @for (category of categories(); track category.name) { <a class="category-card" routerLink="/catalog" [queryParams]="{subject: category.name}">@if (categoryCovers()[category.name]?.length) { <span class="collage">@for (coverId of categoryCovers()[category.name]; track coverId) { <img [src]="cover(coverId)" alt="" loading="lazy"> }</span> } @else { <span aria-hidden="true">✳</span> }<span><strong>{{ category.name }}</strong><small>{{ category.titleCount }} عنوان</small></span><b aria-hidden="true">←</b></a> }
