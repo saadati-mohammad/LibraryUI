@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Meta, Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { PublicBook, PublicCategory } from '../../core/model/public-catalog.model';
@@ -15,6 +16,7 @@ import { PublicNavComponent } from '../../shared/component/public-nav/public-nav
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PublicHomeComponent implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
   private readonly catalog = inject(PublicCatalogService);
   private readonly router = inject(Router);
   private readonly title = inject(Title);
@@ -44,7 +46,7 @@ export class PublicHomeComponent implements OnInit {
   private loadBooks(): void {
     this.loading.set(true);
     this.failed.set(false);
-    this.catalog.list({ page: 0, sort: 'id,desc' }).subscribe({
+    this.catalog.list({ page: 0, sort: 'id,desc' }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: page => { this.books.set(page.content); this.totalTitles.set(page.totalElements); this.loading.set(false); },
       error: () => { this.failed.set(true); this.loading.set(false); },
     });
@@ -101,7 +103,7 @@ export class PublicHomeComponent implements OnInit {
   private loadCategories(): void {
     this.categoriesLoading.set(true);
     this.categoriesFailed.set(false);
-    this.catalog.categories().subscribe({
+    this.catalog.categories().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: rows => {
         this.categoryTotal.set(rows.length);
         this.categories.set(rows.slice(0, 8));
@@ -114,7 +116,7 @@ export class PublicHomeComponent implements OnInit {
 
   private loadCategoryCovers(rows: PublicCategory[]): void {
     for (const category of rows) {
-      this.catalog.list({ subject: category.name, page: 0, size: 6 }).subscribe({
+      this.catalog.list({ subject: category.name, page: 0, size: 6 }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: page => {
           const ids = page.content.filter(book => book.hasCover).slice(0, 3).map(book => book.id);
           if (ids.length) this.categoryCovers.update(current => ({ ...current, [category.name]: ids }));
