@@ -8,10 +8,20 @@
     <app-header></app-header>
   }
 }
-@if (showHeader() && pageTitle()) {
-  <nav class="staff-breadcrumb" aria-label="مسیر صفحه"><a routerLink="/dashboard">داشبورد</a><span aria-hidden="true"> / </span><span aria-current="page">{{pageTitle()}}</span></nav>
-}
-<div id="main-content" tabindex="-1">
-  <router-outlet></router-outlet>
+<div
+  class="staff-main-shell"
+  [class.staff-main-shell-expanded]="staffNavigation.isDesktop() && staffNavigation.expanded()"
+  [class.staff-main-shell-collapsed]="staffNavigation.isDesktop() && !staffNavigation.expanded()"
+>
+  @if (showHeader() && pageTitle()) {
+    <nav class="staff-breadcrumb" aria-label="مسیر صفحه">
+      <a routerLink="/dashboard">داشبورد</a>
+      <span aria-hidden="true"> / </span>
+      <span aria-current="page">{{pageTitle()}}</span>
+    </nav>
+  }
+  <div id="main-content" tabindex="-1">
+    <router-outlet></router-outlet>
+  </div>
+  <app-footer></app-footer>
 </div>
-<app-footer></app-footer>
