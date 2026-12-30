@@ -88,7 +88,7 @@ export class RegisterComponent {
   requestEmailVerification(): void {
     if (this.loading()) return;
     const email = this.email.trim().toLowerCase();
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
       this.emailVerificationMessage.set('ابتدا یک نشانی ایمیل معتبر وارد کنید.');
       return;
     }
