@@ -5,6 +5,8 @@ import { FormsModule } from '@angular/forms';
 import { environment } from '../../../environments/environment';
 import { apiErrorMessage } from '../../core/util/api-error.util';
 import { ConfirmationService } from '../../shared/service/confirmation.service';
+import { PersonService } from '../../core/service/person.service';
+import { PersonModel } from '../../core/model/personModel';
 
 interface Plan { id: number; code: string; name: string; description: string | null; loanDays: number; maxLoans: number; maxRenewals: number; maxReservations: number; finePerDay: number; active: boolean; }
 interface PlanDraft { code: string; name: string; description: string; loanDays: number | null; maxLoans: number | null; maxRenewals: number | null; maxReservations: number | null; finePerDay: number | null; active: boolean; }
@@ -12,12 +14,89 @@ const emptyDraft = (): PlanDraft => ({code:'', name:'', description:'', loanDays
 @Component({selector:'app-membership-plans',imports:[FormsModule],changeDetection:ChangeDetectionStrategy.Eager,templateUrl:'./membership-plans.component.html',styleUrl:'../admin/admin-page.css'})
 export class MembershipPlansComponent implements OnInit {
   private readonly http=inject(HttpClient); private readonly destroy=inject(DestroyRef); private readonly confirm=inject(ConfirmationService);
+  private readonly people=inject(PersonService);
   private readonly url=`${environment.apiUrl}/admin/membership-plans`;
   plans:Plan[]=[]; draft=emptyDraft(); editingId:number|null=null; loading=false; saving=false; error=''; message='';
+  memberLookupNationalId=''; memberLookupLoading=false; memberLookupError='';
+  memberLookupResult:PersonModel|null=null; selectedMembers:PersonModel[]=[];
+  assignmentPlanId:number|null=null; assigning=false; assignmentError='';
   ngOnInit():void { this.load(); }
   load():void { if(this.loading)return; this.loading=true; this.error=''; this.http.get<Plan[]>(this.url).pipe(takeUntilDestroyed(this.destroy)).subscribe({next:plans=>{this.plans=plans;this.loading=false;},error:error=>{this.loading=false;this.error=apiErrorMessage(error,'دریافت طرح‌ها ممکن نشد.');}}); }
   edit(plan:Plan):void { if(this.saving)return; this.editingId=plan.id; this.draft={code:plan.code,name:plan.name,description:plan.description ?? '',loanDays:plan.loanDays,maxLoans:plan.maxLoans,maxRenewals:plan.maxRenewals,maxReservations:plan.maxReservations,finePerDay:plan.finePerDay,active:plan.active};this.error='';this.message=''; }
   reset():void { if(this.saving)return; this.editingId=null;this.draft=emptyDraft();this.error=''; }
+  findMember():void {
+    const nationalId=this.memberLookupNationalId.trim();
+    if(this.memberLookupLoading || !nationalId){this.memberLookupError='کد ملی عضو را وارد کنید.';return;}
+    this.memberLookupLoading=true;this.memberLookupError='';this.memberLookupResult=null;
+    this.people.getPersonList({nationalId},0,20).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next:page=>{
+        this.memberLookupLoading=false;
+        const matches=page.content.filter(person=>person.nationalId===nationalId && typeof person.id==='number');
+        if(matches.length!==1){this.memberLookupError=matches.length?'چند عضو با این شناسه پیدا شد؛ جست‌وجو را دقیق‌تر کنید.':'عضوی با این کد ملی پیدا نشد.';return;}
+        this.memberLookupResult=matches[0];
+      },
+      error:error=>{this.memberLookupLoading=false;this.memberLookupError=apiErrorMessage(error,'جست‌وجوی عضو انجام نشد.');},
+    });
+  }
+
+  addMember():void {
+    const member=this.memberLookupResult;
+    if(!member || typeof member.id!=='number')return;
+    if(this.selectedMembers.some(item=>item.id===member.id)){
+      this.memberLookupError='این عضو قبلاً به فهرست انتخاب‌شده اضافه شده است.';
+      return;
+    }
+    if(this.selectedMembers.length>=500){
+      this.memberLookupError='در هر بار تخصیص حداکثر ۵۰۰ عضو انتخاب کنید.';
+      return;
+    }
+    this.selectedMembers=[...this.selectedMembers,member];
+    this.memberLookupResult=null;this.memberLookupNationalId='';this.memberLookupError='';
+  }
+
+  removeMember(memberId:number|undefined):void {
+    this.selectedMembers=this.selectedMembers.filter(member=>member.id!==memberId);
+  }
+
+  async assignPlanToSelected():Promise<void> {
+    if(this.assigning || !this.selectedMembers.length)return;
+    const personIds=this.selectedMembers.map(member=>member.id).filter((id):id is number=>typeof id==='number');
+    if(personIds.length!==this.selectedMembers.length){this.assignmentError='یکی از اعضای انتخاب‌شده شناسهٔ معتبر ندارد.';return;}
+    const target=this.assignmentPlanId===null?'بدون طرح عضویت':(this.plans.find(plan=>plan.id===this.assignmentPlanId)?.name ?? 'طرح انتخاب‌شده');
+    const ok=await this.confirm.confirm({
+      title:'تخصیص گروهی طرح عضویت',
+      message:`${personIds.length} عضو به «${target}» تغییر داده شوند؟ این تغییر بر قواعد امانت و رزرو بعدی آن‌ها اثر می‌گذارد.`,
+      confirmLabel:'اعمال تخصیص',
+    });
+    if(!ok || this.destroy.destroyed)return;
+    this.assigning=true;this.assignmentError='';this.message='';
+    this.http.put<{planId:number|null;requestedCount:number;updatedCount:number}>(`${this.url}/assignments`,{
+      planId:this.assignmentPlanId,personIds,
+    }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next:result=>{
+        this.assigning=false;
+        this.message=`تخصیص گروهی انجام شد؛ ${result.updatedCount} عضو از ${result.requestedCount} عضو تغییر کردند.`;
+        this.selectedMembers=[];this.load();
+      },
+      error:error=>{this.assigning=false;this.assignmentError=apiErrorMessage(error,'تخصیص گروهی انجام نشد.');},
+    });
+  }
+
+  async deletePlan(plan:Plan):Promise<void> {
+    if(this.saving || this.assigning)return;
+    const ok=await this.confirm.confirm({
+      title:'حذف طرح عضویت',
+      message:`طرح «${plan.name}» حذف شود؟ طرحی که به عضو اختصاص داده شده باشد قابل حذف نیست؛ ابتدا باید اعضا را به طرح دیگری منتقل یا بدون طرح کنید.`,
+      confirmLabel:'حذف طرح',
+    });
+    if(!ok || this.destroy.destroyed)return;
+    this.saving=true;this.error='';this.message='';
+    this.http.delete<void>(`${this.url}/${plan.id}`).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next:()=>{this.saving=false;this.message='طرح حذف شد.';if(this.editingId===plan.id)this.reset();this.load();},
+      error:error=>{this.saving=false;this.error=apiErrorMessage(error,'طرح حذف نشد؛ ممکن است هنوز به اعضایی اختصاص داشته باشد.');},
+    });
+  }
+
   async save():Promise<void> {
     if(this.saving)return;
     const d=this.draft;const limits=[d.loanDays,d.maxLoans,d.maxRenewals,d.maxReservations,d.finePerDay];
