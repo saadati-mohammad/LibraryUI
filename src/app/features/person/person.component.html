@@ -54,7 +54,8 @@
           </summary>
           <form class="member-card-scan" (ngSubmit)="scanMemberCard()">
             <label>اسکن کارت عضو (کد ملی روی کارت)
-              <input name="memberCardScan" [(ngModel)]="memberCardScanValue" dir="ltr" autocomplete="off" [appKeyboardWedgeScanner]="null" (scanDetected)="onMemberCardScan($event)" (scanRejected)="memberCardScanMessage = $event">
+              <input name="memberCardScan" [(ngModel)]="memberCardScanValue" dir="ltr" autocomplete="off" [appKeyboardWedgeScanner]="memberCardScannerAllowed ? memberCardWedgeProfile : false" (scanDetected)="onMemberCardScan($event)" (scanRejected)="memberCardScanMessage = $event">
+              @if (!memberCardScannerAllowed) { <small class="block text-gray-600 mt-1">اسکنر صفحه‌کلید برای این فرم غیرفعال است؛ می‌توانید کد را دستی وارد کنید.</small> }
             </label>
             <button type="submit">یافتن عضو</button>
             @if (memberCardScanMessage) { <p role="status">{{ memberCardScanMessage }}</p> }
