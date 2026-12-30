@@ -95,7 +95,7 @@ describe('HeaderComponent', () => {
     component.commandPaletteQuery.set('کتاب');
 
     const bookCommandIndex = component.commandResults().findIndex(command =>
-      command.path === '/book' && command.query === undefined,
+      command.path === '/book' && command.query === undefined && command.intent === undefined,
     );
     expect(bookCommandIndex).toBeGreaterThanOrEqual(0);
     component.commandPaletteIndex.set(bookCommandIndex);
