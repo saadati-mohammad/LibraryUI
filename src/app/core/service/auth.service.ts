@@ -117,6 +117,18 @@ export class AuthService {
     return this.http.post<MemberProfile>(`${environment.apiUrl}/auth/register`, request);
   }
 
+  requestEmailVerification(email: string): Observable<{ success: boolean; message?: string }> {
+    return this.http.post<{ success: boolean; message?: string }>(
+      `${environment.apiUrl}/auth/email-verification/request`, { email },
+    );
+  }
+
+  verifyEmail(token: string): Observable<{ success: boolean; message?: string }> {
+    return this.http.post<{ success: boolean; message?: string }>(
+      `${environment.apiUrl}/auth/email-verification/verify`, { token },
+    );
+  }
+
   requestPasswordReset(email: string): Observable<{ success: boolean; message: string }> {
     return this.http.post<{ success: boolean; message: string }>(
       `${environment.apiUrl}/auth/forgot-password`, { email },
