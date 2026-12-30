@@ -43,7 +43,7 @@ export class InventoryComponent implements OnInit {
  }
  private readonly inputDevices = inject(InputDeviceService);
  ngOnInit():void{
-  this.inputDevices.effectivePolicy('inventory')
+  this.inputDevices.effectivePolicy('inventory-stocktake')
    .pipe(takeUntilDestroyed(this.destroy))
    .subscribe({
     next: policy => { this.inputPolicy = policy; },
