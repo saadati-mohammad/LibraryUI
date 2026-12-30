@@ -22,7 +22,7 @@ const DEFAULT_WEDGE_PROFILE: InputDeviceRuntimeProfile = {
   standalone: true,
 })
 export class KeyboardWedgeScannerDirective implements OnDestroy {
-  @Input() appKeyboardWedgeScanner: InputDeviceRuntimeProfile | null = null;
+  @Input() appKeyboardWedgeScanner: InputDeviceRuntimeProfile | null | false = null;
   @Output() scanDetected = new EventEmitter<string>();
   @Output() scanRejected = new EventEmitter<string>();
   @Output() enterPressed = new EventEmitter<void>();
@@ -34,6 +34,10 @@ export class KeyboardWedgeScannerDirective implements OnDestroy {
 
   @HostListener('keydown', ['$event'])
   onKeydown(event: KeyboardEvent): void {
+    if (this.appKeyboardWedgeScanner === false) {
+      this.resetBurst();
+      return;
+    }
     // ردیف ۵۷ — بدون پیکربندی سرور هم اسکنر استاندارد کار می‌کند (fallback عمومی).
     const profile = this.appKeyboardWedgeScanner ?? DEFAULT_WEDGE_PROFILE;
     if (event.ctrlKey || event.altKey || event.metaKey) {
