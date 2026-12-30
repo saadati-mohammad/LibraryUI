@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, OnInit, ViewChild, afterNextRender, inject, signal, DestroyRef } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, OnInit, ViewChild, afterNextRender, inject, signal, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { catchError, merge, of, Subject, Subscription, switchMap } from 'rxjs';
@@ -34,6 +34,7 @@ export class PublicBookDetailComponent implements OnInit {
  @ViewChild('zoomDialog') private zoomDialog?: ElementRef<HTMLElement>;
  @ViewChild('zoomCloseButton') private zoomCloseButton?: ElementRef<HTMLButtonElement>;
  private zoomReturnFocus: HTMLElement | null = null;
+ private readonly injector = inject(Injector);
  private readonly destroyRef=inject(DestroyRef);private readonly route=inject(ActivatedRoute);private readonly service=inject(PublicCatalogService);private readonly title=inject(Title);private readonly meta=inject(Meta);private readonly auth=inject(AuthService);private readonly memberApi=inject(MemberAccountService);
  private readonly retryRequests = new Subject<void>();
  private relatedRequests = new Subscription();
@@ -177,7 +178,7 @@ export class PublicBookDetailComponent implements OnInit {
   this.zoomCover.set(true);
   afterNextRender(() => {
    if(!this.destroyRef.destroyed)this.zoomDialog?.nativeElement.focus({preventScroll:true});
-  });
+  }, {injector:this.injector});
  }
  closeZoom():void{
   if(!this.zoomCover())return;
@@ -186,7 +187,7 @@ export class PublicBookDetailComponent implements OnInit {
   this.zoomReturnFocus=null;
   afterNextRender(() => {
    if(!this.destroyRef.destroyed && target?.isConnected)target.focus({preventScroll:true});
-  });
+  }, {injector:this.injector});
  }
  onZoomKeydown(event:KeyboardEvent):void{
   if(event.key!=='Tab')return;
