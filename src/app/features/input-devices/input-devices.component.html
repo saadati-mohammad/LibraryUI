@@ -10,20 +10,20 @@
     <h2 id="form-policy-title">روش‌های ورود برای هر فرم</h2>
     <p class="capabilities">روش‌های مجاز و پیش‌فرض هر فرم را تعیین کنید. ورود دستی همیشه به‌عنوان راه برگشت امن باقی می‌ماند.</p>
     <div class="policy-controls">
-      <label>فرم<select [ngModel]="policyFormKey()" (ngModelChange)="policyFormKey.set($event); loadPolicy()" [ngModelOptions]="{standalone:true}">
+      <label>فرم<select [ngModel]="policyFormKey()" (ngModelChange)="policyFormKey.set($event); loadPolicy()" [ngModelOptions]="{standalone:true}" [disabled]="policyLoading() || policySaving()">
         @for (form of policyForms; track form.key) { <option [value]="form.key">{{form.label}}</option> }
       </select></label>
-      <label>ایستگاه، اختیاری<input [ngModel]="policyStation()" (ngModelChange)="policyStation.set($event)" [ngModelOptions]="{standalone:true}" maxlength="120" placeholder="همهٔ ایستگاه‌ها"></label>
-      <label>کارمند، اختیاری<input [ngModel]="policyOwner()" (ngModelChange)="policyOwner.set($event)" [ngModelOptions]="{standalone:true}" maxlength="80" placeholder="پیش‌فرض عمومی"></label>
+      <label>ایستگاه، اختیاری<input [ngModel]="policyStation()" (ngModelChange)="policyStation.set($event)" [ngModelOptions]="{standalone:true}" [disabled]="policyLoading() || policySaving()" maxlength="120" placeholder="همهٔ ایستگاه‌ها"></label>
+      <label>کارمند، اختیاری<input [ngModel]="policyOwner()" (ngModelChange)="policyOwner.set($event)" [ngModelOptions]="{standalone:true}" [disabled]="policyLoading() || policySaving()" maxlength="80" placeholder="پیش‌فرض عمومی"></label>
       <button class="secondary" type="button" (click)="loadPolicy()" [disabled]="policyLoading()">بارگذاری تنظیم</button>
     </div>
     @if (policyLoading()) { <p role="status">در حال دریافت تنظیم…</p> }
     <fieldset class="policy-options"><legend>روش‌های مجاز · دامنه: {{policyScope() || '—'}}</legend>
       @for (source of policySources; track source.key) {
-        <label class="policy-option"><input type="checkbox" [checked]="policyAllowed().includes(source.key)" (change)="togglePolicySource(source.key, $any($event.target).checked)"><span>{{source.label}}</span></label>
+        <label class="policy-option"><input type="checkbox" [checked]="policyAllowed().includes(source.key)" (change)="togglePolicySource(source.key, $any($event.target).checked)" [disabled]="policyLoading() || policySaving()"><span>{{source.label}}</span></label>
       }
     </fieldset>
-    <label class="policy-default">روش پیش‌فرض<select [ngModel]="policyDefault()" (ngModelChange)="policyDefault.set($event)" [ngModelOptions]="{standalone:true}">
+    <label class="policy-default">روش پیش‌فرض<select [ngModel]="policyDefault()" (ngModelChange)="policyDefault.set($event)" [ngModelOptions]="{standalone:true}" [disabled]="policyLoading() || policySaving()">
       @for (source of policySources; track source.key) { @if (policyAllowed().includes(source.key)) { <option [value]="source.key">{{source.label}}</option> } }
     </select></label>
     <div class="form-actions"><button class="primary" type="button" (click)="savePolicy()" [disabled]="policySaving() || policyLoading()">{{policySaving() ? 'در حال ذخیره…' : 'ذخیره سیاست فرم'}}</button></div>
