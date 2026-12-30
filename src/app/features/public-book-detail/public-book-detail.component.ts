@@ -12,9 +12,12 @@ import { MemberAccountService } from '../../core/service/member-account.service'
 import { apiErrorMessage } from '../../core/util/api-error.util';
 import { coverColor } from '../../core/util/cover-color.util';
 import { BookCoverComponent } from '../../shared/component/book-cover/book-cover.component';
+import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
+import { EmptyStateComponent } from '../../shared/component/empty-state/empty-state.component';
+import { LoadingStateComponent } from '../../shared/component/loading-state/loading-state.component';
 
-@Component({ selector:'app-public-book-detail', imports:[RouterLink,PublicNavComponent,BookCoverComponent], host:{'document:keydown.escape':'closeZoom()'}, template:`
-  <app-public-nav/><main class="detail-page">@if(loading()){<p role="status">در حال دریافت اطلاعات کتاب…</p>}@else if(error()){<section class="not-found" role="alert"><h1>دریافت اطلاعات کتاب ناموفق بود</h1><p>اتصال را بررسی کنید و دوباره تلاش کنید.</p><button type="button" (click)="retry()">تلاش دوباره</button></section>}@else if(!book()){<section class="not-found"><h1>کتاب پیدا نشد</h1><p>این عنوان در فهرست فعال کتابخانه موجود نیست.</p><a routerLink="/catalog">بازگشت به فهرست</a></section>}@else{@let item=book()!;
+@Component({ selector:'app-public-book-detail', imports:[RouterLink,PublicNavComponent,BookCoverComponent,InlineAlertComponent,EmptyStateComponent,LoadingStateComponent], host:{'document:keydown.escape':'closeZoom()'}, template:`
+  <app-public-nav/><main class="detail-page">@if(loading()){<app-loading-state message="در حال دریافت اطلاعات کتاب…" />}@else if(error()){<app-inline-alert kind="error" title="دریافت اطلاعات کتاب ناموفق بود" message="اتصال را بررسی کنید و دوباره تلاش کنید." actionLabel="تلاش دوباره" (actionRequested)="retry()" />}@else if(!book()){<section class="not-found"><app-empty-state title="کتاب پیدا نشد" message="این عنوان در فهرست فعال کتابخانه موجود نیست." symbol="⌕" compact /><a routerLink="/catalog">بازگشت به فهرست</a></section>}@else{@let item=book()!;
     <nav class="breadcrumb" aria-label="مسیر صفحه"><a routerLink="/">خانه</a><span aria-hidden="true">/</span><a routerLink="/catalog">فهرست کتاب‌ها</a><span aria-hidden="true">/</span><span>{{item.title}}</span></nav>
     <article class="book-detail"><div class="cover"><app-book-cover [title]="item.title" [src]="item.hasCover ? cover(item.id) : null"
       [hasImage]="item.hasCover === true && !coverFailed()" aspectRatio="auto"
