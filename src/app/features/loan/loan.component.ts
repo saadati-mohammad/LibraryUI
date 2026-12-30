@@ -35,7 +35,6 @@ import { PrintReceiptComponent, ReceiptField } from '../../shared/component/prin
 import { ModalComponent } from '../../shared/component/modal/modal.component';
 import { ConfirmationService } from '../../shared/service/confirmation.service';
 import { PagedFilterPage } from '../../shared/component/paged-filter-page';
-import { KeyboardWedgeScannerDirective } from '../../shared/directive/keyboard-wedge-scanner.directive';
 import type { InputDeviceRuntimeProfile, InputFormPolicy } from '../../core/model/input-device.model';
 import type { UnsavedChangesAware } from '../../core/guard/unsaved-changes.guard';
 import { isKeyboardWedgeAllowed, keyboardWedgeProfileFor } from '../../core/util/input-device-policy.util';
@@ -51,6 +50,7 @@ interface QueuedLoanRequest {
 }
 import { DateInputComponent } from '../../shared/component/date-input/date-input.component';
 import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
+import { ScannerInputComponent } from '../../shared/component/scanner-input/scanner-input.component';
 import { FaIconComponent } from '../../ui/icon/icon.component';
 
 /** Bounded autocomplete page size — never fetch a thousand rows to fill a picker. */
@@ -83,7 +83,7 @@ const SEARCH_DEBOUNCE_MS = 300;
     DateInputComponent,
     InlineAlertComponent,
     PrintReceiptComponent,
-    KeyboardWedgeScannerDirective,
+    ScannerInputComponent,
 ],
   templateUrl: './loan.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
