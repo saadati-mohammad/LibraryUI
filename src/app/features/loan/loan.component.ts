@@ -29,6 +29,7 @@ import { PersonService } from '../../core/service/person.service';
 import { InputDeviceService } from '../../core/service/input-device.service';
 import { apiErrorMessage } from '../../core/util/api-error.util';
 import { isValidIsbn, normalizeIsbn } from '../../core/util/isbn.util';
+import { isValidNationalCode } from '../../core/util/persian-text.util';
 import { ListComponent, TableColumn } from '../../shared/component/list/list.component';
 import { PrintReceiptComponent, ReceiptField } from '../../shared/component/print-receipt/print-receipt.component';
 import { ModalComponent } from '../../shared/component/modal/modal.component';
@@ -263,8 +264,8 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
     const nationalId = scanned
       .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
       .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
-    if (!/^\d{10}$/.test(nationalId)) {
-      this.quickNotice = 'کد ملی عضو باید ۱۰ رقم باشد.';
+    if (!isValidNationalCode(nationalId)) {
+      this.quickNotice = 'کد ملی عضو معتبر نیست؛ ده رقم و رقم کنترل آن را بررسی کنید.';
       this.scanFeedback(false);
       return;
     }
