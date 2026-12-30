@@ -13,7 +13,7 @@
       <button class="action" type="button" [disabled]="preferencesLoading || preferencesSaving" (click)="loadNotificationPreferences()">بازخوانی</button>
     </div>
     <p class="muted">این گزینه‌ها ترجیحات حساب شما را ذخیره می‌کنند. فعال‌بودن ایمیل، پیامک یا Push به‌تنهایی به معنی پیکربندی یا ارسال واقعی آن کانال نیست.</p>
-    @if (preferencesLoading) { <p role="status">در حال دریافت ترجیحات…</p> }
+    @if (preferencesLoading) { <app-loading-state message="در حال دریافت ترجیحات…" size="small" align="start" /> }
     @if (preferencesError) {
       <app-inline-alert kind="error" title="دریافت ترجیحات اعلان ناموفق بود"
         [message]="preferencesError" actionLabel="تلاش دوباره" [dismissible]="true"
@@ -44,7 +44,7 @@
       </button>
     </form>
   </section>
-  <section class="panel" aria-labelledby="loans-title"><div class="section-title"><h2 id="loans-title">امانت‌های من</h2>@if(!loading()&&!loanError()){<span>تعداد کل: {{loanTotal()}}</span>}</div>@if(loading()){<p role="status">در حال دریافت امانت‌ها…</p>}@else if(loanError()){
+  <section class="panel" aria-labelledby="loans-title"><div class="section-title"><h2 id="loans-title">امانت‌های من</h2>@if(!loading()&&!loanError()){<span>تعداد کل: {{loanTotal()}}</span>}</div>@if(loading()){<app-loading-state message="در حال دریافت امانت‌ها…" />}@else if(loanError()){
       <app-inline-alert kind="error" title="دریافت امانت‌ها ناموفق بود" [message]="loanError() || ''"
         actionLabel="تلاش دوباره" [dismissible]="true"
         (actionRequested)="loadLoans(loanRequestPage())" (dismissed)="loanError.set(null)" />
@@ -54,7 +54,7 @@
         <span>ماندهٔ قابل وصول: {{ formatFineAmount(totalOutstandingFines()) }} ریال</span>
       </div>
       <p class="muted">مبلغ بخشوده‌شده بدهی قابل وصول محسوب نمی‌شود. پرداخت آنلاین از این حساب در دسترس نیست.</p>
-      @if (finesLoading()) { <p role="status">در حال دریافت جریمه‌ها…</p> }
+      @if (finesLoading()) { <app-loading-state message="در حال دریافت جریمه‌ها…" /> }
       @else if (finesError()) {
         <app-inline-alert kind="error" title="دریافت جریمه‌ها ناموفق بود" [message]="finesError() || ''"
           actionLabel="تلاش دوباره" [dismissible]="true"
@@ -91,7 +91,7 @@
         }
       }
     </section>
-    <section class="panel" aria-labelledby="reservations-title"><p class="muted">حداکثر ۵۰ رزرو اخیر نمایش داده می‌شود.</p><div class="section-title"><h2 id="reservations-title">رزروهای من</h2>@if(!reservationsLoading()&&!reservationsError()){<span>{{reservations().length}} مورد اخیر</span>}</div>@if(reservationsLoading()){<p role="status">در حال دریافت رزروها…</p>}@else if(reservationsError()){
+    <section class="panel" aria-labelledby="reservations-title"><p class="muted">حداکثر ۵۰ رزرو اخیر نمایش داده می‌شود.</p><div class="section-title"><h2 id="reservations-title">رزروهای من</h2>@if(!reservationsLoading()&&!reservationsError()){<span>{{reservations().length}} مورد اخیر</span>}</div>@if(reservationsLoading()){<app-loading-state message="در حال دریافت رزروها…" />}@else if(reservationsError()){
       <app-inline-alert kind="error" title="دریافت رزروها ناموفق بود" [message]="reservationsError() || ''"
         actionLabel="تلاش دوباره" [dismissible]="true"
         (actionRequested)="loadReservations()" (dismissed)="reservationsError.set(null)" />
