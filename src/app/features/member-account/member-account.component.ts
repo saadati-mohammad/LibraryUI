@@ -20,14 +20,209 @@ import { ConfirmationService } from '../../shared/service/confirmation.service';
 })
 
 export class MemberAccountComponent implements OnInit {
-  private reservationsRequest?:Subscription;private readonly destroy=inject(DestroyRef);private readonly confirm=inject(ConfirmationService);private readonly service=inject(MemberAccountService);private readonly notificationPreferenceService=inject(NotificationPreferenceService);private readonly auth=inject(AuthService);private readonly router=inject(Router);private readonly route=inject(ActivatedRoute);
-  readonly reservationsLoading=signal(false);readonly reservationsError=signal<string|null>(null);readonly reservationBusy=signal(false);readonly renewingId=signal<number|null>(null);readonly profile=signal<MemberProfile|null>(null);readonly loans=signal<MemberLoan[]>([]);readonly reservations=signal<MemberReservation[]>([]);readonly fines=signal<MemberFine[]>([]);readonly finesLoading=signal(false);readonly finesError=signal<string|null>(null);readonly loading=signal(false);readonly saving=signal(false);readonly loanPage=signal(0);readonly loanRequestPage=signal(0);readonly loanPages=signal(0);readonly loanTotal=signal(0);readonly loanError=signal<string|null>(null);readonly error=signal<string|null>(null);readonly message=signal<string|null>(null);phoneDraft='';notificationPreferences:NotificationPreferences={emailEnabled:true,smsEnabled:false,pushEnabled:false,quietHoursStart:null,quietHoursEnd:null};preferencesLoading=false;preferencesSaving=false;preferencesError='';preferencesMessage='';
-  ngOnInit():void{this.service.profile().pipe(takeUntilDestroyed(this.destroy)).subscribe({next:value=>{this.profile.set(value); this.phoneDraft = value.phone ?? '';},error:()=>this.error.set('اطلاعات حساب دریافت نشد.')});this.loadLoans(0);this.loadReservations();this.loadFines();this.loadNotificationPreferences();const bookId=Number(this.route.snapshot.queryParamMap.get('reserve'));if(Number.isSafeInteger(bookId)&&bookId>0){this.reserve(bookId);void this.router.navigate(['/account'],{replaceUrl:true});}}
-  loadLoans(page:number):void{if(this.loading())return;if(!Number.isInteger(page)||page<0||(this.loanPages()>0&&page>=this.loanPages()))return;this.loading.set(true);this.loanRequestPage.set(page);this.loanError.set(null);this.service.loans(page).pipe(takeUntilDestroyed(this.destroy)).subscribe({next:value=>{this.loans.set(value.content);this.loanPage.set(value.number);this.loanPages.set(value.totalPages);this.loanTotal.set(value.totalElements);this.loading.set(false);},error:()=>{this.loading.set(false);this.loanError.set('فهرست امانت‌ها دریافت نشد. لطفاً دوباره تلاش کنید.');}});}
-  renew(loan:MemberLoan):void{if(this.renewingId() !== null)return;this.renewingId.set(loan.id);this.error.set(null);this.message.set(null);this.service.renewLoan(loan.id).pipe(takeUntilDestroyed(this.destroy)).subscribe({next:value=>{this.renewingId.set(null);this.message.set(`امانت تمدید شد؛ سررسید: ${value.dueDate}`);this.loadLoans(this.loanPage());},error:(error:unknown)=>{this.renewingId.set(null);this.error.set(apiErrorMessage(error,'تمدید امانت انجام نشد.'));this.loadLoans(this.loanPage());}});}
-  savePhone():void{if(this.saving())return;this.saving.set(true);this.error.set(null);this.service.updatePhone(this.phoneDraft.trim()).pipe(takeUntilDestroyed(this.destroy)).subscribe({next:value=>{this.profile.set(value); this.phoneDraft = value.phone ?? this.phoneDraft; this.saving.set(false); this.message.set('شمارهٔ همراه ذخیره شد.');},error:()=>{this.saving.set(false);this.error.set('ذخیرهٔ شماره انجام نشد.');}});}
-  reserve(bookId:number):void{if(this.reservationBusy())return;this.reservationBusy.set(true);this.error.set(null);this.service.reserve(bookId).pipe(takeUntilDestroyed(this.destroy)).subscribe({next:()=>{this.reservationBusy.set(false);this.message.set('درخواست رزرو ثبت شد.');this.loadReservations();},error:(error:unknown)=>{this.reservationBusy.set(false);this.error.set(error instanceof HttpErrorResponse&&error.status===409?'برای این کتاب رزرو فعال دارید.':'ثبت رزرو ممکن نشد؛ پیش از تکرار، وضعیت رزروها را بازخوانی کنید.');this.loadReservations();}});}
-  async cancel(item:MemberReservation):Promise<void>{if(this.reservationBusy())return;this.reservationBusy.set(true);const accepted=await this.confirm.confirm({title:'لغو رزرو',message:`رزرو «${item.title}» لغو شود؟`,confirmLabel:'لغو رزرو'});if(!accepted||this.destroy.destroyed){this.reservationBusy.set(false);return;}this.error.set(null);this.service.cancelReservation(item.id).pipe(takeUntilDestroyed(this.destroy)).subscribe({next:()=>{this.reservationBusy.set(false);this.message.set('رزرو لغو شد.');this.loadReservations();},error:()=>{this.reservationBusy.set(false);this.error.set('نتیجهٔ لغو مشخص نیست؛ پیش از تکرار فهرست را بررسی کنید.');this.loadReservations();}});}
+  private reservationsRequest?: Subscription;
+
+  private readonly destroy = inject(DestroyRef);
+  private readonly confirm = inject(ConfirmationService);
+  private readonly service = inject(MemberAccountService);
+  private readonly notificationPreferenceService = inject(NotificationPreferenceService);
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+
+  readonly reservationsLoading = signal(false);
+  readonly reservationsError = signal<string | null>(null);
+  readonly reservationBusy = signal(false);
+  readonly renewingId = signal<number | null>(null);
+  readonly profile = signal<MemberProfile | null>(null);
+  readonly loans = signal<MemberLoan[]>([]);
+  readonly reservations = signal<MemberReservation[]>([]);
+  readonly fines = signal<MemberFine[]>([]);
+  readonly finesLoading = signal(false);
+  readonly finesError = signal<string | null>(null);
+  readonly loading = signal(false);
+  readonly saving = signal(false);
+  readonly loanPage = signal(0);
+  readonly loanRequestPage = signal(0);
+  readonly loanPages = signal(0);
+  readonly loanTotal = signal(0);
+  readonly loanError = signal<string | null>(null);
+  readonly error = signal<string | null>(null);
+  readonly message = signal<string | null>(null);
+
+  phoneDraft = '';
+  notificationPreferences: NotificationPreferences = {
+    emailEnabled: true,
+    smsEnabled: false,
+    pushEnabled: false,
+    quietHoursStart: null,
+    quietHoursEnd: null,
+  };
+  preferencesLoading = false;
+  preferencesSaving = false;
+  preferencesError = '';
+  preferencesMessage = '';
+
+  ngOnInit(): void {
+    this.service.profile()
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: value => {
+          this.profile.set(value);
+          this.phoneDraft = value.phone ?? '';
+        },
+        error: () => this.error.set('اطلاعات حساب دریافت نشد.'),
+      });
+
+    this.loadLoans(0);
+    this.loadReservations();
+    this.loadFines();
+    this.loadNotificationPreferences();
+
+    const bookId = Number(this.route.snapshot.queryParamMap.get('reserve'));
+    if (Number.isSafeInteger(bookId) && bookId > 0) {
+      this.reserve(bookId);
+      void this.router.navigate(['/account'], { replaceUrl: true });
+    }
+  }
+
+  loadLoans(page: number): void {
+    if (this.loading()) return;
+    if (!Number.isInteger(page) || page < 0 || (this.loanPages() > 0 && page >= this.loanPages())) return;
+
+    this.loading.set(true);
+    this.loanRequestPage.set(page);
+    this.loanError.set(null);
+
+    this.service.loans(page)
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: value => {
+          this.loans.set(value.content);
+          this.loanPage.set(value.number);
+          this.loanPages.set(value.totalPages);
+          this.loanTotal.set(value.totalElements);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.loading.set(false);
+          this.loanError.set('فهرست امانت‌ها دریافت نشد. لطفاً دوباره تلاش کنید.');
+        },
+      });
+  }
+
+  renew(loan: MemberLoan): void {
+    if (this.renewingId() !== null) return;
+
+    this.renewingId.set(loan.id);
+    this.error.set(null);
+    this.message.set(null);
+
+    this.service.renewLoan(loan.id)
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: value => {
+          this.renewingId.set(null);
+          this.message.set(`امانت تمدید شد؛ سررسید: ${value.dueDate}`);
+          this.loadLoans(this.loanPage());
+        },
+        error: (error: unknown) => {
+          this.renewingId.set(null);
+          this.error.set(apiErrorMessage(error, 'تمدید امانت انجام نشد.'));
+          this.loadLoans(this.loanPage());
+        },
+      });
+  }
+
+  savePhone(): void {
+    if (this.saving()) return;
+
+    const phone = this.phoneDraft.trim();
+    this.saving.set(true);
+    this.error.set(null);
+
+    this.service.updatePhone(phone)
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: value => {
+          this.profile.set(value);
+          this.phoneDraft = value.phone ?? phone;
+          this.saving.set(false);
+          this.message.set('شمارهٔ همراه ذخیره شد.');
+        },
+        error: () => {
+          this.saving.set(false);
+          this.error.set('ذخیرهٔ شماره انجام نشد.');
+        },
+      });
+  }
+
+  reserve(bookId: number): void {
+    if (this.reservationBusy()) return;
+
+    this.reservationBusy.set(true);
+    this.error.set(null);
+
+    this.service.reserve(bookId)
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: () => {
+          this.reservationBusy.set(false);
+          this.message.set('درخواست رزرو ثبت شد.');
+          this.loadReservations();
+        },
+        error: (error: unknown) => {
+          this.reservationBusy.set(false);
+          this.error.set(
+            error instanceof HttpErrorResponse && error.status === 409
+              ? 'برای این کتاب رزرو فعال دارید.'
+              : 'ثبت رزرو ممکن نشد؛ پیش از تکرار، وضعیت رزروها را بازخوانی کنید.',
+          );
+          this.loadReservations();
+        },
+      });
+  }
+
+  async cancel(item: MemberReservation): Promise<void> {
+    if (this.reservationBusy()) return;
+
+    this.reservationBusy.set(true);
+    let accepted = false;
+
+    try {
+      accepted = await this.confirm.confirm({
+        title: 'لغو رزرو',
+        message: `رزرو «${item.title}» لغو شود؟`,
+        confirmLabel: 'لغو رزرو',
+      });
+    } catch {
+      this.reservationBusy.set(false);
+      this.error.set('پنجرهٔ تأیید باز نشد؛ رزرو تغییری نکرد.');
+      return;
+    }
+
+    if (!accepted || this.destroy.destroyed) {
+      this.reservationBusy.set(false);
+      return;
+    }
+
+    this.error.set(null);
+    this.service.cancelReservation(item.id)
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: () => {
+          this.reservationBusy.set(false);
+          this.message.set('رزرو لغو شد.');
+          this.loadReservations();
+        },
+        error: () => {
+          this.reservationBusy.set(false);
+          this.error.set('نتیجهٔ لغو مشخص نیست؛ پیش از تکرار فهرست را بررسی کنید.');
+          this.loadReservations();
+        },
+      });
+  }
+
   loanStatusLabel(status: MemberLoan['status']): string {
     switch (status) {
       case 'ON_LOAN': return 'در امانت';
@@ -39,52 +234,142 @@ export class MemberAccountComponent implements OnInit {
     }
   }
 
-  dueLabel(value:string):string{const date=/^(\d{4})-(\d{2})-(\d{2})/.exec(value);if(!date)return 'سررسید نامشخص';const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const part=(key:string)=>Number(parts.find(item=>item.type===key)?.value);const today=Date.UTC(part('year'),part('month')-1,part('day'));const due=Date.UTC(Number(date[1]),Number(date[2])-1,Number(date[3]));const days=Math.round((due-today)/86400000);return days<0?`${Math.abs(days)} روز از سررسید گذشته`:days===0?'امروز سررسید است':`${days} روز تا سررسید`;}
-  loadFines():void {
-    if(this.finesLoading())return;
-    this.finesLoading.set(true);this.finesError.set(null);
-    this.service.fines().pipe(takeUntilDestroyed(this.destroy)).subscribe({
-      next:value=>{this.fines.set(value);this.finesLoading.set(false);},
-      error:error=>{this.finesLoading.set(false);this.finesError.set(apiErrorMessage(error,'فهرست جریمه‌ها دریافت نشد.'));}
-    });
+  dueLabel(value: string): string {
+    const date = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+    if (!date) return 'سررسید نامشخص';
+
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Tehran',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(new Date());
+
+    const part = (key: string): number =>
+      Number(parts.find(item => item.type === key)?.value);
+
+    const today = Date.UTC(part('year'), part('month') - 1, part('day'));
+    const due = Date.UTC(Number(date[1]), Number(date[2]) - 1, Number(date[3]));
+    const days = Math.round((due - today) / 86_400_000);
+
+    if (days < 0) return `${Math.abs(days)} روز از سررسید گذشته`;
+    if (days === 0) return 'امروز سررسید است';
+    return `${days} روز تا سررسید`;
   }
-  totalOutstandingFines():number {
-    return this.fines().reduce((total,fine)=>total+(fine.outstandingAmount||0),0);
-  }
-  formatFineAmount(value:number):string {
-    return new Intl.NumberFormat('fa-IR',{maximumFractionDigits:0}).format(value||0);
-  }
-  fineStatusLabel(status:MemberFine['status']):string {
-    switch(status){
-      case 'OUTSTANDING':return 'پرداخت‌نشده';
-      case 'PARTIALLY_PAID':return 'پرداخت جزئی';
-      case 'PAID':return 'تسویه‌شده';
-      case 'WAIVED':return 'بخشوده‌شده';
-    }
-  }
-  loadNotificationPreferences():void {
-    if(this.preferencesLoading)return;
-    this.preferencesLoading=true;this.preferencesError='';
-    this.notificationPreferenceService.getMine().pipe(takeUntilDestroyed(this.destroy)).subscribe({
-      next:value=>{this.notificationPreferences={...value};this.preferencesLoading=false;},
-      error:error=>{this.preferencesLoading=false;this.preferencesError=apiErrorMessage(error,'ترجیحات اعلان دریافت نشد.');}
-    });
-  }
-  saveNotificationPreferences():void {
-    if(this.preferencesSaving||this.preferencesLoading)return;
-    const start=this.notificationPreferences.quietHoursStart?.trim()||null;
-    const end=this.notificationPreferences.quietHoursEnd?.trim()||null;
-    if((start===null)!==(end===null)){
-      this.preferencesError='برای ساعت سکوت، هر دو زمان «از» و «تا» را وارد کنید یا هر دو را خالی بگذارید.';
-      return;
-    }
-    this.preferencesSaving=true;this.preferencesError='';this.preferencesMessage='';
-    this.notificationPreferenceService.saveMine({...this.notificationPreferences,quietHoursStart:start,quietHoursEnd:end})
-      .pipe(takeUntilDestroyed(this.destroy)).subscribe({
-        next:value=>{this.notificationPreferences={...value};this.preferencesSaving=false;this.preferencesMessage='ترجیحات اعلان ذخیره شد.';},
-        error:error=>{this.preferencesSaving=false;this.preferencesError=apiErrorMessage(error,'ذخیرهٔ ترجیحات اعلان انجام نشد.');}
+
+  loadFines(): void {
+    if (this.finesLoading()) return;
+
+    this.finesLoading.set(true);
+    this.finesError.set(null);
+
+    this.service.fines()
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: value => {
+          this.fines.set(value);
+          this.finesLoading.set(false);
+        },
+        error: error => {
+          this.finesLoading.set(false);
+          this.finesError.set(apiErrorMessage(error, 'فهرست جریمه‌ها دریافت نشد.'));
+        },
       });
   }
-  logout():void{this.auth.logout();void this.router.navigate(['/']);}
-  loadReservations():void{this.reservationsRequest?.unsubscribe();this.reservationsLoading.set(true);this.reservationsError.set(null);this.reservationsRequest=this.service.reservations().pipe(takeUntilDestroyed(this.destroy)).subscribe({next:value=>{this.reservations.set(value);this.reservationsLoading.set(false);},error:()=>{this.reservationsLoading.set(false);this.reservationsError.set('فهرست رزروها دریافت نشد.');}});}
+
+  totalOutstandingFines(): number {
+    return this.fines().reduce((total, fine) => total + (fine.outstandingAmount || 0), 0);
+  }
+
+  formatFineAmount(value: number): string {
+    return new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 0 }).format(value || 0);
+  }
+
+  fineStatusLabel(status: MemberFine['status']): string {
+    switch (status) {
+      case 'OUTSTANDING': return 'پرداخت‌نشده';
+      case 'PARTIALLY_PAID': return 'پرداخت جزئی';
+      case 'PAID': return 'تسویه‌شده';
+      case 'WAIVED': return 'بخشوده‌شده';
+    }
+  }
+
+  loadNotificationPreferences(): void {
+    if (this.preferencesLoading || this.preferencesSaving) return;
+
+    this.preferencesLoading = true;
+    this.preferencesError = '';
+
+    this.notificationPreferenceService.getMine()
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: value => {
+          this.notificationPreferences = { ...value };
+          this.preferencesLoading = false;
+        },
+        error: error => {
+          this.preferencesLoading = false;
+          this.preferencesError = apiErrorMessage(error, 'ترجیحات اعلان دریافت نشد.');
+        },
+      });
+  }
+
+  saveNotificationPreferences(): void {
+    if (this.preferencesSaving || this.preferencesLoading) return;
+
+    const start = this.notificationPreferences.quietHoursStart?.trim() || null;
+    const end = this.notificationPreferences.quietHoursEnd?.trim() || null;
+    if ((start === null) !== (end === null)) {
+      this.preferencesError = 'برای ساعت سکوت، هر دو زمان «از» و «تا» را وارد کنید یا هر دو را خالی بگذارید.';
+      return;
+    }
+
+    const preferences = {
+      ...this.notificationPreferences,
+      quietHoursStart: start,
+      quietHoursEnd: end,
+    };
+
+    this.preferencesSaving = true;
+    this.preferencesError = '';
+    this.preferencesMessage = '';
+
+    this.notificationPreferenceService.saveMine(preferences)
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: value => {
+          this.notificationPreferences = { ...value };
+          this.preferencesSaving = false;
+          this.preferencesMessage = 'ترجیحات اعلان ذخیره شد.';
+        },
+        error: error => {
+          this.preferencesSaving = false;
+          this.preferencesError = apiErrorMessage(error, 'ذخیرهٔ ترجیحات اعلان انجام نشد.');
+        },
+      });
+  }
+
+  logout(): void {
+    this.auth.logout();
+    void this.router.navigate(['/']);
+  }
+
+  loadReservations(): void {
+    this.reservationsRequest?.unsubscribe();
+    this.reservationsLoading.set(true);
+    this.reservationsError.set(null);
+
+    this.reservationsRequest = this.service.reservations()
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: value => {
+          this.reservations.set(value);
+          this.reservationsLoading.set(false);
+        },
+        error: () => {
+          this.reservationsLoading.set(false);
+          this.reservationsError.set('فهرست رزروها دریافت نشد.');
+        },
+      });
+  }
 }
