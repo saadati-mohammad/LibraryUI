@@ -838,7 +838,7 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
     const filters: BookLoanFilterModel = {
       ...raw,
       personNationalId: String(raw.personNationalId ?? '').replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
-        .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/\\D/g, ''),
+        .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/\D/g, ''),
       bookIsbn: normalizeIsbn(String(raw.bookIsbn ?? '')),
     };
 
