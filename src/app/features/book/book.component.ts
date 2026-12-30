@@ -137,6 +137,8 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
   private readonly bookForms = inject(BookFormFactory);
   private readonly workService = inject(WorkService);
   private workSearchSubscription?: Subscription;
+  private metadataLookupSubscription?: Subscription;
+  private metadataLookupRequestId = 0;
   originalWorkId: number | null = null;
   workResults: Work[] = [];
   workQuery = '';
@@ -591,8 +593,14 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     this.isLookingUpMetadata = true;
     this.metadataSelectionOpen = false;
     this.scanStatus = 'در حال جست‌وجوی اطلاعات کتاب…';
-    this.metadata.lookup(isbn).subscribe({
+    const requestId = ++this.metadataLookupRequestId;
+    this.metadataLookupSubscription?.unsubscribe();
+    this.metadataLookupSubscription = this.metadata.lookup(isbn)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
       next: (candidates) => {
+        if (requestId !== this.metadataLookupRequestId) return;
+        this.metadataLookupSubscription = undefined;
         this.completedScans.add(isbn);
         const reviewedIndex = this.reviewBatchIsbns.indexOf(isbn);
         if (reviewedIndex >= 0) this.reviewBatchIsbns.splice(reviewedIndex, 1);
@@ -610,6 +618,8 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
         this.isLookingUpMetadata = false;
       },
       error: (error: unknown) => {
+        if (requestId !== this.metadataLookupRequestId) return;
+        this.metadataLookupSubscription = undefined;
         if (this.continuousScanMode) {
           this.continuousScanMode = false;
           this.stopCameraScan();
@@ -696,8 +706,12 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     this.metadataCandidates = [];
     this.metadataSelectionOpen = true;
     this.scanStatus = 'در حال جست‌وجوی فهرست‌های کتاب…';
-    this.metadata.search(query).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    const requestId = ++this.metadataLookupRequestId;
+    this.metadataLookupSubscription?.unsubscribe();
+    this.metadataLookupSubscription = this.metadata.search(query).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (candidates) => {
+        if (requestId !== this.metadataLookupRequestId) return;
+        this.metadataLookupSubscription = undefined;
         this.metadataCandidates = candidates;
         this.scanStatus = candidates.length
           ? `${candidates.length} نتیجه از فهرست‌های کتاب پیدا شد؛ مورد درست را انتخاب کنید.`
@@ -705,6 +719,8 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
         this.isLookingUpMetadata = false;
       },
       error: () => {
+        if (requestId !== this.metadataLookupRequestId) return;
+        this.metadataLookupSubscription = undefined;
         this.scanStatus = 'فهرست‌های برخط در دسترس نیستند؛ اطلاعات را دستی وارد کنید یا دوباره تلاش کنید.';
         this.isLookingUpMetadata = false;
       },
@@ -717,8 +733,12 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     if (!isbn) return;
     this.isLookingUpMetadata = true;
     this.scanStatus = `در حال جست‌وجوی شابک ${isbn}…`;
-    this.metadata.lookup(isbn).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    const requestId = ++this.metadataLookupRequestId;
+    this.metadataLookupSubscription?.unsubscribe();
+    this.metadataLookupSubscription = this.metadata.lookup(isbn).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (candidates) => {
+        if (requestId !== this.metadataLookupRequestId) return;
+        this.metadataLookupSubscription = undefined;
         this.isLookingUpMetadata = false;
         if (candidates.length === 1 && candidates[0]) {
           this.completedScans.add(isbn);
@@ -739,6 +759,8 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
           : 'اطلاعاتی پیدا نشد؛ می‌توانید فیلدها را دستی تکمیل کنید. اسکن پیوسته متوقف شد.';
       },
       error: () => {
+        if (requestId !== this.metadataLookupRequestId) return;
+        this.metadataLookupSubscription = undefined;
         this.isLookingUpMetadata = false;
         this.continuousScanMode = false;
         this.pendingBatchIsbns.length = 0;
@@ -941,6 +963,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
       ...(metadata.language ? { language: metadata.language } : {}),
       ...(metadata.subject ? { subject: metadata.subject } : {}),
     });
+    this.bookForm.markAsDirty();
     this.metadataCandidates = [];
     this.metadataSelectionOpen = false;
     this.scanStatus = this.continuousScanMode
@@ -996,6 +1019,10 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
   }
 
   onBookModalClose(): void {
+    this.metadataLookupRequestId++;
+    this.metadataLookupSubscription?.unsubscribe();
+    this.metadataLookupSubscription = undefined;
+    this.isLookingUpMetadata = false;
     this.continuousScanMode = false;
     this.closePhoneScannerSession();
     this.pendingBatchIsbns.length = 0;
