@@ -50,8 +50,7 @@
                 placeholder="جستجو شابک..." class="w-full border border-gray-300 rounded-md px-3 py-2" />
             </div>
             <div>
-              <!-- سه گزینه قبلی مقدار null را با رشته‌های ساده ترکیب می‌کردند؛ اکنون همه
-              گزینه‌ها با [value] و نوع LoanStatus | null یکدست هستند. -->
+              <!-- وضعیت با مقدار نوع‌دار و گزینهٔ «همه» که واقعاً null است. -->
               <mat-form-field appearance="outline" class="w-full">
                 <mat-label>وضعیت</mat-label>
                 <mat-select id="status" formControlName="status">
@@ -61,13 +60,29 @@
                 </mat-select>
               </mat-form-field>
             </div>
+            <div>
+              <label for="dueDateFrom" class="mb-1 block text-sm font-medium text-gray-700">سررسید از</label>
+              <input id="dueDateFrom" type="date" formControlName="dueDateFrom"
+                class="w-full rounded-md border border-gray-300 px-3 py-2" />
+            </div>
+            <div>
+              <label for="dueDateTo" class="mb-1 block text-sm font-medium text-gray-700">سررسید تا</label>
+              <input id="dueDateTo" type="date" formControlName="dueDateTo"
+                [attr.aria-invalid]="filtersForm.hasError('dueDateRange') ? 'true' : null"
+                aria-describedby="loanDueDateFilterHint"
+                class="w-full rounded-md border border-gray-300 px-3 py-2" />
+              <small id="loanDueDateFilterHint" class="mt-1 block text-xs text-gray-600">تاریخ پایان باید برابر یا بعد از تاریخ شروع باشد.</small>
+            </div>
           </div>
+          @if (filtersForm.hasError('dueDateRange')) {
+            <p class="mt-3 text-sm text-red-700" role="alert">بازهٔ سررسید معتبر نیست؛ تاریخ پایان را اصلاح کنید.</p>
+          }
           <div class="mt-6 flex justify-end gap-4">
             <button type="button" (click)="resetFilters()"
               class="bg-rose-600 hover:bg-rose-700 text-white font-semibold py-2 px-5 rounded-lg">
               پاک کردن
             </button>
-            <button type="submit" [disabled]="isLoadingTable"
+            <button type="submit" [disabled]="isLoadingTable || filtersForm.invalid"
               class="bg-indigo-700 hover:bg-indigo-800 text-white font-semibold py-2 px-5 rounded-lg disabled:opacity-50">
               اعمال فیلترها
             </button>
