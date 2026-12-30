@@ -16,7 +16,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { ToastService } from '../../core/service/toast.service';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { catchError, finalize, firstValueFrom, of, debounceTime, forkJoin, Observable, Subject, switchMap } from 'rxjs';
+import { catchError, finalize, firstValueFrom, of, debounceTime, forkJoin, Observable, Subject, Subscription, switchMap } from 'rxjs';
 import { BookLoanFilterModel, BookLoanModel, CreateLoanRequest, LoanStatus, loanRejectionReason, loanStatusLabel } from '../../core/model/bookLoanModel';
 import { ReservationService } from '../../core/service/reservation.service';
 import { BookModel } from '../../core/model/bookModel';
