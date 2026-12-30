@@ -1137,15 +1137,13 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
   /** Surfaces the backend's error envelope, including the new 409 business conflicts. */
   private describeError(error: unknown, fallback = 'خطای غیرمنتظره. لطفاً دوباره تلاش کنید.'): string {
     const httpError = error as { error?: { message?: string }; message?: string; status?: number };
-    // Row 66: translate known backend rejection reasons into readable Persian.
+    // Row 66: keep known circulation conflicts domain-specific, use the shared
+    // Problem Details formatter for network, authorization and other failures.
     const readable = httpError?.error?.message ? loanRejectionReason(httpError.error.message) : null;
     if (readable) return readable;
     if (httpError?.status === 409) {
-      return httpError.error?.message || 'این عملیات با وضعیت فعلی کتاب یا عضو در تضاد است.';
+      return apiErrorMessage(error, 'این عملیات با وضعیت فعلی کتاب یا عضو در تضاد است.');
     }
-    if (httpError?.status === 403) {
-      return httpError.error?.message || 'شما اجازه انجام این عملیات را ندارید.';
-    }
-    return httpError?.error?.message || httpError?.message || fallback;
+    return apiErrorMessage(error, fallback);
   }
 }
