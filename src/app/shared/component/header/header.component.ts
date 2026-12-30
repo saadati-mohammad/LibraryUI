@@ -7,6 +7,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { AuthService } from '../../../core/service/auth.service';
+import { StaffNavigationService } from '../../../core/service/staff-navigation.service';
 import { NotificationCounterService } from '../../../core/service/notification-counter.service';
 import { ThemeChoice, ThemeService } from '../../../core/service/theme.service';
 import { PermissionService } from '../../../core/service/permission.service';
@@ -59,7 +60,7 @@ export class HeaderComponent {
    * پاسخ‌های معوق لغو می‌شوند و خطا/۴۰۱ هرگز به‌جای «نامشخص»، صفر نمایش داده نمی‌شود.
    */
   readonly unread = inject(NotificationCounterService).unread;
-  readonly navigationOpen = signal(false);
+  readonly navigation = inject(StaffNavigationService);
   readonly shortcutsOpen = signal(false);
   readonly commandPaletteOpen = signal(false);
   readonly commandPaletteQuery = signal('');
@@ -68,11 +69,26 @@ export class HeaderComponent {
   /** عبارت کادر جست‌وجوی سراسری هدر. */
   readonly searchQuery = signal('');
 
+  constructor() {
+    this.syncNavigationViewport();
+  }
+
+  /** Match the staff shell's desktop rail breakpoint and keep mobile in drawer mode. */
+  @HostListener('window:resize')
+  private syncNavigationViewport(): void {
+    const desktop = typeof window !== 'undefined' && window.innerWidth >= 1200;
+    this.navigation.setViewport(desktop);
+  }
+
+  toggleNavigation(): void {
+    this.navigation.toggle();
+  }
+
   @HostListener('document:keydown', ['$event'])
   onShortcut(event: KeyboardEvent): void {
     if (event.key === 'Escape') {
       if (this.commandPaletteOpen()) this.closeCommandPalette();
-      if (this.navigationOpen()) this.closeNavigation();
+      if (this.navigation.mobileOpen()) this.closeNavigation();
       this.shortcutsOpen.set(false);
       return;
     }
@@ -252,8 +268,10 @@ export class HeaderComponent {
   }
 
   closeNavigation(): void {
-    const focusWasInside = typeof document !== 'undefined' && !!document.getElementById('staff-navigation')?.contains(document.activeElement);
-    this.navigationOpen.set(false);
+    if (this.navigation.isDesktop()) return;
+    const focusWasInside = typeof document !== 'undefined'
+      && !!document.getElementById('staff-navigation')?.contains(document.activeElement);
+    this.navigation.closeMobile();
     if (focusWasInside) document.getElementById('staff-nav-toggle')?.focus();
   }
 
