@@ -32,6 +32,8 @@ export class SearchComponent implements OnInit {
  query='';loading=false;error='';result:SearchResult|null=null;scanMessage='';loans:LoanHit[]|null=null;loansError='';
  /** آخرین عبارتی که واقعاً اجرا یا در URL اعمال شده تا حلقهٔ دوباره‌خوانی `q` بسته بماند. */
  private lastAppliedQ='';
+ /** Monotonic request token: a newer search invalidates every older response. */
+ private searchRequestId = 0;
 
  /**
   * `q` را از URL می‌خواند: ورود مستقیم با `/search?q=…` (مثلاً از کادر هدر)
@@ -47,7 +49,19 @@ export class SearchComponent implements OnInit {
   this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroy)).subscribe(params=>{
    const q=params.get('q')??'';
    this.query=q;
-   if(q&&q!==this.lastAppliedQ){this.lastAppliedQ=q;this.runSearch(q);}
+   if(!q){
+    this.lastAppliedQ='';
+    this.searchRequestId++;
+    this.loading=false;
+    this.result=null;
+    this.loans=null;
+    this.loansError='';
+    return;
+   }
+   if(q!==this.lastAppliedQ){
+    this.lastAppliedQ=q;
+    this.runSearch(q);
+   }
   });
  }
 
@@ -55,18 +69,19 @@ export class SearchComponent implements OnInit {
  search():void{
   const q=normalizePersianSearch(this.query);
   this.query=q;
-  this.result=null;
-  this.loans=null;
-  this.loansError='';
   this.error='';
   if(!q){
    this.lastAppliedQ='';
+   this.searchRequestId++;
+   this.loading=false;
+   this.result=null;
+   this.loans=null;
+   this.loansError='';
    this.error='عبارت جست‌وجو را وارد کنید.';
    void this.router.navigate(['/search'],{replaceUrl:true});
    return;
   }
-  // عبارت تازه فقط وقتی با آخرین `q` فرق دارد در URL می‌نشیند؛ جست‌وجوی تکراری دستی
-  // (مثلاً «تلاش دوباره» بعد از خطا) بدون تغییر URL دوباره اجرا می‌شود.
+  // URL and result state stay in sync; same-term retries deliberately create a new request.
   if(q!==this.lastAppliedQ){
    this.lastAppliedQ=q;
    void this.router.navigate(['/search'],{queryParams:{q},replaceUrl:true});
@@ -75,9 +90,24 @@ export class SearchComponent implements OnInit {
  }
 
  private runSearch(q:string):void{
-  if(this.loading)return;
+  const requestId=++this.searchRequestId;
   this.loading=true;
-  this.http.get<SearchResult>(`${environment.apiUrl}/search`,{params:new HttpParams().set('q',q).set('size',10)}).pipe(takeUntilDestroyed(this.destroy)).subscribe({next:value=>{this.result=value;this.loading=false;},error:error=>{this.loading=false;this.error=apiErrorMessage(error,'جست‌وجو انجام نشد.');}});
+  this.error='';
+  this.result=null;
+  this.loans=null;
+  this.loansError='';
+  this.http.get<SearchResult>(`${environment.apiUrl}/search`,{params:new HttpParams().set('q',q).set('size',10)}).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+   next:value=>{
+    if(requestId!==this.searchRequestId)return;
+    this.result=value;
+    this.loading=false;
+   },
+   error:error=>{
+    if(requestId!==this.searchRequestId)return;
+    this.loading=false;
+    this.error=apiErrorMessage(error,'جست‌وجو انجام نشد.');
+   },
+  });
   // Row 19: loans are not part of /api/search; look them up directly by
   // national id (10 digits) or by a valid ISBN, without failing the main search.
   const loanParams = /^\d{10}$/.test(q)
@@ -87,8 +117,12 @@ export class SearchComponent implements OnInit {
       : null;
   if (loanParams) {
     this.http.get<{content:LoanHit[]}>(`${environment.apiUrl}/loan`, { params: loanParams }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
-      next: value => { this.loans = value.content ?? []; },
-      error: () => { this.loansError = 'جست‌وجوی امانت انجام نشد.'; },
+      next: value => {
+       if(requestId===this.searchRequestId)this.loans=value.content??[];
+      },
+      error: () => {
+       if(requestId===this.searchRequestId)this.loansError='جست‌وجوی امانت انجام نشد.';
+      },
     });
   }
  }
