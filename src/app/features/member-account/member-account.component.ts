@@ -13,10 +13,11 @@ import { NotificationPreferenceService, NotificationPreferences } from '../../co
 import { ConfirmationService } from '../../shared/service/confirmation.service';
 import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
 import { EmptyStateComponent } from '../../shared/component/empty-state/empty-state.component';
+import { PaginationComponent } from '../../shared/component/pagination/pagination.component';
 
 @Component({
   selector: 'app-member-account',
-  imports: [FormsModule, RouterLink, InlineAlertComponent, EmptyStateComponent],
+  imports: [FormsModule, RouterLink, InlineAlertComponent, EmptyStateComponent, PaginationComponent],
   templateUrl: './member-account.component.html',
   styleUrl: './member-account.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
