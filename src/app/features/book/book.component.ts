@@ -161,6 +161,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
   importError: string | null = null;
   importPreview: ExcelImportResult | null = null;
   private previewedImportFile: File | null = null;
+  private importRequestVersion = 0;
   excelFilePath = 'book-import-template.xlsx'; // مسیر فایل اکسل
 
 
@@ -1140,8 +1141,8 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
   }
 
   openExcelImportModal(): void {
+    this.importRequestVersion++;
     this.isExcelImportModalVisible = true;
-    // Reset state
     this.excelImportForm.reset({ excelFile: null });
     this.importError = null;
     this.isImporting = false;
@@ -1150,12 +1151,16 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
   }
 
   onExcelImportModalClose(): void {
+    this.importRequestVersion++;
     this.isExcelImportModalVisible = false;
     this.importPreview = null;
     this.previewedImportFile = null;
+    this.isImporting = false;
   }
 
   onExcelFileChange(): void {
+    this.importRequestVersion++;
+    this.isImporting = false;
     this.importPreview = null;
     this.previewedImportFile = null;
     this.importError = null;
@@ -1168,56 +1173,72 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
 
   onExcelImportSubmit(): void {
     const excelFile = this.excelImportForm.get('excelFile')?.value as File | null;
+    if (this.isImporting) return;
     if (!excelFile) {
       this.importError = 'لطفاً ابتدا یک فایل را انتخاب کنید.';
       return;
     }
+
+    const confirming = this.importPreview !== null && this.previewedImportFile === excelFile;
+    const requestVersion = ++this.importRequestVersion;
     this.isImporting = true;
     this.importError = null;
 
-    if (!this.importPreview || this.previewedImportFile !== excelFile) {
-      this.bookService.previewBooksFromExcel(excelFile).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: (preview) => {
-          this.isImporting = false;
-          this.importPreview = preview;
-          this.previewedImportFile = excelFile;
-        },
-        error: (err) => this.handleExcelImportError(err),
-      });
+    if (!confirming) {
+      this.importPreview = null;
+      this.previewedImportFile = null;
+      this.bookService.previewBooksFromExcel(excelFile)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: preview => {
+            if (requestVersion !== this.importRequestVersion || !this.isExcelImportModalVisible
+                || this.excelImportForm.get('excelFile')?.value !== excelFile) return;
+            this.isImporting = false;
+            this.importPreview = preview;
+            this.previewedImportFile = excelFile;
+          },
+          error: err => {
+            if (requestVersion === this.importRequestVersion) this.handleExcelImportError(err);
+          },
+        });
       return;
     }
 
-    const previewToken = this.importPreview.previewToken;
+    const previewToken = this.importPreview?.previewToken;
     if (!previewToken) {
+      this.isImporting = false;
       this.importError = 'پیش‌نمایش معتبر نیست؛ دوباره فایل را پیش‌نمایش کنید.';
       this.importPreview = null;
       this.previewedImportFile = null;
-      this.isImporting = false;
       return;
     }
-    this.bookService.importBooksFromExcel(previewToken).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (result) => {
-        this.isImporting = false;
-        this.isExcelImportModalVisible = false;
-        this.excelImportForm.reset({ excelFile: null });
-        this.importPreview = null;
-        this.previewedImportFile = null;
-        const skipped = result.skippedDuplicates ?? 0;
-        const duplicateRows = result.duplicateRows?.length
-          ? ` ردیف‌های تکراری: ${result.duplicateRows.join('، ')}.`
-          : '';
-        const message = skipped
-          ? `${result.imported ?? 0} کتاب وارد شد و ${skipped} ردیف تکراری نادیده گرفته شد.${duplicateRows}`
-          : `${result.imported ?? 0} کتاب از فایل اکسل با موفقیت وارد شد.`;
-        if (isPlatformBrowser(this.platformId)) {
-          this.toast.show(message, { duration: 9000 });
-        }
-        this.loadBooks(); // Refresh the book list
-      },
-      error: (err) => {
-        this.handleExcelImportError(err);
-      }
-    });
+
+    this.bookService.importBooksFromExcel(previewToken)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: result => {
+          if (requestVersion !== this.importRequestVersion || !this.isExcelImportModalVisible) return;
+          this.isImporting = false;
+          this.isExcelImportModalVisible = false;
+          this.excelImportForm.reset({ excelFile: null });
+          this.importPreview = null;
+          this.previewedImportFile = null;
+          const skipped = result.skippedDuplicates ?? 0;
+          const duplicateRows = result.duplicateRows?.length
+            ? ` ردیف‌های تکراری: ${result.duplicateRows.join('، ')}.`
+            : '';
+          const message = skipped
+            ? `${result.imported ?? 0} کتاب وارد شد و ${skipped} ردیف تکراری نادیده گرفته شد.${duplicateRows}`
+            : `${result.imported ?? 0} کتاب از فایل اکسل با موفقیت وارد شد.`;
+          if (isPlatformBrowser(this.platformId)) {
+            this.toast.show(message, { duration: 9000 });
+          }
+          this.loadBooks();
+        },
+        error: err => {
+          if (requestVersion === this.importRequestVersion) this.handleExcelImportError(err);
+        },
+      });
   }
 
   private handleExcelImportError(err: unknown): void {
@@ -1227,7 +1248,8 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     const apiMessage = response.error && typeof response.error === 'object'
       ? (response.error as { message?: string }).message
       : typeof response.error === 'string' ? response.error : undefined;
-    const errorMessage = apiMessage || response.message || 'خطا در پردازش فایل. لطفاً فایل را بررسی کرده و دوباره تلاش کنید.';
+    const errorMessage = apiMessage || response.message
+      || 'خطا در پردازش فایل. لطفاً فایل را بررسی کرده و دوباره تلاش کنید.';
     this.importError = errorMessage;
     if (isPlatformBrowser(this.platformId)) {
       this.toast.show(`خطا: ${errorMessage}`, { duration: 7000 });
