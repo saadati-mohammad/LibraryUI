@@ -40,12 +40,17 @@ import type { InputDeviceRuntimeProfile, InputFormPolicy } from '../../core/mode
 import type { UnsavedChangesAware } from '../../core/guard/unsaved-changes.guard';
 import { isKeyboardWedgeAllowed, keyboardWedgeProfileFor } from '../../core/util/input-device-policy.util';
 
+type LoanFilterKey = 'personNationalId' | 'bookIsbn' | 'status' | 'dueDateFrom' | 'dueDateTo';
+interface LoanFilterChip { key: LoanFilterKey; label: string; value: string; }
+
 interface QueuedLoanRequest {
   request: CreateLoanRequest;
   idempotencyKey: string;
   /** Old queue rows have no recoverable key; never replay them automatically. */
   needsReconciliation?: boolean;
 }
+import { DateInputComponent } from '../../shared/component/date-input/date-input.component';
+import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
 import { FaIconComponent } from '../../ui/icon/icon.component';
 
 /** Bounded autocomplete page size — never fetch a thousand rows to fill a picker. */
@@ -75,6 +80,8 @@ const SEARCH_DEBOUNCE_MS = 300;
     
     ListComponent,
     ModalComponent,
+    DateInputComponent,
+    InlineAlertComponent,
     PrintReceiptComponent,
     KeyboardWedgeScannerDirective,
 ],
@@ -674,6 +681,8 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
 
   // Filtering
   filtersForm: FormGroup;
+  private loanListSubscription?: Subscription;
+  private loanListRequestId = 0;
 
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
@@ -782,25 +791,74 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
     ];
   }
 
+  /** Visible chips keep applied filters discoverable while the advanced panel is collapsed. */
+  get activeLoanFilterChips(): LoanFilterChip[] {
+    const filters = this.filtersForm.getRawValue() as {
+      personNationalId: string;
+      bookIsbn: string;
+      status: LoanStatus | null;
+      dueDateFrom: string;
+      dueDateTo: string;
+    };
+    const chips: LoanFilterChip[] = [];
+    const nationalId = String(filters.personNationalId ?? '').trim();
+    const isbn = normalizeIsbn(String(filters.bookIsbn ?? '').trim());
+    const dueFrom = String(filters.dueDateFrom ?? '').trim();
+    const dueTo = String(filters.dueDateTo ?? '').trim();
+
+    if (nationalId) chips.push({ key: 'personNationalId', label: 'کد ملی', value: nationalId });
+    if (isbn) chips.push({ key: 'bookIsbn', label: 'شابک', value: isbn });
+    if (filters.status) {
+      const label = this.statusOptions.find(option => option.value === filters.status)?.label ?? 'وضعیت';
+      chips.push({ key: 'status', label: 'وضعیت', value: label });
+    }
+    if (dueFrom) chips.push({ key: 'dueDateFrom', label: 'سررسید از', value: dueFrom });
+    if (dueTo) chips.push({ key: 'dueDateTo', label: 'سررسید تا', value: dueTo });
+    return chips;
+  }
+
+  removeLoanFilter(key: LoanFilterKey): void {
+    const control = this.filtersForm.get(key);
+    if (!control) return;
+    control.setValue(key === 'status' ? null : '', { emitEvent: false });
+    control.markAsPristine();
+    control.markAsUntouched();
+    this.filtersForm.updateValueAndValidity({ emitEvent: false });
+    this.applyFilters();
+  }
+
+  dismissLoanLoadError(): void { this.loadError = null; }
+
   loadLoans(): void {
+    const requestId = ++this.loanListRequestId;
+    this.loanListSubscription?.unsubscribe();
     this.isLoadingTable = true;
     this.loadError = null;
-    const filters: BookLoanFilterModel = this.filtersForm.value;
+    const raw = this.filtersForm.getRawValue();
+    const filters: BookLoanFilterModel = {
+      ...raw,
+      personNationalId: String(raw.personNationalId ?? '').replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+        .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/\\D/g, ''),
+      bookIsbn: normalizeIsbn(String(raw.bookIsbn ?? '')),
+    };
 
-    this.loanService.getLoanList(filters, this.currentPage, this.pageSize)
+    this.loanListSubscription = this.loanService.getLoanList(filters, this.currentPage, this.pageSize)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (response) => {
+          if (requestId !== this.loanListRequestId) return;
+          this.loanListSubscription = undefined;
           this.data = response.content;
           this.totalElements = response.totalElements;
           this.isLoadingTable = false;
         },
         error: (error: unknown) => {
-          // Previously this handler only flipped the loading flag, so a failed request was
-          // indistinguishable from "no loans" for the operator.
+          if (requestId !== this.loanListRequestId) return;
+          this.loanListSubscription = undefined;
+          // Keep the distinction between an empty result and an unavailable list.
           this.data = [];
           this.totalElements = 0;
-          this.loadError = this.describeError(error);
+          this.loadError = apiErrorMessage(error, this.describeError(error));
           this.isLoadingTable = false;
         },
       });
