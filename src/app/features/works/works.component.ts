@@ -10,9 +10,13 @@ import { WorkService } from '../../core/service/work.service';
 import { apiErrorMessage } from '../../core/util/api-error.util';
 import type { UnsavedChangesAware } from '../../core/guard/unsaved-changes.guard';
 import { ConfirmationService } from '../../shared/service/confirmation.service';
+import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
+import { EmptyStateComponent } from '../../shared/component/empty-state/empty-state.component';
+import { LoadingStateComponent } from '../../shared/component/loading-state/loading-state.component';
+import { PaginationComponent } from '../../shared/component/pagination/pagination.component';
 
 @Component({
-  selector: 'app-works', imports: [FormsModule, RouterLink],
+  selector: 'app-works', imports: [FormsModule, RouterLink, InlineAlertComponent, EmptyStateComponent, LoadingStateComponent, PaginationComponent],
   templateUrl: './works.component.html', changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './works.component.css',
 })
@@ -49,6 +53,20 @@ export class WorksComponent implements OnInit, UnsavedChangesAware {
     }
     return !!(current.title || current.subject || current.description);
   }
+
+  goToListPage(page: number): void {
+    if (!Number.isSafeInteger(page) || page < 0 || page >= this.pages || this.listLoading) return;
+    this.loadList(page);
+  }
+
+  goToDetailPage(page: number): void {
+    if (!this.selected || !Number.isSafeInteger(page) || page < 0 || page >= this.detailPages || this.detailLoading) return;
+    this.show(this.selected.id, page);
+  }
+
+  dismissListError(): void { this.listError = ''; }
+  dismissDetailError(): void { this.detailError = ''; }
+  dismissActionError(): void { this.actionError = ''; }
 
   ngOnInit(): void { this.loadList(); }
   loadList(page = 0): void {
