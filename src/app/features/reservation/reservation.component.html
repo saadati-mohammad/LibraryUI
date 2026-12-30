@@ -45,27 +45,14 @@
     <!-- خطای بارگذاری با امکان تلاش مجدد -->
     @if (loadError) {
       <div class="px-6 pt-4">
-        <div
-          class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-lg border border-red-300 bg-red-50 px-4 py-3"
-          role="alert"
-          >
-          <p class="text-sm text-red-800">
-            <app-fa-icon class="align-middle text-red-700" aria-hidden="true" name="error_outline"></app-fa-icon>
-            خطا در بارگذاری رزروها: {{ loadError }}
-          </p>
-          <button
-            type="button"
-            mat-stroked-button
-            color="warn"
-            (click)="loadReservations()"
-            >
-            تلاش مجدد
-          </button>
-        </div>
+        <app-inline-alert kind="error" title="دریافت رزروها ناموفق بود"
+          [message]="loadError" actionLabel="تلاش دوباره" [dismissible]="true"
+          (actionRequested)="loadReservations()" (dismissed)="loadError = null" />
       </div>
     }
 
     @if (calendarVisible) {
+      @if (isLoading) { <app-loading-state message="در حال دریافت رویدادهای تقویم رزرو…" size="small" /> }
       <section class="reservation-calendar" aria-label="تقویم شمسی رزروها" dir="rtl">
         <div class="calendar-toolbar">
           <button type="button" aria-label="ماه بعد" (click)="moveCalendarMonth(1)"><app-fa-icon name="chevron_right"></app-fa-icon></button>
@@ -201,7 +188,9 @@
         }
       </mat-autocomplete>
           @if (personSearchError()) {
-            <p class="field-error" role="alert">جست‌وجوی عضو ناموفق بود. <button type="button" mat-button (click)="retryPersonSearch()">تلاش دوباره</button></p>
+            <app-inline-alert class="field-error" kind="error" title="جست‌وجوی عضو ناموفق بود"
+              message="اتصال یا دسترسی را بررسی کنید." actionLabel="تلاش دوباره"
+              (actionRequested)="retryPersonSearch()" />
           }
       @if (reservationForm.get('personId')?.hasError('serverValidation') && reservationForm.get('personId')?.touched) {
         <p id="reservationPersonError" class="field-error" role="alert">{{ reservationForm.get('personId')?.getError('serverValidation') }}</p>
@@ -246,7 +235,9 @@
       }
     </mat-autocomplete>
           @if (bookSearchError()) {
-            <p class="field-error" role="alert">جست‌وجوی کتاب ناموفق بود. <button type="button" mat-button (click)="retryBookSearch()">تلاش دوباره</button></p>
+            <app-inline-alert class="field-error" kind="error" title="جست‌وجوی کتاب ناموفق بود"
+              message="اتصال یا دسترسی را بررسی کنید." actionLabel="تلاش دوباره"
+              (actionRequested)="retryBookSearch()" />
           }
     @if (reservationForm.get('bookId')?.hasError('serverValidation') && reservationForm.get('bookId')?.touched) {
       <p id="reservationBookError" class="field-error" role="alert">{{ reservationForm.get('bookId')?.getError('serverValidation') }}</p>
