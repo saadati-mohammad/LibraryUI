@@ -146,6 +146,24 @@
             </div>
           </form>
         </details>
+        @if (activeFilterChips.length) {
+          <section class="active-filter-chips" aria-label="فیلترهای فعال">
+            <div class="active-filter-heading">
+              <strong>فیلترهای اعمال‌شده</strong>
+              <button type="button" class="clear-active-filters" (click)="resetFilters()">پاک‌کردن همه</button>
+            </div>
+            <div class="active-filter-list">
+              @for (chip of activeFilterChips; track chip.key) {
+                <button type="button" class="active-filter-chip"
+                  [attr.aria-label]="'حذف فیلتر ' + chip.label + ': ' + chip.value"
+                  (click)="removeFilter(chip.key)">
+                  <span>{{ chip.label }}: {{ chip.value }}</span>
+                  <span aria-hidden="true">×</span>
+                </button>
+              }
+            </div>
+          </section>
+        }
       </div>
       <!-- بدنه کارت محتوا: لیست اعضا -->
       <div class="px-6 py-4">
