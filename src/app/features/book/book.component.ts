@@ -26,7 +26,7 @@ import { CatalogAuthorityService, type AuthorityKind } from '../../core/service/
 import { AutocompleteComponent } from '../../ui/autocomplete/autocomplete.component';
 import { FormDraftService } from '../../core/service/form-draft.service';
 import { focusFirstInvalid } from '../../core/util/form-focus.util';
-import { apiErrorMessage } from '../../core/util/api-error.util';
+import { apiErrorMessage, applyApiFieldErrors } from '../../core/util/api-error.util';
 import { type UnsavedChangesAware } from '../../core/guard/unsaved-changes.guard';
 import { MatCardModule } from "@angular/material/card";
 import { ImageLoaderService } from "../../core/service/image-loader.service";
@@ -1175,6 +1175,11 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
       },
       error: (error) => {
         console.error('Error submitting book:', error);
+        const hasFieldErrors = applyApiFieldErrors(this.bookForm, error);
+        if (hasFieldErrors && isPlatformBrowser(this.platformId)) {
+          const visibleForm = document.getElementById('bookFormInternal');
+          focusFirstInvalid(visibleForm ?? document.querySelector('app-modal') ?? document);
+        }
         const backendError = apiErrorMessage(error, 'ثبت اطلاعات کتاب انجام نشد.');
         if (isPlatformBrowser(this.platformId)) {
           this.toast.show(`خطا: ${backendError} لطفاً دوباره تلاش کنید.`, { duration: 5000 });
