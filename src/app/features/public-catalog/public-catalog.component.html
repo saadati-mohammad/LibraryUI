@@ -47,7 +47,7 @@
   <div class="view-toggle" aria-label="نمای نتایج"><button type="button" [attr.aria-pressed]="view()==='grid'" (click)="view.set('grid')">شبکه‌ای</button><button type="button" [attr.aria-pressed]="view()==='list'" (click)="view.set('list')">فهرستی</button></div>
   <div class="results-heading"><h2>{{ subject() || (query() ? 'نتایج جست‌وجو' : 'همهٔ عنوان‌ها') }}</h2><span>{{ totalElements() }} عنوان</span></div>
   @if (loading()) { <p class="status" role="status">در حال دریافت کتاب‌ها…</p> }
-  @else if (error()) { <div class="status error" role="alert"><p>دریافت فهرست با مشکل روبه‌رو شد.</p><button type="button" (click)="retry()">تلاش دوباره</button></div> }
+  @else if (error()) { <app-inline-alert kind="error" title="دریافت فهرست با مشکل روبه‌رو شد" message="اتصال یا دسترسی را بررسی کنید و دوباره تلاش کنید." actionLabel="تلاش دوباره" (actionRequested)="retry()" /> }
   @else if (!books().length) { <div class="empty"><span aria-hidden="true">⌕</span><h2>کتابی پیدا نشد</h2><p>عبارت دیگری جست‌وجو کنید یا فیلتر موضوع را پاک کنید.</p><button type="button" (click)="clearFilters()">پاک‌کردن فیلترها</button></div> }
   @else {
     <div class="book-grid" [class.list-view]="view() === 'list'">@for (book of books(); track book.id) {
