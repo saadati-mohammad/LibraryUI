@@ -123,6 +123,7 @@ export const routes: Routes = [
   {
     path: 'loan', title: 'امانت‌ها — کتابخانه',
     canActivate: [permissionGuard(PERMISSIONS.circulationLoan)],
+    canDeactivate: [unsavedChangesGuard],
     loadComponent: () => import('./features/loan/loan.component').then(m => m.LoanComponent),
   },
   {
