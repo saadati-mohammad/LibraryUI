@@ -7,6 +7,7 @@ import { apiErrorMessage } from '../../core/util/api-error.util';
 import { ConfirmationService } from '../../shared/service/confirmation.service';
 import { PersonService } from '../../core/service/person.service';
 import { PersonModel } from '../../core/model/personModel';
+import { PendingMutationKeyService } from '../../core/service/pending-mutation-key.service';
 
 interface Plan { id: number; code: string; name: string; description: string | null; loanDays: number; maxLoans: number; maxRenewals: number; maxReservations: number; finePerDay: number; active: boolean; }
 interface PlanDraft { code: string; name: string; description: string; loanDays: number | null; maxLoans: number | null; maxRenewals: number | null; maxReservations: number | null; finePerDay: number | null; active: boolean; }
@@ -15,6 +16,7 @@ const emptyDraft = (): PlanDraft => ({code:'', name:'', description:'', loanDays
 export class MembershipPlansComponent implements OnInit {
   private readonly http=inject(HttpClient); private readonly destroy=inject(DestroyRef); private readonly confirm=inject(ConfirmationService);
   private readonly people=inject(PersonService);
+  private readonly pendingKeys=inject(PendingMutationKeyService);
   private readonly url=`${environment.apiUrl}/admin/membership-plans`;
   plans:Plan[]=[]; draft=emptyDraft(); editingId:number|null=null; loading=false; saving=false; error=''; message='';
   memberLookupNationalId=''; memberLookupLoading=false; memberLookupError='';
@@ -70,9 +72,12 @@ export class MembershipPlansComponent implements OnInit {
     });
     if(!ok || this.destroy.destroyed)return;
     this.assigning=true;this.assignmentError='';this.message='';
-    this.http.put<{planId:number|null;requestedCount:number;updatedCount:number}>(`${this.url}/assignments`,{
-      planId:this.assignmentPlanId,personIds,
-    }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+    const payload={planId:this.assignmentPlanId,personIds:[...personIds].sort((a,b)=>a-b)};
+    this.pendingKeys.withKey('membership:assign',payload,key=>
+      this.http.put<{planId:number|null;requestedCount:number;updatedCount:number}>(`${this.url}/assignments`,payload,{
+        headers:{'Idempotency-Key':key},
+      }),
+    ).pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next:result=>{
         this.assigning=false;
         this.message=`تخصیص گروهی انجام شد؛ ${result.updatedCount} عضو از ${result.requestedCount} عضو تغییر کردند.`;
@@ -91,7 +96,9 @@ export class MembershipPlansComponent implements OnInit {
     });
     if(!ok || this.destroy.destroyed)return;
     this.saving=true;this.error='';this.message='';
-    this.http.delete<void>(`${this.url}/${plan.id}`).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+    this.pendingKeys.withKey(`membership:delete:${plan.id}`,{planId:plan.id},key=>
+      this.http.delete<void>(`${this.url}/${plan.id}`,{headers:{'Idempotency-Key':key}}),
+    ).pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next:()=>{this.saving=false;this.message='طرح حذف شد.';if(this.editingId===plan.id)this.reset();this.load();},
       error:error=>{this.saving=false;this.error=apiErrorMessage(error,'طرح حذف نشد؛ ممکن است هنوز به اعضایی اختصاص داشته باشد.');},
     });
@@ -106,7 +113,12 @@ export class MembershipPlansComponent implements OnInit {
     this.saving=true;this.error='';this.message='';
     const ok=await this.confirm.confirm({title:id===null?'ایجاد طرح عضویت':'ویرایش طرح عضویت',message:`طرح «${payload.name}» با مقادیر واردشده ذخیره شود؟ تغییر سیاست می‌تواند بر عملیات کتابخانه اثر بگذارد.`,confirmLabel:'ذخیره'});
     if(!ok||this.destroy.destroyed){this.saving=false;return;}
-    const request=id===null?this.http.post<Plan>(this.url,payload):this.http.put<Plan>(`${this.url}/${id}`,payload);
+    const scope=id===null?'membership:create':`membership:update:${id}`;
+    const request=this.pendingKeys.withKey(scope,payload,key=>
+      id===null
+        ? this.http.post<Plan>(this.url,payload,{headers:{'Idempotency-Key':key}})
+        : this.http.put<Plan>(`${this.url}/${id}`,payload,{headers:{'Idempotency-Key':key}}),
+    );
     request.pipe(takeUntilDestroyed(this.destroy)).subscribe({next:()=>{this.saving=false;this.reset();this.message='طرح ذخیره شد.';this.load();},error:error=>{this.saving=false;this.error=`${apiErrorMessage(error,'ذخیره طرح ممکن نشد.')} قبل از تکرار، فهرست را بازخوانی کنید.`;}});
   }
 }
