@@ -4,7 +4,7 @@ import { provideRouter, convertToParamMap } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { of, Subject, throwError } from 'rxjs';
+import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 
 import { FormOperation, PersonComponent } from './person.component';
 import { PersonService } from '../../core/service/person.service';
@@ -85,13 +85,24 @@ describe('PersonComponent', () => {
         expect(filters.active).toBe(true);
     });
 
-    it('row 62: opens the create-member modal when redirected with create=member', () => {
+    it('row 62: opens the create-member modal from a one-shot query-param intent', () => {
+        const queryParams = new BehaviorSubject(convertToParamMap({ create: 'member' }));
         (component as unknown as { route: unknown }).route = {
-            snapshot: { queryParamMap: convertToParamMap({ create: 'member' }) },
+            queryParamMap: queryParams.asObservable(),
         };
+        const router = TestBed.inject(Router);
+        const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
         component.ngOnInit();
+
         expect(component.isPersonModalVisible).toBe(true);
         expect(component.currentFormOperation).toBe(FormOperation.ADD);
+        expect(navigateSpy).toHaveBeenCalledWith([], {
+            relativeTo: expect.anything(),
+            queryParams: { create: null },
+            queryParamsHandling: 'merge',
+            replaceUrl: true,
+        });
     });
 
     it('still offers فعال / غیرفعال / همه in the status select', () => {
