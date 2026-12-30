@@ -42,7 +42,7 @@ export class FinesComponent implements OnInit {
   private readonly url = `${environment.apiUrl}/fines`;
   fines: Fine[] = []; page = 0; pages = 0; status = ''; loading = false; saving = false; error = ''; listError = ''; message = '';
   receiptFields: ReceiptField[] | null = null;
-  showPaymentReceipt(payment: Payment): void { const fine = this.selected; if (!fine) return; this.receiptFields = [{ label: 'شناسه پرداخت', value: String(payment.id) }, { label: 'شناسه جریمه', value: String(fine.id) }, { label: 'عضو', value: fine.personName }, { label: 'مبلغ', value: `${payment.amount} ${payment.currency}` }, { label: 'روش', value: payment.method }, { label: 'شماره مرجع', value: payment.referenceCode || 'ثبت نشده' }, { label: 'تاریخ', value: payment.createdAt }]; }
+  showPaymentReceipt(payment: Payment): void { const fine = this.selected; if (!fine) return; this.receiptFields = [{ label: 'شناسه پرداخت', value: String(payment.id) }, { label: 'شناسه جریمه', value: String(fine.id) }, { label: 'عضو', value: fine.personName }, { label: 'مبلغ', value: `${this.money(payment.amount)} ${payment.currency}` }, { label: 'روش', value: this.paymentMethodLabel(payment.method) }, { label: 'شماره مرجع', value: payment.referenceCode || 'ثبت نشده' }, { label: 'تاریخ', value: this.dateTime(payment.createdAt) }]; }
   private readonly maxAmount = 2147483647;
   uncertainCreate = false; uncertainFineId: number | null = null;
   personId: number | null = null; loanId: number | null = null; amount: number | null = null; reason = ''; note = '';
@@ -69,6 +69,50 @@ export class FinesComponent implements OnInit {
   }
   /** Grouped Persian digits for money amounts (row 125); the currency code still follows. */
   money(value: number | null | undefined): string { return formatFaNumber(value ?? 0); }
+
+  fineStatusLabel(status: string): string {
+    switch (status) {
+      case 'OUTSTANDING': return 'پرداخت‌نشده';
+      case 'PARTIALLY_PAID': return 'پرداخت ناقص';
+      case 'PAID': return 'تسویه‌شده';
+      case 'WAIVED': return 'بخشوده‌شده';
+      default: return 'وضعیت نامشخص';
+    }
+  }
+
+  paymentMethodLabel(method: string): string {
+    switch (method) {
+      case 'CASH': return 'نقدی';
+      case 'CARD': return 'کارت';
+      case 'OTHER': return 'سایر';
+      default: return 'نامشخص';
+    }
+  }
+
+  ledgerEntryTypeLabel(type: string): string {
+    switch (type) {
+      case 'CHARGE': return 'ثبت بدهی';
+      case 'PAYMENT': return 'پرداخت';
+      case 'WAIVER': return 'بخشودگی';
+      case 'REVERSAL': return 'سند برگشت';
+      case 'ADJUSTMENT': return 'تعدیل';
+      default: return 'سند دیگر';
+    }
+  }
+
+  dateTime(value: string | null | undefined): string {
+    if (!value) return '---';
+    const hasExplicitZone = /(?:Z|[+-]\\d{2}:?\\d{2})$/i.test(value);
+    // Keep an unzoned server LocalDateTime unchanged rather than shifting it by the browser timezone.
+    if (!hasExplicitZone) return value.replace('T', ' ');
+    const date = new Date(value);
+    if (!Number.isFinite(date.getTime())) return value;
+    return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      timeZone: 'Asia/Tehran',
+    }).format(date);
+  }
   load(page = 0): void {
     if (!Number.isSafeInteger(page) || page < 0) return;
     const requestId = ++this.listRequestId;
