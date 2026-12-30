@@ -1,4 +1,4 @@
-import { Component, computed, inject, ChangeDetectionStrategy, HostListener, signal } from '@angular/core';
+import { afterNextRender, Component, computed, inject, ChangeDetectionStrategy, HostListener, signal } from '@angular/core';
 import { A11yModule } from '@angular/cdk/a11y';
 import { Router, RouterModule } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -21,6 +21,12 @@ interface NavLink {
   icon: string;
   /** Row 128: link is shown only when the signed-in role holds this permission. */
   permission?: Permission;
+}
+
+interface OnboardingStep {
+  title: string;
+  description: string;
+  hint: string;
 }
 
 interface CommandItem extends NavLink {
@@ -64,6 +70,36 @@ export class HeaderComponent {
   readonly unread = inject(NotificationCounterService).unread;
   readonly navigation = inject(StaffNavigationService);
   readonly shortcutsOpen = signal(false);
+  readonly onboardingOpen = signal(false);
+  readonly onboardingStep = signal(0);
+  readonly whatsNewOpen = signal(false);
+  readonly onboardingSteps: OnboardingStep[] = [
+    {
+      title: 'بخش‌های کتابخانه را سریع پیدا کنید',
+      description: 'منوی کناری، بخش‌های کتابخانه، گردش امانت، کاتالوگ و مدیریت را گروه‌بندی می‌کند. در نمایشگر کوچک، همین منو به شکل کشویی باز می‌شود.',
+      hint: 'برای باز یا جمع کردن منو از دکمهٔ منو در نوار بالا استفاده کنید.',
+    },
+    {
+      title: 'کارها را با یک میان‌بر شروع کنید',
+      description: 'با Ctrl + K یا ⌘ + K فهرست فرمان‌ها باز می‌شود. می‌توانید به یک بخش بروید یا عملیات سریعِ ایجاد کتاب، عضو و امانت را اجرا کنید.',
+      hint: 'فهرست فرمان‌ها فقط مسیرها و عملیات‌هایی را نشان می‌دهد که مجوزشان برای حساب شما فعال است.',
+    },
+    {
+      title: 'کتاب و عضو را جست‌وجو کنید',
+      description: 'کادر جست‌وجوی بالای صفحه، عبارت شما را به صفحهٔ جست‌وجوی کارکنان می‌فرستد. عبارت جست‌وجو در نشانی صفحه هم حفظ می‌شود تا بتوانید نتیجه را دوباره باز کنید یا به اشتراک بگذارید.',
+      hint: 'برای جست‌وجوی سریع‌تر، از Ctrl + K و فرمان جست‌وجو هم استفاده کنید.',
+    },
+    {
+      title: 'ظاهر و اعلان‌ها را کنترل کنید',
+      description: 'از نوار بالا می‌توانید پوستهٔ روشن، تیره یا همگام با سیستم را انتخاب کنید و به مرکز اعلان‌ها بروید.',
+      hint: 'کلید ? راهنمای میان‌برها را باز می‌کند و Esc پنجره‌های راهنما را می‌بندد.',
+    },
+  ];
+  readonly currentOnboardingStep = computed<OnboardingStep>(
+    () => this.onboardingSteps[this.onboardingStep()] ?? this.onboardingSteps[0],
+  );
+  private onboardingReturnFocus: HTMLElement | null = null;
+  private readonly onboardingStorageKey = 'library-ui:onboarding:v1';
   readonly commandPaletteOpen = signal(false);
   readonly commandPaletteQuery = signal('');
   readonly commandPaletteIndex = signal(0);
@@ -73,6 +109,11 @@ export class HeaderComponent {
 
   constructor() {
     this.syncNavigationViewport();
+    afterNextRender(() => {
+      if (this.auth.isAuthenticated() && !this.hasSeenOnboarding()) {
+        this.onboardingOpen.set(true);
+      }
+    });
   }
 
   /** Match the staff shell's desktop rail breakpoint and keep mobile in drawer mode. */
@@ -101,9 +142,20 @@ export class HeaderComponent {
   @HostListener('document:keydown', ['$event'])
   onShortcut(event: KeyboardEvent): void {
     if (event.key === 'Escape') {
-      if (this.commandPaletteOpen()) this.closeCommandPalette();
-      if (this.navigation.mobileOpen()) this.closeNavigation();
+      if (this.onboardingOpen()) {
+        this.closeOnboarding();
+        return;
+      }
+      if (this.commandPaletteOpen()) {
+        this.closeCommandPalette();
+        return;
+      }
+      if (this.navigation.mobileOpen()) {
+        this.closeNavigation();
+        return;
+      }
       this.shortcutsOpen.set(false);
+      this.whatsNewOpen.set(false);
       return;
     }
 
@@ -312,6 +364,62 @@ export class HeaderComponent {
       return;
     }
     void this.router.navigateByUrl(command.path);
+  }
+
+  startOnboarding(): void {
+    this.onboardingReturnFocus = typeof document !== 'undefined'
+      && document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
+    this.shortcutsOpen.set(false);
+    this.whatsNewOpen.set(false);
+    this.onboardingStep.set(0);
+    this.onboardingOpen.set(true);
+  }
+
+  previousOnboardingStep(): void {
+    this.onboardingStep.update(step => Math.max(0, step - 1));
+  }
+
+  nextOnboardingStep(): void {
+    if (this.onboardingStep() >= this.onboardingSteps.length - 1) {
+      this.closeOnboarding();
+      return;
+    }
+    this.onboardingStep.update(step => Math.min(this.onboardingSteps.length - 1, step + 1));
+  }
+
+  closeOnboarding(): void {
+    this.onboardingOpen.set(false);
+    this.markOnboardingSeen();
+    const target = this.onboardingReturnFocus?.isConnected
+      ? this.onboardingReturnFocus
+      : (typeof document !== 'undefined'
+        ? document.getElementById('header-help-toggle')
+        : null);
+    this.onboardingReturnFocus = null;
+    if (target && typeof window !== 'undefined') {
+      window.requestAnimationFrame(() => target.focus({ preventScroll: true }));
+    }
+  }
+
+  private hasSeenOnboarding(): boolean {
+    if (typeof window === 'undefined') return true;
+    try {
+      return window.localStorage.getItem(this.onboardingStorageKey) === 'done';
+    } catch {
+      // Storage can be disabled by browser privacy settings; do not block the UI with a recurring modal.
+      return true;
+    }
+  }
+
+  private markOnboardingSeen(): void {
+    if (typeof window === 'undefined') return;
+    try {
+      window.localStorage.setItem(this.onboardingStorageKey, 'done');
+    } catch {
+      // The guide remains available from the help center even when storage is unavailable.
+    }
   }
 
   closeNavigation(): void {
