@@ -226,6 +226,8 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
   phoneScannerSession: PhoneScannerSession | null = null;
   phoneScannerUrl = '';
   private phoneScannerPoll?: Subscription;
+  private phoneScannerCreateSubscription?: Subscription;
+  private phoneSessionRequestId = 0;
   private lastPhoneScanSequence = 0;
   private readonly completedScans = new Set<string>();
   private readonly pendingBatchIsbns: string[] = [];
@@ -642,8 +644,17 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     }
     this.isLookingUpMetadata = true;
     this.scanStatus = 'در حال ایجاد اتصال امن و موقت با گوشی…';
-    this.phoneBarcodeRelay.createSession().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    const requestId = ++this.phoneSessionRequestId;
+    this.phoneScannerCreateSubscription?.unsubscribe();
+    this.phoneScannerCreateSubscription = this.phoneBarcodeRelay.createSession()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
       next: async session => {
+        if (requestId !== this.phoneSessionRequestId || !this.isBookModalVisible) {
+          this.phoneBarcodeRelay.closeSession(session.sessionId).subscribe({ error: () => undefined });
+          return;
+        }
+        this.phoneScannerCreateSubscription = undefined;
         this.phoneScannerSession = session;
         this.lastPhoneScanSequence = 0;
         const phoneUrl = new URL('phone-scan', document.baseURI);
@@ -657,6 +668,13 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
         } catch {
           this.scanStatus = 'اتصال ساخته شد؛ لینک امن را با دکمهٔ بازکردن روی گوشی منتقل کنید.';
         }
+        if (requestId !== this.phoneSessionRequestId || !this.isBookModalVisible) {
+          this.phoneBarcodeRelay.closeSession(session.sessionId).subscribe({ error: () => undefined });
+          this.phoneScannerSession = null;
+          this.phoneScannerUrl = '';
+          this.isLookingUpMetadata = false;
+          return;
+        }
         this.phoneScannerPoll = interval(800).pipe(
           switchMap(() => this.phoneBarcodeRelay.poll(session.sessionId, this.lastPhoneScanSequence).pipe(catchError(() => of([])))),
           takeUntilDestroyed(this.destroyRef),
@@ -664,6 +682,8 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
         this.isLookingUpMetadata = false;
       },
       error: () => {
+        if (requestId !== this.phoneSessionRequestId) return;
+        this.phoneScannerCreateSubscription = undefined;
         this.isLookingUpMetadata = false;
         this.scanStatus = 'اتصال گوشی ایجاد نشد؛ شبکه و ورود کاربری را بررسی کنید.';
       },
@@ -671,6 +691,9 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
   }
 
   closePhoneScannerSession(): void {
+    this.phoneSessionRequestId++;
+    this.phoneScannerCreateSubscription?.unsubscribe();
+    this.phoneScannerCreateSubscription = undefined;
     this.phoneScannerPoll?.unsubscribe();
     this.phoneScannerPoll = undefined;
     const sessionId = this.phoneScannerSession?.sessionId;
