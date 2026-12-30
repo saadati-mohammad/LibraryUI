@@ -211,14 +211,14 @@
 <!-- مودال افزودن/ویرایش کتاب -->
 <app-modal [(isVisible)]="isBookModalVisible"
   [title]="currentFormOperation === FormOperationEnum.ADD ? 'افزودن' : (currentFormOperation === FormOperationEnum.UPDATE ? 'ویرایش' : 'مشاهده')"
-  [hideSubmitButton]="isSlaveMode" [titleAccent]="
+  [hideSubmitButton]="isSlaveMode || currentFormOperation === FormOperationEnum.VIEW" [titleAccent]="
     currentFormOperation === FormOperationEnum.ADD
       ? 'کتاب جدید'
       : ('کتاب ' + (bookForm.get('title')?.value || ''))
   " [submitButtonText]="
     currentFormOperation === FormOperationEnum.ADD ? 'ذخیره کتاب' : 'بروزرسانی کتاب'
   " submitButtonIcon="save" (submitted)="onBookSubmit()" (cancelled)="onBookModalClose()"
-  [disableSubmit]="bookForm.invalid || isSubmitting" [isLoading]="isSubmitting" maxWidth="700px">
+  [disableSubmit]="bookForm.invalid || isSubmitting" [isLoading]="isSubmitting" maxWidth="860px">
   <div modal-body>
     @if (currentFormOperation === FormOperationEnum.ADD) {
       <p class="text-gray-700 mb-4">
@@ -232,6 +232,23 @@
     }
 
     <form [formGroup]="bookForm" id="bookFormInternal">
+      @if (currentFormOperation !== FormOperationEnum.VIEW && !isSlaveMode) {
+        <nav class="book-form-steps" aria-label="مراحل تکمیل اطلاعات کتاب">
+          <button type="button" class="book-form-step" [class.active]="bookFormStep() === 0"
+            [attr.aria-current]="bookFormStep() === 0 ? 'step' : null" (click)="goToBookFormStep(0)">
+            <span class="book-form-step-number">۱</span>
+            <span><strong>شناسه و اطلاعات پایه</strong><small>بارکد، شابک، عنوان و نویسنده</small></span>
+          </button>
+          <span class="book-form-step-connector" aria-hidden="true"></span>
+          <button type="button" class="book-form-step" [class.active]="bookFormStep() === 1"
+            [attr.aria-current]="bookFormStep() === 1 ? 'step' : null" (click)="goToBookFormStep(1)">
+            <span class="book-form-step-number">۲</span>
+            <span><strong>چاپ و نگهداری</strong><small>ناشر، تعداد نسخه، محل و جلد</small></span>
+          </button>
+        </nav>
+      }
+      <div class="book-form-step-panel"
+        [hidden]="currentFormOperation !== FormOperationEnum.VIEW && !isSlaveMode && bookFormStep() !== 0">
       @if (currentFormOperation === FormOperationEnum.ADD) {
         <section class="mb-5 rounded-lg border border-indigo-200 bg-indigo-50 p-4" aria-label="ورود با بارکد">
           <label for="bookBarcodeScan" class="mb-1 block text-sm font-semibold text-indigo-950">اسکن بارکد کتاب یا ورود شابک</label>
@@ -540,6 +557,10 @@
         class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"></textarea>
       </div>
 
+      </div>
+
+      <div class="book-form-step-panel"
+        [hidden]="currentFormOperation !== FormOperationEnum.VIEW && !isSlaveMode && bookFormStep() !== 1">
       <hr class="my-6 border-gray-200" />
       <p class="text-gray-700 font-medium mb-4">اطلاعات تکمیلی:</p>
 
@@ -710,7 +731,26 @@
           }
         </div>
       </div>
+      </div>
 
+      @if (currentFormOperation !== FormOperationEnum.VIEW && !isSlaveMode) {
+        <div class="book-form-wizard-footer">
+          @if (bookFormStep() === 0) {
+            <p>اطلاعات اصلی را کامل کنید؛ می‌توانید جزئیات چاپ و محل نگهداری را در مرحلهٔ بعد وارد کنید.</p>
+            <button type="button" class="book-wizard-primary" (click)="goToBookFormStep(1)">
+              ادامه به مشخصات چاپ و نگهداری
+              <span aria-hidden="true">←</span>
+            </button>
+          } @else {
+            <button type="button" class="book-wizard-secondary" (click)="goToBookFormStep(0)">
+              بازگشت به اطلاعات پایه
+            </button>
+            <button type="button" class="book-wizard-primary" (click)="onBookSubmit()" [disabled]="isSubmitting">
+              {{ isSubmitting ? 'در حال ذخیره…' : (currentFormOperation === FormOperationEnum.ADD ? 'ثبت کتاب' : 'ذخیره تغییرات') }}
+            </button>
+          }
+        </div>
+      }
     </form>
   </div>
 </app-modal>
