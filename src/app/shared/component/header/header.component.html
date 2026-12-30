@@ -34,7 +34,7 @@
     </div>
 
     <a mat-icon-button routerLink="/notifications" [attr.aria-label]="unread() === null ? 'اعلان‌ها، تعداد نامشخص' : 'اعلان‌ها، ' + unread() + ' خوانده‌نشده'" matTooltip="اعلان‌ها"><app-fa-icon aria-hidden="true" name="notifications"></app-fa-icon>@if(unread() !== null && unread()! > 0){<span class="unread-count" aria-hidden="true">{{unread()! > 99 ? '۹۹+' : unread()}}</span>}</a>
-    <button mat-icon-button type="button" id="header-help-toggle" (click)="shortcutsOpen.update(open => !open)" [attr.aria-expanded]="shortcutsOpen()" aria-controls="shortcut-help" aria-label="راهنما و میان‌برها" matTooltip="راهنما و میان‌برها"><app-fa-icon aria-hidden="true" name="help_outline"></app-fa-icon></button>
+    <button mat-icon-button type="button" id="header-help-toggle" (click)="toggleHelpCenter()" [attr.aria-expanded]="shortcutsOpen()" aria-controls="shortcut-help" aria-label="راهنما و میان‌برها" matTooltip="راهنما و میان‌برها"><app-fa-icon aria-hidden="true" name="help_outline"></app-fa-icon></button>
     <!-- تغییر پوسته -->
     <button
       mat-icon-button
@@ -228,7 +228,7 @@
         <span>آموزش کوتاه امکانات اصلی پنل</span>
       </button>
       <button type="button" class="help-action" (click)="whatsNewOpen.update(open => !open)"
-        [attr.aria-expanded]="whatsNewOpen()" aria-controls="whats-new-content">
+        [attr.aria-expanded]="whatsNewOpen()" [attr.aria-controls]="whatsNewOpen() ? 'whats-new-content' : null">
         <strong>چه قابلیت‌هایی در دسترس است؟</strong>
         <span>مروری بر امکانات کاربردی نسخهٔ فعلی</span>
       </button>
