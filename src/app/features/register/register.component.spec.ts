@@ -20,11 +20,13 @@ describe('RegisterComponent', () => {
     auth = {
       register: vi.fn().mockName('AuthService.register'),
       login: vi.fn().mockName('AuthService.login'),
+      requestEmailVerification: vi.fn().mockName('AuthService.requestEmailVerification'),
       isAuthenticated: vi.fn(() => false).mockName('AuthService.isAuthenticated'),
       username: vi.fn(() => '').mockName('AuthService.username'),
     } as unknown as MockedObject<AuthService>;
     auth.register.mockReturnValue(of({ id: 1, firstName: 'سارا', lastName: 'احمدی', email: 'member@example.test', phone: null, membershipDate: null, membershipType: null, active: true } satisfies MemberProfile));
     auth.login.mockReturnValue(of(SESSION));
+    auth.requestEmailVerification.mockReturnValue(of({ success: true, message: 'پیوند تأیید ارسال شد.' }));
     await TestBed.configureTestingModule({
       imports: [RegisterComponent],
       providers: [provideNoopAnimations(), provideRouter([]), { provide: AuthService, useValue: auth }],
@@ -34,6 +36,22 @@ describe('RegisterComponent', () => {
     fixture = TestBed.createComponent(RegisterComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
+  });
+
+  it('requests email verification before the member submits registration', () => {
+    component.email = 'member@example.test';
+    component.requestEmailVerification();
+
+    expect(auth.requestEmailVerification).toHaveBeenCalledWith('member@example.test');
+    expect(component.emailVerificationMessage()).toContain('پیوند تأیید');
+  });
+
+  it('does not request verification for an invalid email address', () => {
+    component.email = 'not-an-email';
+    component.requestEmailVerification();
+
+    expect(auth.requestEmailVerification).not.toHaveBeenCalled();
+    expect(component.emailVerificationMessage()).toContain('ایمیل معتبر');
   });
 
   it('keeps submit available and reports field errors after an invalid submission', () => {
