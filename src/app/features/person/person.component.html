@@ -145,6 +145,18 @@
             </div>
           </form>
         </details>
+        @if (personListError) {
+          <app-inline-alert
+            class="mt-3"
+            kind="error"
+            title="دریافت فهرست اعضا ناموفق بود"
+            [message]="personListError"
+            actionLabel="تلاش دوباره"
+            [dismissible]="true"
+            (actionRequested)="loadPersons()"
+            (dismissed)="dismissPersonListError()"
+          />
+        }
         @if (activeFilterChips.length) {
           <section class="active-filter-chips" aria-label="فیلترهای فعال">
             <div class="active-filter-heading">
