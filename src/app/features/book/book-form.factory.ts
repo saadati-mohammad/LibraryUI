@@ -1,12 +1,18 @@
 import { Injectable, inject } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { notFutureDate } from '../../core/util/date.util';
+import { isoDate, notFutureDate } from '../../core/util/date.util';
 import { isValidIsbn, normalizeIsbn } from '../../core/util/isbn.util';
 
 /** ISO date of today — the upper bound for the publication-date control. */
 export function todayIso(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${`${now.getMonth() + 1}`.padStart(2, '0')}-${`${now.getDate()}`.padStart(2, '0')}`;
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Tehran',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date());
+  const value = (type: string): string => parts.find(part => part.type === type)?.value ?? '';
+  return `${value('year')}-${value('month')}-${value('day')}`;
 }
 
 /** Owns the book editor/filter form shape so the screen component focuses on workflow. */
@@ -28,7 +34,7 @@ export class BookFormFactory {
       congressClassification: [null],
       subject: [null, Validators.required],
       summary: [''],
-      publicationDate: [null, [notFutureDate]],
+      publicationDate: [null, [isoDate, notFutureDate]],
       pageCount: [null, [Validators.min(1), Validators.max(100000)]],
       language: [null],
       edition: [null],
