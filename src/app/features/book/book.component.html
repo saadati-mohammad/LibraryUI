@@ -223,7 +223,7 @@
 <!-- مودال افزودن/ویرایش کتاب -->
 <app-modal [(isVisible)]="isBookModalVisible"
   [title]="currentFormOperation === FormOperationEnum.ADD ? 'افزودن' : (currentFormOperation === FormOperationEnum.UPDATE ? 'ویرایش' : 'مشاهده')"
-  [hideSubmitButton]="isSlaveMode || currentFormOperation === FormOperationEnum.VIEW" [titleAccent]="
+  [hideSubmitButton]="true" [titleAccent]="
     currentFormOperation === FormOperationEnum.ADD
       ? 'کتاب جدید'
       : ('کتاب ' + (bookForm.get('title')?.value || ''))
