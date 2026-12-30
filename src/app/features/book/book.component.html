@@ -596,16 +596,15 @@
             inputId="bookPublicationDateForm"
             formControlName="publicationDate"
             [max]="today"
-            describedBy="bookPublicationDateHint"
+            [describedBy]="bookForm.get('publicationDate')?.hasError('serverValidation') ? 'bookPublicationDateHint bookPublicationDateServerError' : 'bookPublicationDateHint'"
           ></app-date-input>
           <small id="bookPublicationDateHint" class="block text-xs text-gray-600 mt-1">
             تاریخ انتشار نمی‌تواند بعد از امروز باشد.
           </small>
-          @if (bookForm.get('publicationDate')?.invalid && bookForm.get('publicationDate')?.touched) {
-            <small
-              class="block text-red-700 text-sm mt-1" role="alert">
-              تاریخ انتشار باید یک تاریخ معتبر و حداکثر تا امروز باشد.
-            </small>
+          @if (bookForm.get('publicationDate')?.hasError('serverValidation') && bookForm.get('publicationDate')?.touched) {
+            <small id="bookPublicationDateServerError" class="block text-red-700 text-sm mt-1" role="alert">{{ bookForm.get('publicationDate')?.getError('serverValidation') }}</small>
+          } @else if (bookForm.get('publicationDate')?.invalid && bookForm.get('publicationDate')?.touched) {
+            <small class="block text-red-700 text-sm mt-1" role="alert">تاریخ انتشار باید یک تاریخ معتبر و حداکثر تا امروز باشد.</small>
           }
         </div>
       </div>
@@ -620,11 +619,10 @@
             class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
             [attr.aria-invalid]="bookForm.get('pageCount')?.invalid && bookForm.get('pageCount')?.touched ? 'true' : null"
             [attr.aria-describedby]="bookForm.get('pageCount')?.invalid && bookForm.get('pageCount')?.touched ? 'bookPageCountError' : null" />
-          @if (bookForm.get('pageCount')?.invalid && bookForm.get('pageCount')?.touched) {
-            <small id="bookPageCountError"
-              class="block text-red-700 text-sm mt-1" role="alert">
-              تعداد صفحات باید عددی بین ۱ و ۱۰۰۰۰۰ باشد.
-            </small>
+          @if (bookForm.get('pageCount')?.hasError('serverValidation') && bookForm.get('pageCount')?.touched) {
+            <small id="bookPageCountError" class="block text-red-700 text-sm mt-1" role="alert">{{ bookForm.get('pageCount')?.getError('serverValidation') }}</small>
+          } @else if (bookForm.get('pageCount')?.invalid && bookForm.get('pageCount')?.touched) {
+            <small id="bookPageCountError" class="block text-red-700 text-sm mt-1" role="alert">تعداد صفحات باید عددی بین ۱ و ۱۰۰۰۰۰ باشد.</small>
           }
         </div>
         <div>
@@ -653,11 +651,10 @@
             class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
             [attr.aria-invalid]="bookForm.get('copyCount')?.invalid && bookForm.get('copyCount')?.touched ? 'true' : null"
             [attr.aria-describedby]="bookForm.get('copyCount')?.invalid && bookForm.get('copyCount')?.touched ? 'bookCopyCountError' : null" />
-          @if (bookForm.get('copyCount')?.invalid && bookForm.get('copyCount')?.touched) {
-            <small id="bookCopyCountError"
-              class="block text-red-700 text-sm mt-1" role="alert">
-              تعداد نسخه باید عددی بین ۰ و ۱۰۰۰۰۰ باشد.
-            </small>
+          @if (bookForm.get('copyCount')?.hasError('serverValidation') && bookForm.get('copyCount')?.touched) {
+            <small id="bookCopyCountError" class="block text-red-700 text-sm mt-1" role="alert">{{ bookForm.get('copyCount')?.getError('serverValidation') }}</small>
+          } @else if (bookForm.get('copyCount')?.invalid && bookForm.get('copyCount')?.touched) {
+            <small id="bookCopyCountError" class="block text-red-700 text-sm mt-1" role="alert">تعداد نسخه باید عددی بین ۰ و ۱۰۰۰۰۰ باشد.</small>
           }
         </div>
       </div>
