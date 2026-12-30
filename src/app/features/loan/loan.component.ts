@@ -37,7 +37,7 @@ import { ConfirmationService } from '../../shared/service/confirmation.service';
 import { PagedFilterPage } from '../../shared/component/paged-filter-page';
 import { KeyboardWedgeScannerDirective } from '../../shared/directive/keyboard-wedge-scanner.directive';
 import type { InputDeviceRuntimeProfile, InputFormPolicy } from '../../core/model/input-device.model';
-import { UnsavedChangesAware } from '../../core/guard/unsaved-changes.guard';
+import type { UnsavedChangesAware } from '../../core/guard/unsaved-changes.guard';
 import { isKeyboardWedgeAllowed, keyboardWedgeProfileFor } from '../../core/util/input-device-policy.util';
 
 interface QueuedLoanRequest {
