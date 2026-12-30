@@ -27,6 +27,7 @@ import { MembershipPlanService, MembershipPlanOption } from '../../core/service/
 import { ImageLoaderService } from '../../core/service/image-loader.service';
 import { InputDeviceService } from '../../core/service/input-device.service';
 import type { InputDeviceRuntimeProfile, InputFormPolicy } from '../../core/model/input-device.model';
+import { isKeyboardWedgeAllowed, keyboardWedgeProfileFor } from '../../core/util/input-device-policy.util';
 import { PaginatedResponse } from '../../core/model/paginated-response.model';
 import { downloadUrl, EXCEL_FILE_RULES, IMAGE_FILE_RULES, storedImageToFile } from '../../shared/util/file.util';
 import { KeyboardWedgeScannerDirective } from '../../shared/directive/keyboard-wedge-scanner.directive';
@@ -121,12 +122,12 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
   memberCardInputPolicy: InputFormPolicy | null = null;
 
   get memberCardWedgeProfile(): InputDeviceRuntimeProfile | null {
-    return this.memberCardInputPolicy?.deviceProfiles?.find(profile => profile.typeKey === 'KEYBOARD_WEDGE') ?? null;
+    return keyboardWedgeProfileFor(this.memberCardInputPolicy);
   }
 
   get memberCardScannerAllowed(): boolean {
     const policy = this.memberCardInputPolicy;
-    return !policy || policy.allowedSources.includes('KEYBOARD_WEDGE') || this.memberCardWedgeProfile !== null;
+    return isKeyboardWedgeAllowed(policy);
   }
   private imageLoader = inject(ImageLoaderService);
   private toast = inject(ToastService);
