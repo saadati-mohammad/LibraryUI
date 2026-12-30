@@ -5,7 +5,7 @@ type ErrorRecord = Record<string, unknown>;
 /** Collapse multiline server text and keep error notices readable in compact UI surfaces. */
 function readableText(value: unknown): string | null {
   if (typeof value !== 'string') return null;
-  const text = value.replace(/\\s+/g, ' ').trim();
+  const text = value.replace(/\s+/g, ' ').trim();
   return text ? text.slice(0, 500) : null;
 }
 
