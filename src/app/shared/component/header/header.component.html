@@ -79,9 +79,82 @@
     </section>
   }
 </nav>
+
+@if (commandPaletteOpen()) {
+  <div class="command-palette-backdrop" (click)="closeCommandPalette()" aria-hidden="true"></div>
+  <section
+    class="command-palette"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="command-palette-title"
+    cdkTrapFocus
+    cdkTrapFocusAutoCapture
+  >
+    <div class="command-palette-heading">
+      <div>
+        <span class="command-palette-eyebrow">میان‌بر هوشمند کتابخانه</span>
+        <h2 id="command-palette-title">کجا می‌خواهید بروید؟</h2>
+      </div>
+      <button type="button" class="command-palette-close" (click)="closeCommandPalette()" aria-label="بستن فهرست فرمان‌ها">
+        <kbd>Esc</kbd>
+      </button>
+    </div>
+
+    <label class="command-palette-label" for="command-palette-input">نام بخش، عملیات یا عبارت جست‌وجو را بنویسید</label>
+    <div class="command-palette-search">
+      <app-fa-icon aria-hidden="true" name="search"></app-fa-icon>
+      <input
+        id="command-palette-input"
+        type="search"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded="true"
+        aria-controls="command-palette-options"
+        [attr.aria-activedescendant]="commandResults().length ? 'command-option-' + commandPaletteIndex() : null"
+        placeholder="مثلاً: امانت، اعضا، گزارش‌ها…"
+        autocomplete="off"
+        spellcheck="false"
+        [value]="commandPaletteQuery()"
+        (input)="onCommandPaletteQueryChange($any($event.target).value)"
+        (keydown)="onCommandPaletteKeydown($event)"
+      />
+    </div>
+
+    <div id="command-palette-options" class="command-palette-options" role="listbox" aria-label="فرمان‌های در دسترس">
+      @for (command of commandResults(); track command.id; let index = $index) {
+        <button
+          type="button"
+          class="command-palette-option"
+          role="option"
+          [id]="'command-option-' + index"
+          [class.active]="commandPaletteIndex() === index"
+          [attr.aria-selected]="commandPaletteIndex() === index"
+          (mouseenter)="commandPaletteIndex.set(index)"
+          (click)="executeCommand(command)"
+        >
+          <span class="command-palette-option-icon"><app-fa-icon aria-hidden="true" [name]="command.icon"></app-fa-icon></span>
+          <span class="command-palette-option-copy">
+            <strong>{{ command.label }}</strong>
+            <small>{{ command.group }}</small>
+          </span>
+          <span class="command-palette-option-enter" aria-hidden="true">↵</span>
+        </button>
+      } @empty {
+        <p class="command-palette-empty">موردی پیدا نشد. عبارت دیگری جست‌وجو کنید.</p>
+      }
+    </div>
+
+    <footer class="command-palette-footer">
+      <span><kbd>↑</kbd><kbd>↓</kbd> جابه‌جایی</span>
+      <span><kbd>Enter</kbd> انتخاب</span>
+      <span><kbd>Esc</kbd> بستن</span>
+    </footer>
+  </section>
+}
+
 @if (shortcutsOpen()) {
   <section id="shortcut-help" class="shortcut-help" aria-label="راهنمای میان‌برها" role="region">
     <strong>میان‌برهای صفحه</strong><button type="button" (click)="shortcutsOpen.set(false)" aria-label="بستن راهنما">×</button>
-    <p><kbd>Ctrl</kbd> یا <kbd>⌘</kbd> + <kbd>K</kbd>: جست‌وجوی کارکنان</p><p><kbd>?</kbd>: نمایش راهنما · <kbd>Esc</kbd>: بستن</p>
+    <p><kbd>Ctrl</kbd> یا <kbd>⌘</kbd> + <kbd>K</kbd>: باز کردن فهرست فرمان‌ها</p><p><kbd>?</kbd>: نمایش راهنما · <kbd>Esc</kbd>: بستن</p>
   </section>
 }
