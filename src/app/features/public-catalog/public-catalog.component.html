@@ -46,7 +46,7 @@
   }
   <div class="view-toggle" aria-label="نمای نتایج"><button type="button" [attr.aria-pressed]="view()==='grid'" (click)="view.set('grid')">شبکه‌ای</button><button type="button" [attr.aria-pressed]="view()==='list'" (click)="view.set('list')">فهرستی</button></div>
   <div class="results-heading"><h2>{{ subject() || (query() ? 'نتایج جست‌وجو' : 'همهٔ عنوان‌ها') }}</h2><span>{{ totalElements() }} عنوان</span></div>
-  @if (loading()) { <p class="status" role="status">در حال دریافت کتاب‌ها…</p> }
+  @if (loading()) { <app-loading-state message="در حال دریافت کتاب‌ها…" /> }
   @else if (error()) { <app-inline-alert kind="error" title="دریافت فهرست با مشکل روبه‌رو شد" message="اتصال یا دسترسی را بررسی کنید و دوباره تلاش کنید." actionLabel="تلاش دوباره" (actionRequested)="retry()" /> }
   @else if (!books().length) { <app-empty-state title="کتابی پیدا نشد" message="عبارت دیگری جست‌وجو کنید یا فیلتر موضوع را پاک کنید." symbol="⌕" actionLabel="پاک‌کردن فیلترها" (actionRequested)="clearFilters()" /> }
   @else {
