@@ -1,6 +1,7 @@
 import { isPlatformBrowser } from '@angular/common';
 import { Component, DestroyRef, OnInit, PLATFORM_ID, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -12,6 +13,7 @@ import { DashboardSummaryModel, MonthlyLoanCount } from '../../core/model/dashbo
 import { DashboardService } from '../../core/service/dashboard.service';
 import { parseIsoDate } from '../../core/util/date.util';
 import { CHART_THEME } from '../../core/util/chart-theme.util';
+import { apiErrorMessage } from '../../core/util/api-error.util';
 import { FaIconComponent } from '../../ui/icon/icon.component';
 
 // chart.js is configured exactly once, at module load. `registerables` is idempotent, so
@@ -52,6 +54,7 @@ function formatPersianDate(value: string | null | undefined): string {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
+    timeZone: 'UTC',
   }).format(date);
 }
 
@@ -81,13 +84,17 @@ const LOAN_STATUS_LABELS: Record<string, string> = {
     BaseChartDirective
 ],
   templateUrl: './dashboard.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './dashboard.component.css',
 })
 export class DashboardComponent implements OnInit {
   private readonly dashboardService = inject(DashboardService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  private summaryRequest?: Subscription;
+  private summaryRequestId = 0;
+  private countUpFrame: number | null = null;
+  private countUpGeneration = 0;
 
   readonly isLoading = signal(true);
   readonly error = signal<string | null>(null);
@@ -96,6 +103,7 @@ export class DashboardComponent implements OnInit {
   readonly monthlyRows = signal<{ label: string; count: number }[]>([]);
   /** Card values while the count-up runs; ends exactly on the server values. */
   readonly displayedCounts = signal<Record<string, number>>({});
+  readonly showMonthlyTable = signal(false);
 
   readonly monthlyLoansChartData: ChartConfiguration<'bar'>['data'] = {
     labels: [],
@@ -149,26 +157,40 @@ export class DashboardComponent implements OnInit {
   readonly monthlyLoansChartType = 'bar' as const;
 
   ngOnInit(): void {
+    this.destroyRef.onDestroy(() => {
+      this.summaryRequest?.unsubscribe();
+      this.cancelCountUp();
+    });
     this.loadSummary();
   }
 
   /** Reloads the summary; bound to the refresh button and to the error-state retry. */
   loadSummary(): void {
+    const requestId = ++this.summaryRequestId;
+    this.summaryRequest?.unsubscribe();
+    this.cancelCountUp();
+    this.summaryRequest = undefined;
     this.isLoading.set(true);
     this.error.set(null);
-    this.dashboardService
+
+    this.summaryRequest = this.dashboardService
       .getSummary()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (summary) => {
+        next: summary => {
+          if (requestId !== this.summaryRequestId) return;
+          this.summaryRequest = undefined;
           this.applySummary(summary);
           this.isLoading.set(false);
         },
-        error: (httpError: unknown) => {
+        error: error => {
+          if (requestId !== this.summaryRequestId) return;
+          this.summaryRequest = undefined;
           this.summary.set(null);
           this.monthlyRows.set([]);
+          this.displayedCounts.set({});
           this.resetChart();
-          this.error.set(this.describeError(httpError));
+          this.error.set(apiErrorMessage(error, 'خطا در بارگذاری اطلاعات داشبورد. لطفاً دوباره تلاش کنید.'));
           this.isLoading.set(false);
         },
       });
@@ -202,8 +224,13 @@ export class DashboardComponent implements OnInit {
     const labels = series.map((point) => formatMonthLabel(point.month));
     const counts = series.map((point) => Number(point.count) || 0);
 
-    this.monthlyLoansChartData.labels = labels;
-    this.monthlyLoansChartData.datasets[0].data = counts;
+    this.monthlyLoansChartData = {
+      ...this.monthlyLoansChartData,
+      labels,
+      datasets: this.monthlyLoansChartData.datasets.map((dataset, index) =>
+        index === 0 ? { ...dataset, data: counts } : { ...dataset },
+      ),
+    };
     this.monthlyRows.set(
       series.map((point, index) => ({
         label: labels[index],
@@ -212,25 +239,42 @@ export class DashboardComponent implements OnInit {
     );
   }
 
-  /** Row 123: animate the four cards from 0 to the server values, ~600ms.
-      With `prefers-reduced-motion` the finals are shown immediately. */
+  /** Animate KPI cards from 0 to their real server values, while respecting reduced motion. */
   private static readonly COUNT_FIELDS = ['totalBooks', 'totalPersons', 'activeLoans', 'overdueLoans', 'activeReservations'] as const;
 
+  private cancelCountUp(): void {
+    this.countUpGeneration++;
+    if (this.countUpFrame !== null && this.isBrowser) {
+      window.cancelAnimationFrame(this.countUpFrame);
+    }
+    this.countUpFrame = null;
+  }
+
   private runCountUp(summary: DashboardSummaryModel): void {
+    this.cancelCountUp();
+
     const finals: Record<string, number> = {};
     for (const field of DashboardComponent.COUNT_FIELDS) {
-      finals[field] = Number(summary[field]) || 0;
+      const value = Number(summary[field]);
+      finals[field] = Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
     }
-    const prefersReduced = this.isBrowser && typeof window.matchMedia === 'function'
+
+    const prefersReduced = this.isBrowser
+      && typeof window.matchMedia === 'function'
       && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced || typeof window.requestAnimationFrame !== 'function') {
+
+    // Avoid touching browser globals during SSR or when animation is disabled.
+    if (!this.isBrowser || prefersReduced || typeof window.requestAnimationFrame !== 'function') {
       this.displayedCounts.set(finals);
       return;
     }
     if (this.destroyRef.destroyed) return;
-    const startedAt = performance.now();
-    const tick = (now: number) => {
-      if (this.destroyRef.destroyed) return;
+
+    const generation = this.countUpGeneration;
+    const startedAt = window.performance.now();
+    const tick = (now: number): void => {
+      if (this.destroyRef.destroyed || generation !== this.countUpGeneration) return;
+
       const progress = Math.min(1, (now - startedAt) / 600);
       const eased = 1 - Math.pow(1 - progress, 3);
       const current: Record<string, number> = {};
@@ -238,29 +282,23 @@ export class DashboardComponent implements OnInit {
         current[field] = Math.round(finals[field] * eased);
       }
       this.displayedCounts.set(current);
-      if (progress < 1) window.requestAnimationFrame(tick);
-      else this.displayedCounts.set(finals);
+
+      if (progress < 1) {
+        this.countUpFrame = window.requestAnimationFrame(tick);
+      } else {
+        this.countUpFrame = null;
+        this.displayedCounts.set(finals);
+      }
     };
-    window.requestAnimationFrame(tick);
+
+    this.countUpFrame = window.requestAnimationFrame(tick);
   }
 
   private resetChart(): void {
-    this.monthlyLoansChartData.labels = [];
-    this.monthlyLoansChartData.datasets[0].data = [];
-  }
-
-  private describeError(error: unknown): string {
-    if (!this.isBrowser) {
-      return 'خطا در بارگذاری اطلاعات داشبورد.';
-    }
-    const httpError = error as { error?: { message?: string }; message?: string; status?: number };
-    if (httpError?.status === 403) {
-      return 'دسترسی به اطلاعات داشبورد مجاز نیست.';
-    }
-    return (
-      httpError?.error?.message ||
-      httpError?.message ||
-      'خطا در بارگذاری اطلاعات داشبورد. لطفاً دوباره تلاش کنید.'
-    );
+    this.monthlyLoansChartData = {
+      ...this.monthlyLoansChartData,
+      labels: [],
+      datasets: this.monthlyLoansChartData.datasets.map(dataset => ({ ...dataset, data: [] })),
+    };
   }
 }
