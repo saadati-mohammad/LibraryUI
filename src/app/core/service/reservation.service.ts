@@ -90,6 +90,34 @@ export class ReservationService {
     ).pipe(map(toReservationModel));
   }
 
+
+  suspendReservation(id: number, until: string): Observable<ReservationModel> {
+    const payload = { id, until };
+    return this.pendingKeys.withKey(`reservation:suspend:${id}`, payload, key =>
+      this.http.post<ReservationApiResponse>(`${this.baseUrl}/${id}/suspend`, { until }, {
+        headers: { 'Idempotency-Key': key },
+      }),
+    ).pipe(map(toReservationModel));
+  }
+
+  resumeReservation(id: number): Observable<ReservationModel> {
+    return this.pendingKeys.withKey(`reservation:resume:${id}`, { id }, key =>
+      this.http.post<ReservationApiResponse>(`${this.baseUrl}/${id}/resume`, {}, {
+        headers: { 'Idempotency-Key': key },
+      }),
+    ).pipe(map(toReservationModel));
+  }
+
+  updatePickupDetails(id: number, pickupLocation: string, pickupExpiryDate: string | null): Observable<ReservationModel> {
+    const payload = { id, pickupLocation: pickupLocation.trim(), pickupExpiryDate };
+    return this.pendingKeys.withKey(`reservation:pickup:${id}`, payload, key =>
+      this.http.post<ReservationApiResponse>(`${this.baseUrl}/${id}/pickup-location`, {
+        pickupLocation: payload.pickupLocation,
+        pickupExpiryDate: payload.pickupExpiryDate,
+      }, { headers: { 'Idempotency-Key': key } }),
+    ).pipe(map(toReservationModel));
+  }
+
   /** Cancels an active reservation and keeps the historical state on the server. */
   cancelReservation(id: number): Observable<ReservationModel> {
     return this.pendingKeys.withKey(`reservation:cancel:${id}`, { id }, key =>
