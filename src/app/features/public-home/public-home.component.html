@@ -56,6 +56,35 @@
     }
   </section>
 
+  @if (popularLoading() || popularBooks().length || popularFailed()) {
+    <section class="discovery popular-section section-wrap" aria-labelledby="popular-books-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">بر پایهٔ آمار واقعی</p><h2 id="popular-books-title">پرامانت‌ترین کتاب‌ها</h2></div>
+        <a routerLink="/catalog" [queryParams]="{sort: 'loanCount,desc'}">مرتب‌سازی در فهرست <span aria-hidden="true">←</span></a>
+      </div>
+      @if (popularLoading()) { <p class="status" role="status">در حال دریافت آمار امانت…</p> }
+      @else if (popularFailed()) { <div class="status" role="alert"><p>آمار امانت اکنون در دسترس نیست.</p><button type="button" (click)="retryPopularBooks()">تلاش دوباره</button></div> }
+      @else if (popularBooks().length) {
+        <div class="book-grid">
+          @for (book of popularBooks(); track book.id) {
+            <a class="book-card" [routerLink]="['/books', book.id]">
+              <div class="cover" [class.with-image]="book.hasCover">
+                @if (book.hasCover) { <img [src]="cover(book.id)" [alt]="'جلد کتاب ' + book.title" loading="lazy"> }
+                @else { <span class="cover-symbol" aria-hidden="true">❧</span><span class="cover-label">کتابخانه</span> }
+              </div>
+              <div class="book-copy">
+                <span class="book-subject">{{ book.subject || 'عنوان منتخب' }}</span>
+                <h3>{{ book.title }}</h3>
+                <p>{{ book.author }}</p>
+                <small class="loan-count">{{ formatNumber(book.loanCount ?? 0) }} بار امانت</small>
+              </div>
+            </a>
+          }
+        </div>
+      }
+    </section>
+  }
+
   <section class="categories-section" aria-labelledby="categories-title"><div class="section-wrap">
     <div class="section-heading"><div><p class="eyebrow">از علاقه‌تان شروع کنید</p><h2 id="categories-title">موضوع‌هایی برای گشت‌وگذار</h2></div><a routerLink="/categories">همهٔ موضوع‌ها <span aria-hidden="true">←</span></a></div>
     @if (categoriesLoading()) { <p class="muted" role="status">در حال دریافت موضوع‌ها…</p> }
