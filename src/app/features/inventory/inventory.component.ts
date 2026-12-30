@@ -4,6 +4,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ViewChild } from '@angular/core';
 import { KeyboardWedgeScannerDirective } from '../../shared/directive/keyboard-wedge-scanner.directive';
+import { InputDeviceService } from '../../core/service/input-device.service';
+import type { InputDeviceRuntimeProfile, InputFormPolicy } from '../../core/model/input-device.model';
 import { environment } from '../../../environments/environment';
 import { apiErrorMessage } from '../../core/util/api-error.util';
 import { ConfirmationService } from '../../shared/service/confirmation.service';
@@ -22,7 +24,8 @@ interface InventoryReport {
 @if(error){<p role="alert" class="error">{{error}}</p>}@if(message){<p role="status">{{message}}</p>}
 <section class="panel"><h2>جلسهٔ جدید</h2><form (ngSubmit)="create()" class="row"><label>نام جلسه <input name="name" [(ngModel)]="name" maxlength="200" required></label><label>کد محل (اختیاری) <input name="location" [(ngModel)]="location" maxlength="120"></label><button [disabled]="saving">شروع جلسه</button></form></section>
 <section class="panel"><h2>جلسه‌ها</h2><button type="button" [disabled]="loading || saving" (click)="load()">بازخوانی</button>@if(loading){<p role="status">در حال دریافت…</p>}@else if(!sessions.length && !error){<p>جلسه‌ای وجود ندارد.</p>}@for(session of sessions;track session.id){<article class="record"><h3>{{session.name}} · {{session.id}}</h3><p>{{session.status==='OPEN'?'باز':'بسته'}} · محل: {{session.locationCode || 'همه'}} · {{session.createdAt}}</p><div class="row"><button type="button" [disabled]="saving || reportLoading" (click)="show(session)">گزارش</button>@if(session.status==='OPEN'){<button type="button" [disabled]="saving || reportLoading" (click)="close(session)">بستن جلسه</button>}</div></article>}</section>
-@if(selected;as session){<section class="panel"><h2>گزارش {{session.name}}</h2>@if(session.status==='OPEN'){<form class="row" (ngSubmit)="scan()"><label>بارکد نسخه <input name="barcode" #barcodeField [(ngModel)]="barcode" dir="ltr" autocomplete="off" required [appKeyboardWedgeScanner]="null" (scanDetected)="handleWedgeScan($event)" (scanRejected)="message = $event" (enterPressed)="scan()"></label><button [disabled]="saving || reportLoading">ثبت اسکن</button></form>}@if(reportLoading){<p role="status">در حال دریافت گزارش…</p>}@else if(reportError){<p role="alert">{{reportError}}</p><button type="button" (click)="show(session)">تلاش دوباره</button>}@else if(report){<p>نسخهٔ مورد انتظار: {{report.expectedItems}} · نسخهٔ پیدا‌شده از فهرست: {{report.foundExpectedItems}} · مفقود: {{report.missingItems.length}} · نسخهٔ اضافه: {{report.unexpectedItems.length}} · ناشناخته: {{report.unknownBarcodes}} · کل اسکن‌ها: {{report.totalScans}}</p>
+@if(selected;as session){<section class="panel"><h2>گزارش {{session.name}}</h2>@if(session.status==='OPEN'){<form class="row" (ngSubmit)="scan()"><label>بارکد نسخه <input name="barcode" #barcodeField [(ngModel)]="barcode" dir="ltr" autocomplete="off" required [appKeyboardWedgeScanner]="scannerAllowed ? keyboardWedgeProfile : false" (scanDetected)="handleWedgeScan($event)" (scanRejected)="message = $event" (enterPressed)="scan()"></label><button [disabled]="saving || reportLoading">ثبت اسکن</button></form>
+@if(inputPolicy && !scannerAllowed){<p role="status">اسکنر صفحه‌کلید برای انبارگردانی غیرفعال است؛ بارکد را دستی وارد کنید.</p>}}@if(reportLoading){<p role="status">در حال دریافت گزارش…</p>}@else if(reportError){<p role="alert">{{reportError}}</p><button type="button" (click)="show(session)">تلاش دوباره</button>}@else if(report){<p>نسخهٔ مورد انتظار: {{report.expectedItems}} · نسخهٔ پیدا‌شده از فهرست: {{report.foundExpectedItems}} · مفقود: {{report.missingItems.length}} · نسخهٔ اضافه: {{report.unexpectedItems.length}} · ناشناخته: {{report.unknownBarcodes}} · کل اسکن‌ها: {{report.totalScans}}</p>
 @if(report.changedItems.length){<h3>تغییر وضعیت یا محل پس از شروع جلسه</h3>@for(item of report.changedItems;track item.bookItemId){<p><bdi>{{item.barcode}}</bdi> · وضعیت: {{item.expectedStatus}} ← {{item.currentStatus}} · محل: {{item.expectedLocationCode || 'نامشخص'}} ← {{item.currentLocationCode || 'نامشخص'}}</p>}}
 @if(report.missingItems.length){<h3>نسخه‌های مفقود (هنوز اسکن نشده‌اند)</h3>@for(item of report.missingItems;track item.bookItemId){<p><bdi>{{item.barcode}}</bdi> · شناسه نسخه {{item.bookItemId}} · وضعیت زمان شروع: {{item.expectedStatus}}</p>}}
 @if(report.unexpectedItems.length){<h3>نسخه‌های اضافه خارج از تصویر اولیه</h3>@for(item of report.unexpectedItems;track item.id){<p><bdi>{{item.barcode}}</bdi> · شناسه نسخه {{item.bookItemId}} · {{item.scannedAt}}</p>}}@if(!report.scans.length){<p>اسکنی ثبت نشده است.</p>}@for(item of report.scans;track item.id){<p><bdi>{{item.barcode}}</bdi> · {{item.bookItemId ? 'نسخه '+item.bookItemId : 'ناشناخته'}} · {{item.scannedAt}}</p>}}</section>}</main>`,styles:[`.page{max-width:1000px;margin:auto;padding:1.5rem 1rem 4rem}.panel{background:var(--app-light-bg-secondary);color:var(--app-light-text-primary);border:1px solid var(--app-light-border-color);border-radius:12px;padding:1rem;margin-block:1rem}.row{display:flex;flex-wrap:wrap;gap:.7rem;align-items:end}.record{border-block-start:1px solid var(--app-light-border-color);padding-block:1rem}label{display:grid;gap:.3rem}input{min-height:44px;padding:.5rem;border:1px solid var(--app-light-border-color-stronger);border-radius:6px;color:inherit;background:inherit}button{min-height:44px;padding:.5rem 1rem;border:0;border-radius:6px;background:var(--app-brand-primary);color:var(--app-on-brand)}button:disabled{opacity:.55}.error{border:2px solid var(--app-danger-text);padding:.6rem}`]})
@@ -30,7 +33,24 @@ export class InventoryComponent implements OnInit {
  @ViewChild('barcodeField') private barcodeField?: { nativeElement: HTMLInputElement };
  private readonly http=inject(HttpClient);private readonly destroy=inject(DestroyRef);private readonly confirm=inject(ConfirmationService);private readonly pendingKeys=inject(PendingMutationKeyService);private readonly url=`${environment.apiUrl}/admin/inventory/sessions`;
  sessions:Session[]=[];selected:Session|null=null;report:InventoryReport|null=null;loading=false;saving=false;reportLoading=false;error='';reportError='';message='';name='';location='';barcode='';
- ngOnInit():void{this.load();}
+ inputPolicy: InputFormPolicy | null = null;
+ get keyboardWedgeProfile(): InputDeviceRuntimeProfile | null {
+  return this.inputPolicy?.deviceProfiles?.find(profile => profile.typeKey === 'KEYBOARD_WEDGE') ?? null;
+ }
+ get scannerAllowed(): boolean {
+  const policy = this.inputPolicy;
+  return !policy || policy.allowedSources.includes('KEYBOARD_WEDGE') || this.keyboardWedgeProfile !== null;
+ }
+ private readonly inputDevices = inject(InputDeviceService);
+ ngOnInit():void{
+  this.inputDevices.effectivePolicy('inventory')
+   .pipe(takeUntilDestroyed(this.destroy))
+   .subscribe({
+    next: policy => { this.inputPolicy = policy; },
+    error: () => { this.inputPolicy = null; },
+   });
+  this.load();
+ }
  load():void{if(this.loading)return;this.loading=true;this.error='';this.http.get<Session[]>(this.url).pipe(takeUntilDestroyed(this.destroy)).subscribe({next:items=>{this.sessions=items;this.loading=false;},error:error=>{this.loading=false;this.error=apiErrorMessage(error);}});}
  create():void{
   if(this.saving || !this.name.trim()){this.error='نام جلسه الزامی است.';return;}
