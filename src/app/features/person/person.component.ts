@@ -35,6 +35,7 @@ import { KeyboardWedgeScannerDirective } from '../../shared/directive/keyboard-w
 import { normalizeFaInput, normalizePhone, toEnglishDigits } from '../../core/util/persian-text.util';
 import { ConfirmationService } from '../../shared/service/confirmation.service';
 import { DateInputComponent } from '../../shared/component/date-input/date-input.component';
+import { currentTehranDateIso } from '../../core/util/date.util';
 import { FilePickerComponent } from '../../shared/component/file-picker/file-picker.component';
 import { PagedFilterPage } from '../../shared/component/paged-filter-page';
 import { PersonFormFactory } from './person-form.factory';
@@ -84,10 +85,7 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
   membershipPlansError = '';
 
   /** Upper bound for the birth-date control. */
-  readonly today = (() => {
-    const now = new Date();
-    return `${now.getFullYear()}-${`${now.getMonth() + 1}`.padStart(2, '0')}-${`${now.getDate()}`.padStart(2, '0')}`;
-  })();
+  readonly today = currentTehranDateIso();
   readonly imageRules = IMAGE_FILE_RULES;
   readonly excelRules = EXCEL_FILE_RULES;
 
