@@ -13,9 +13,10 @@ import { InlineAlertComponent } from '../../shared/component/inline-alert/inline
 import { BookCoverComponent } from '../../shared/component/book-cover/book-cover.component';
 import { EmptyStateComponent } from '../../shared/component/empty-state/empty-state.component';
 import { PaginationComponent } from '../../shared/component/pagination/pagination.component';
+import { LoadingStateComponent } from '../../shared/component/loading-state/loading-state.component';
 
 @Component({
-  selector: 'app-public-catalog', imports: [RouterLink, PublicNavComponent, InlineAlertComponent, BookCoverComponent, EmptyStateComponent, PaginationComponent],
+  selector: 'app-public-catalog', imports: [RouterLink, PublicNavComponent, InlineAlertComponent, BookCoverComponent, EmptyStateComponent, PaginationComponent, LoadingStateComponent],
   templateUrl: './public-catalog.component.html', styleUrl: './public-catalog.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
