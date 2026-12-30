@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
-import { catchError, merge, of, Subject, switchMap } from 'rxjs';
+import { catchError, merge, of, Subject, Subscription, switchMap } from 'rxjs';
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { PublicBook } from '../../core/model/public-catalog.model';
@@ -33,11 +33,22 @@ import { coverColor } from '../../core/util/cover-color.util';
 export class PublicBookDetailComponent implements OnInit {
  private readonly destroyRef=inject(DestroyRef);private readonly route=inject(ActivatedRoute);private readonly service=inject(PublicCatalogService);private readonly title=inject(Title);private readonly meta=inject(Meta);private readonly auth=inject(AuthService);private readonly memberApi=inject(MemberAccountService);
  private readonly retryRequests = new Subject<void>();
+ private relatedRequests = new Subscription();
+ private relatedRequestId = 0;
+ private reservationRequestId = 0;
  readonly error=signal(false);readonly zoomCover=signal(false);readonly coverFailed=signal(false);readonly qrUrl=signal<string|null>(null);readonly qrLoading=signal(false);readonly book=signal<PublicBook|null>(null);readonly loading=signal(true);readonly reserving=signal(false);readonly message=signal<string|null>(null);readonly similar=signal<PublicBook[]>([]);readonly sameAuthor=signal<PublicBook[]>([]);readonly isMember=()=>this.auth.isAuthenticated()&&this.auth.role()?.toUpperCase()==='MEMBER';
  ngOnInit():void {
   this.destroyRef.onDestroy(() => this.clearJsonLd());
   this.route.paramMap.pipe(switchMap(params => merge(of(undefined), this.retryRequests).pipe(switchMap(() => {
     const id = Number(params.get('id'));
+    this.relatedRequestId++;
+    this.relatedRequests.unsubscribe();
+    this.relatedRequests = new Subscription();
+    this.similar.set([]);
+    this.sameAuthor.set([]);
+    this.reservationRequestId++;
+    this.reserving.set(false);
+    this.zoomCover.set(false);
     this.loading.set(true); this.book.set(null); this.message.set(null); this.error.set(false); this.coverFailed.set(false); this.qrUrl.set(null);
     if (!Number.isSafeInteger(id) || id < 1) return of(null);
     return this.service.get(id).pipe(catchError((failure: unknown) => {
@@ -55,25 +66,62 @@ export class PublicBookDetailComponent implements OnInit {
  cover(id:number):string{return this.service.coverUrl(id);}
  coverColor(title:string):string{return coverColor(title);}
  loadRelated(item:PublicBook):void{
-    this.similar.set([]); this.sameAuthor.set([]);
+    this.relatedRequests.unsubscribe();
+    this.relatedRequests = new Subscription();
+    const requestId = ++this.relatedRequestId;
+    this.similar.set([]);
+    this.sameAuthor.set([]);
+
     if (item.subject) {
       try {
-        this.service.list({ subject: item.subject, page: 0, size: 12 }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-          next: page => this.similar.set(page.content.filter(book => book.id !== item.id).slice(0, 4)),
-          error: () => undefined,
-        });
+        const request = this.service.list({ subject: item.subject, page: 0, size: 12 })
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({
+            next: page => {
+              if (requestId === this.relatedRequestId && this.book()?.id === item.id) {
+                this.similar.set(page.content.filter(book => book.id !== item.id).slice(0, 4));
+              }
+            },
+            error: () => undefined,
+          });
+        this.relatedRequests.add(request);
       } catch { /* related sections are best-effort */ }
     }
+
     if (item.author) {
       try {
-        this.service.list({ q: item.author, page: 0, size: 12 }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-          next: page => this.sameAuthor.set(page.content.filter(book => book.id !== item.id).slice(0, 4)),
-          error: () => undefined,
-        });
+        const request = this.service.list({ q: item.author, page: 0, size: 12 })
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({
+            next: page => {
+              if (requestId === this.relatedRequestId && this.book()?.id === item.id) {
+                this.sameAuthor.set(page.content.filter(book => book.id !== item.id).slice(0, 4));
+              }
+            },
+            error: () => undefined,
+          });
+        this.relatedRequests.add(request);
       } catch { /* related sections are best-effort */ }
     }
   }
- reserve(bookId:number):void{if(this.reserving())return;this.reserving.set(true);this.message.set(null);this.memberApi.reserve(bookId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({next:()=>{this.reserving.set(false);this.message.set('رزرو ثبت شد. وضعیت آن را در حساب کاربری ببینید.');},error:(error:unknown)=>{this.reserving.set(false);this.message.set(`${apiErrorMessage(error,'ثبت رزرو ممکن نشد.')} پیش از تکرار وضعیت رزروها را در حساب خود بررسی کنید.`);}});}
+ reserve(bookId:number):void{
+  if(this.reserving() || this.book()?.id !== bookId)return;
+  const requestId=++this.reservationRequestId;
+  this.reserving.set(true);
+  this.message.set(null);
+  this.memberApi.reserve(bookId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+   next:()=>{
+    if(requestId!==this.reservationRequestId || this.book()?.id!==bookId)return;
+    this.reserving.set(false);
+    this.message.set('رزرو ثبت شد. وضعیت آن را در حساب کاربری ببینید.');
+   },
+   error:(error:unknown)=>{
+    if(requestId!==this.reservationRequestId || this.book()?.id!==bookId)return;
+    this.reserving.set(false);
+    this.message.set(`${apiErrorMessage(error,'ثبت رزرو ممکن نشد.')} پیش از تکرار وضعیت رزروها را در حساب خود بررسی کنید.`);
+   },
+  });
+ }
  async copyLink(id:number):Promise<void>{if(typeof window==='undefined')return;await this.copyText(new URL(`/books/${id}`,window.location.origin).href,'پیوند کتاب کپی شد.');}
  initials(title:string):string{return title.trim().split(/\s+/u).filter(Boolean).slice(0,2).map(word=>Array.from(word)[0]).join('')||'ک';}
  async showQr(id:number):Promise<void>{
