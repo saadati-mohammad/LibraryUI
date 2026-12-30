@@ -53,7 +53,7 @@ import { Permission, permissionLabel as labelForPermission, permissionsForRole }
           <label>نقش دسترسی<select name="inviteRole" [(ngModel)]="inviteDraft.role" required>
             <option value="LIBRARIAN">کتابدار</option><option value="ADMIN">مدیر سیستم</option>
           </select></label>
-          <div class="form-actions"><button class="primary" [disabled]="inviting() || inviteForm.invalid">{{inviting() ? 'در حال ساخت…' : 'ساخت دعوت'}}</button></div>
+          <div class="form-actions"><button class="primary" [disabled]="inviting() || inviteForm.invalid">{{inviting() ? 'در حال ارسال…' : 'ارسال دعوت ایمیلی'}}</button></div>
         </form>
         @if (invitationSent()) {
           <p class="notice invite-result" role="status">{{invitationSent()}}</p>
@@ -165,6 +165,10 @@ export class StaffAccountsComponent implements OnInit {
     this.service.invite(this.inviteDraft.email.trim(), this.inviteDraft.role).subscribe({
       next: response => {
         this.inviting.set(false);
+        if (response.success !== true) {
+          this.error.set(response.message ?? 'ارسال دعوت تأیید نشد؛ وضعیت را بررسی کنید.');
+          return;
+        }
         this.invitationSent.set(response.message ?? 'در صورت معتبر بودن نشانی، دعوت‌نامه به ایمیل کارمند ارسال شد.');
         this.inviteDraft.email = '';
       },
