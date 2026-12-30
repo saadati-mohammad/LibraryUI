@@ -83,4 +83,13 @@ describe('BaseLayoutComponent', () => {
     expect(liveRegion).not.toBeNull();
     expect(liveRegion!.textContent!.trim()).toBe('');
   });
+
+  it('does not reserve sidebar space for routes that do not use the staff shell', () => {
+    component.staffNavigation.setViewport(true);
+    fixture.detectChanges();
+
+    const shell = (fixture.nativeElement as HTMLElement).querySelector('.staff-main-shell');
+    expect(shell?.classList.contains('staff-main-shell-expanded')).toBe(false);
+    expect(shell?.classList.contains('staff-main-shell-collapsed')).toBe(false);
+  });
 });
