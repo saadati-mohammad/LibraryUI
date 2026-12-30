@@ -16,6 +16,7 @@ import type { InputDeviceRuntimeProfile } from '../../../core/model/input-device
 export class ScannerInputComponent {
   @Input({ required: true }) inputId = '';
   @Input() label = '';
+  @Input() name = '';
   @Input() ariaLabel = '';
   @Input() hint = '';
   @Input() describedBy = '';
