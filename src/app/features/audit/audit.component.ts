@@ -19,7 +19,7 @@ interface AuditEvent {
 @Component({
   selector: 'app-audit',
   imports: [FormsModule],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.Default,
   templateUrl: './audit.component.html',
   styleUrl: '../admin/admin-page.css',
 })
