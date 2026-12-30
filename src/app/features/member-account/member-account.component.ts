@@ -12,10 +12,11 @@ import { MemberFine, MemberLoan, MemberProfile, MemberReservation } from '../../
 import { NotificationPreferenceService, NotificationPreferences } from '../../core/service/notification-preference.service';
 import { ConfirmationService } from '../../shared/service/confirmation.service';
 import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
+import { EmptyStateComponent } from '../../shared/component/empty-state/empty-state.component';
 
 @Component({
   selector: 'app-member-account',
-  imports: [FormsModule, RouterLink, InlineAlertComponent],
+  imports: [FormsModule, RouterLink, InlineAlertComponent, EmptyStateComponent],
   templateUrl: './member-account.component.html',
   styleUrl: './member-account.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
