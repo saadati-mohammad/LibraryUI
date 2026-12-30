@@ -27,9 +27,7 @@ interface LedgerBackfillResult {
 }
 interface PendingFinePayment { fineId: number; amount: number; method: string; referenceCode: string | null; key: string; }
 
-@Component({ selector: 'app-fines', imports: [FormsModule, PrintReceiptComponent], changeDetection: ChangeDetectionStrategy.Eager, templateUrl: './fines.component.html', styles: [`
-.page{max-width:1100px;margin:auto;padding:1.5rem 1rem 4rem}.panel{background:var(--app-light-bg-secondary);color:var(--app-light-text-primary);border:1px solid var(--app-light-border-color);border-radius:12px;padding:1rem;margin-block:1rem}.row{display:flex;flex-wrap:wrap;align-items:end;gap:.75rem}.record{border-block-start:1px solid var(--app-light-border-color);padding-block:1rem}label{display:grid;gap:.3rem}input,select{min-height:44px;padding:.5rem;border:1px solid var(--app-light-border-color-stronger);border-radius:6px;color:inherit;background:inherit}button{min-height:44px;padding:.5rem 1rem;border:0;border-radius:6px;background:var(--app-brand-primary);color:var(--app-on-brand);cursor:pointer}button:disabled{opacity:.55}.error{border:2px solid var(--app-danger-text);padding:.6rem}
-`] })
+@Component({ selector: 'app-fines', imports: [FormsModule, PrintReceiptComponent], changeDetection: ChangeDetectionStrategy.Eager, templateUrl: './fines.component.html', styleUrl: './fines.component.css' })
 export class FinesComponent implements OnInit {
   private readonly http = inject(HttpClient); private readonly destroy = inject(DestroyRef); private readonly confirm = inject(ConfirmationService);
   private readonly pendingKeys = inject(PendingMutationKeyService);
