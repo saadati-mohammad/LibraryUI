@@ -242,12 +242,21 @@ export class FinesComponent implements OnInit {
   async runBackfill(): Promise<void> {
     const preview = this.backfillPreview;
     if (!preview || this.backfillLoading || this.ledgerSaving || preview.eligible === 0) return;
-    const ok = await this.confirm.confirm({
+    this.backfillLoading = true;
+    const ok = await this.askConfirmation({
       title: 'بازسازی دفتر مالی قدیمی',
       message: `برای ${preview.eligible ?? 0} جریمهٔ سازگار از ${preview.scanned} مورد این صفحه سند تاریخی ساخته می‌شود. ${preview.requiresManualReview} مورد ناسازگار بدون تغییر می‌ماند. ادامه؟`,
       confirmLabel: 'بازسازی اسناد سازگار',
     });
-    if (!ok || this.destroy.destroyed) return;
+    if (ok === null) {
+      this.backfillLoading = false;
+      this.backfillError = 'پنجرهٔ تأیید باز نشد؛ هیچ سندی ساخته نشد.';
+      return;
+    }
+    if (!ok || this.destroy.destroyed) {
+      this.backfillLoading = false;
+      return;
+    }
     this.backfillLoading = true; this.backfillError = ''; this.backfillMessage = '';
     const params = new HttpParams().set('page', preview.page).set('limit', preview.limit);
     this.http.post<LedgerBackfillResult>(`${this.url}/ledger/backfill`, null, { params })
@@ -273,13 +282,22 @@ export class FinesComponent implements OnInit {
       return;
     }
     const payload = { fineId: fine.id, amount, reason };
-    const ok = await this.confirm.confirm({
+    this.ledgerSaving = true;
+    const ok = await this.askConfirmation({
       title: 'تعدیل مبلغ جریمه',
       message: `مبلغ جریمه به اندازهٔ ${amount} ریال ${amount > 0 ? 'افزایش' : 'کاهش'} می‌یابد. این تغییر در دفتر ثبت می‌شود. ادامه؟`,
       confirmLabel: 'ثبت تعدیل',
     });
-    if (!ok || this.destroy.destroyed) return;
-    this.ledgerSaving = true; this.error = '';
+    if (ok === null) {
+      this.ledgerSaving = false;
+      this.error = 'پنجرهٔ تأیید باز نشد؛ هیچ تعدیلی ثبت نشد.';
+      return;
+    }
+    if (!ok || this.destroy.destroyed || this.selected?.id !== fine.id) {
+      this.ledgerSaving = false;
+      return;
+    }
+    this.error = '';
     this.pendingKeys.withKey(`fine:ledger:adjust:${fine.id}`, payload, key =>
       this.http.post<LedgerEntry>(`${this.url}/${fine.id}/ledger/adjustments`, {
         amount, reason,
@@ -302,13 +320,22 @@ export class FinesComponent implements OnInit {
       this.error = 'سند قابل برگشت نیست یا دلیل معتبر وارد نشده است.';
       return;
     }
-    const ok = await this.confirm.confirm({
+    this.ledgerSaving = true;
+    const ok = await this.askConfirmation({
       title: 'برگشت سند دفتر',
       message: `سند شمارهٔ ${entry.id} از نوع ${entry.entryType} معکوس شود؟ برگشت، یک سند جدید می‌سازد و سند اصلی را حذف نمی‌کند.`,
       confirmLabel: 'ثبت سند برگشت',
     });
-    if (!ok || this.destroy.destroyed) return;
-    this.ledgerSaving = true; this.error = '';
+    if (ok === null) {
+      this.ledgerSaving = false;
+      this.error = 'پنجرهٔ تأیید باز نشد؛ هیچ سندی برگشت نخورد.';
+      return;
+    }
+    if (!ok || this.destroy.destroyed || this.selected?.id !== fine.id) {
+      this.ledgerSaving = false;
+      return;
+    }
+    this.error = '';
     const payload = { fineId: fine.id, entryId: entry.id, reason };
     this.pendingKeys.withKey(`fine:ledger:reverse:${fine.id}:${entry.id}`, payload, key =>
       this.http.post<LedgerEntry>(`${this.url}/${fine.id}/ledger/${entry.id}/reverse`, { reason }, {
@@ -321,6 +348,14 @@ export class FinesComponent implements OnInit {
       },
       error: error => { this.ledgerSaving = false; this.error = apiErrorMessage(error, 'برگشت سند انجام نشد؛ دفتر را بازخوانی کنید.'); this.loadLedger(); },
     });
+  }
+
+  private async askConfirmation(options: { title: string; message: string; confirmLabel: string }): Promise<boolean | null> {
+    try {
+      return await this.confirm.confirm(options);
+    } catch {
+      return null;
+    }
   }
 
   private validId(value: number | null): boolean { return value !== null && Number.isSafeInteger(value) && value > 0; }
@@ -361,12 +396,17 @@ export class FinesComponent implements OnInit {
     }
 
     this.saving = true;
-    const ok = await this.confirm.confirm({
+    const ok = await this.askConfirmation({
       title: 'ثبت پرداخت',
       message: `پرداخت ${amount} ${fine.currency} برای جریمهٔ ${fine.id} ثبت شود؟`,
       confirmLabel: 'ثبت پرداخت',
     });
-    if (!ok || this.destroy.destroyed) {
+    if (ok === null) {
+      this.saving = false;
+      this.error = 'پنجرهٔ تأیید باز نشد؛ پرداختی ثبت نشد.';
+      return;
+    }
+    if (!ok || this.destroy.destroyed || this.selected?.id !== fine.id) {
       this.saving = false;
       return;
     }
@@ -409,8 +449,14 @@ export class FinesComponent implements OnInit {
   }
   async waive(): Promise<void> {
     const fine = this.selected; if (!fine || this.saving || this.uncertainFineId === fine.id || this.pendingPayment?.fineId === fine.id || !this.waiverReason.trim() || this.waiverReason.length > 500) { this.error = 'دلیل بخشودگی را وارد کنید.'; return; }
-    this.saving = true; const ok = await this.confirm.confirm({ title: 'بخشودگی جریمه', message: `ماندهٔ جریمهٔ ${fine.id} بخشوده شود؟`, confirmLabel: 'بخشودگی' });
-    if (!ok || this.destroy.destroyed) { this.saving = false; return; }
+    this.saving = true;
+    const ok = await this.askConfirmation({ title: 'بخشودگی جریمه', message: `ماندهٔ جریمهٔ ${fine.id} بخشوده شود؟`, confirmLabel: 'بخشودگی' });
+    if (ok === null) {
+      this.saving = false;
+      this.error = 'پنجرهٔ تأیید باز نشد؛ بخشودگی ثبت نشد.';
+      return;
+    }
+    if (!ok || this.destroy.destroyed || this.selected?.id !== fine.id) { this.saving = false; return; }
     const payload = { fineId: fine.id, reason: this.waiverReason.trim() };
     this.pendingKeys.withKey(`fine:waive:${fine.id}`, payload, key =>
       this.http.post<Fine>(`${this.url}/${fine.id}/waive`, { reason: payload.reason }, {
