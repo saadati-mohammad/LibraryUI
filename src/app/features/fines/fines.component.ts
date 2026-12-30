@@ -10,6 +10,10 @@ import { PrintReceiptComponent, ReceiptField } from '../../shared/component/prin
 import { ConfirmationService } from '../../shared/service/confirmation.service';
 import { formatFaNumber } from '../../core/util/persian-text.util';
 import { PendingMutationKeyService } from '../../core/service/pending-mutation-key.service';
+import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
+import { EmptyStateComponent } from '../../shared/component/empty-state/empty-state.component';
+import { LoadingStateComponent } from '../../shared/component/loading-state/loading-state.component';
+import { PaginationComponent } from '../../shared/component/pagination/pagination.component';
 
 interface Fine { id: number; personId: number; personName: string; loanId: number | null; amount: number; paidAmount: number; outstandingAmount: number; waivedAmount: number; currency: string; reason: string; status: string; createdAt: string; }
 interface Payment {
@@ -27,7 +31,7 @@ interface LedgerBackfillResult {
 }
 interface PendingFinePayment { fineId: number; amount: number; method: string; referenceCode: string | null; key: string; }
 
-@Component({ selector: 'app-fines', imports: [FormsModule, PrintReceiptComponent], changeDetection: ChangeDetectionStrategy.Eager, templateUrl: './fines.component.html', styleUrl: './fines.component.css' })
+@Component({ selector: 'app-fines', imports: [FormsModule, PrintReceiptComponent, InlineAlertComponent, EmptyStateComponent, LoadingStateComponent, PaginationComponent], changeDetection: ChangeDetectionStrategy.Eager, templateUrl: './fines.component.html', styleUrl: './fines.component.css' })
 export class FinesComponent implements OnInit {
   private readonly http = inject(HttpClient); private readonly destroy = inject(DestroyRef); private readonly confirm = inject(ConfirmationService);
   private readonly pendingKeys = inject(PendingMutationKeyService);
@@ -113,6 +117,17 @@ export class FinesComponent implements OnInit {
       timeZone: 'Asia/Tehran',
     }).format(date);
   }
+  goToPage(page: number): void {
+    if (!Number.isSafeInteger(page) || page < 0 || page >= this.pages || this.loading) return;
+    this.load(page);
+  }
+
+  dismissError(): void { this.error = ''; }
+  dismissListError(): void { this.listError = ''; }
+  dismissBackfillError(): void { this.backfillError = ''; }
+  dismissPaymentsError(): void { this.paymentsError = ''; }
+  dismissLedgerError(): void { this.ledgerError = ''; }
+
   load(page = 0): void {
     if (!Number.isSafeInteger(page) || page < 0) return;
     const requestId = ++this.listRequestId;
