@@ -12,9 +12,10 @@ import { PublicNavComponent } from '../../shared/component/public-nav/public-nav
 import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
 import { BookCoverComponent } from '../../shared/component/book-cover/book-cover.component';
 import { EmptyStateComponent } from '../../shared/component/empty-state/empty-state.component';
+import { PaginationComponent } from '../../shared/component/pagination/pagination.component';
 
 @Component({
-  selector: 'app-public-catalog', imports: [RouterLink, PublicNavComponent, InlineAlertComponent, BookCoverComponent, EmptyStateComponent],
+  selector: 'app-public-catalog', imports: [RouterLink, PublicNavComponent, InlineAlertComponent, BookCoverComponent, EmptyStateComponent, PaginationComponent],
   templateUrl: './public-catalog.component.html', styleUrl: './public-catalog.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -118,7 +119,11 @@ export class PublicCatalogComponent implements OnInit {
   }
   chooseSubject(subject: string): void { this.navigate({ subject: subject || null, page: null }); }
   changeSort(sort: string): void { this.navigate({ sort, page: null }); }
-  go(delta: number): void { this.navigate({ page: Math.max(0, this.page() + delta) }); }
+  go(delta: number): void { this.goToPage(Math.max(0, Math.min(this.totalPages() - 1, this.page() + delta))); }
+  goToPage(page: number): void {
+    if (!Number.isSafeInteger(page) || page < 0 || page >= this.totalPages()) return;
+    this.navigate({ page });
+  }
   retry(): void { this.load(); }
   clearFilters(): void { this.router.navigate([], { relativeTo: this.route, queryParams: { q: null, subject: null, page: null, sort: null, scope: null }, queryParamsHandling: 'merge' }); }
   cover(id: number): string { return this.service.coverUrl(id); }
