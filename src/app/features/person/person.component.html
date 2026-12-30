@@ -241,21 +241,22 @@
             کد ملی <span class="text-red-700" aria-hidden="true">*</span>
           </label>
           <!-- کد ملی: فقط عدد، دقیقاً ۱۰ رقم (inputmode + maxlength + pattern). -->
-          <input type="text" id="personNationalId" formControlName="nationalId" inputmode="numeric" maxlength="10"
+          <input type="text" id="personNationalId" formControlName="nationalId" inputmode="numeric" maxlength="10" dir="ltr"
             pattern="[0-9]{10}" placeholder="کد ملی ۱۰ رقمی" required aria-required="true" autocomplete="off"
             class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
             [attr.aria-invalid]="personForm.get('nationalId')?.invalid && personForm.get('nationalId')?.touched ? 'true' : null"
             [attr.aria-describedby]="personForm.get('nationalId')?.invalid && personForm.get('nationalId')?.touched ? 'personNationalIdError' : null" />
-          @if (personForm.get('nationalId')?.invalid && personForm.get('nationalId')?.touched) {
-            <small id="personNationalIdError"
-            class="text-red-700 text-sm mt-1 block" role="alert">کد ملی باید دقیقاً ۱۰ رقم باشد.</small>
+          @if (personForm.get('nationalId')?.hasError('required') && personForm.get('nationalId')?.touched) {
+            <small id="personNationalIdError" class="text-red-700 text-sm mt-1 block" role="alert">کد ملی الزامی است.</small>
+          } @else if (personForm.get('nationalId')?.hasError('nationalCode') && personForm.get('nationalId')?.touched) {
+            <small id="personNationalIdError" class="text-red-700 text-sm mt-1 block" role="alert">کد ملی معتبر نیست؛ رقم کنترل را بررسی کنید.</small>
           }
         </div>
         <div>
           <label for="personEmail" class="block text-sm font-medium text-gray-700 mb-1">
             ایمیل <span class="text-red-700" aria-hidden="true">*</span>
           </label>
-          <input type="email" id="personEmail" formControlName="email" placeholder="example@domain.com"
+          <input type="email" id="personEmail" formControlName="email" dir="ltr" placeholder="example@domain.com"
             autocomplete="email" required aria-required="true"
             class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
             [attr.aria-invalid]="personForm.get('email')?.invalid && personForm.get('email')?.touched ? 'true' : null"
@@ -270,7 +271,7 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
         <div>
           <label for="personPhone" class="block text-sm font-medium text-gray-700 mb-1">شماره تلفن</label>
-          <input type="tel" id="personPhone" formControlName="phone" inputmode="tel" autocomplete="tel"
+          <input type="tel" id="personPhone" formControlName="phone" inputmode="tel" autocomplete="tel" dir="ltr"
             placeholder="مثال: 09123456789"
             class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400" />
         </div>
