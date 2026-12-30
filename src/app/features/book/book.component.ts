@@ -47,6 +47,7 @@ import { isKeyboardWedgeAllowed, keyboardWedgeProfileFor } from '../../core/util
 import { FaIconComponent } from '../../ui/icon/icon.component';
 import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
 import { ScannerInputComponent } from '../../shared/component/scanner-input/scanner-input.component';
+import { StepperComponent, StepperStep } from '../../shared/component/stepper/stepper.component';
 
 export enum FormOperation {
   ADD = 'ADD',
@@ -82,6 +83,7 @@ const BOOK_LANGUAGES = ['فارسی', 'انگلیسی', 'عربی', 'فرانس�
     DateInputComponent,
     FilePickerComponent,
     ScannerInputComponent,
+    StepperComponent,
   ],
   templateUrl: './book.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -95,6 +97,10 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
 
   isBookModalVisible = false;
   readonly bookFormStep = signal<0 | 1>(0);
+  readonly bookFormSteps: StepperStep[] = [
+    { label: 'شناسه و اطلاعات پایه', description: 'بارکد، شابک، عنوان و نویسنده' },
+    { label: 'چاپ و نگهداری', description: 'ناشر، تعداد نسخه، محل و جلد' },
+  ];
   bookForm: FormGroup;
   isSubmitting = false;
   bookListError = '';
@@ -444,7 +450,8 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
    * Keep the controls mounted in the DOM (via [hidden]) so reactive validation,
    * autocomplete state and saved drafts survive moving between steps.
    */
-  goToBookFormStep(step: 0 | 1): void {
+  goToBookFormStep(step: number): void {
+    if (step !== 0 && step !== 1) return;
     if (step === 0) {
       this.bookFormStep.set(0);
       return;
