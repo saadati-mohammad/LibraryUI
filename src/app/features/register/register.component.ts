@@ -30,7 +30,7 @@ import { PhoneInputComponent } from '../../ui/phone-input/phone-input.component'
               @if (showError(lastNameField)) { <small class="field-error" id="lastNameError">نام خانوادگی را وارد کنید.</small> }
             </label>
           </div>
-          <label>ایمیل<input name="email" [(ngModel)]="email" #emailField="ngModel" type="email" autocomplete="email" required maxlength="254" autocapitalize="none" [attr.aria-invalid]="showError(emailField)" aria-describedby="emailError">
+          <label>ایمیل<input name="email" [(ngModel)]="email" (ngModelChange)="onEmailChanged()" #emailField="ngModel" type="email" autocomplete="email" required maxlength="254" autocapitalize="none" [attr.aria-invalid]="showError(emailField)" aria-describedby="emailError">
             @if (showError(emailField)) { <small class="field-error" id="emailError">{{ emailField.errors?.['required'] ? 'ایمیل را وارد کنید.' : 'یک نشانی ایمیل معتبر وارد کنید.' }}</small> }
           </label>
           <div class="email-verification-actions">
@@ -39,6 +39,18 @@ import { PhoneInputComponent } from '../../ui/phone-input/phone-input.component'
             </button>
             @if (emailVerificationMessage()) {
               <p class="verification-message" role="status">{{ emailVerificationMessage() }}</p>
+            }
+            @if (emailVerificationRequested() && verifiedEmail() !== email.trim().toLowerCase()) {
+              <label>کد داخل ایمیل را وارد کنید
+                <input name="emailVerificationToken" [(ngModel)]="emailVerificationToken" type="text"
+                  autocomplete="one-time-code" inputmode="text" maxlength="200" dir="ltr"
+                  placeholder="کد یک‌بارمصرف" />
+              </label>
+              <button type="button" class="secondary-button" [disabled]="loading() || emailVerificationToken.trim().length < 32"
+                (click)="verifyEmail()">تأیید کد ایمیل</button>
+            }
+            @if (verifiedEmail() === email.trim().toLowerCase() && email.trim()) {
+              <p class="verification-message" role="status">نشانی ایمیل تأیید شده است.</p>
             }
           </div>
           <label>کد ملی<input name="nationalId" [(ngModel)]="nationalId" #nationalIdField="ngModel" type="text" inputmode="numeric" autocomplete="off" required minlength="10" maxlength="10" pattern="[0-9]{10}" dir="ltr" [attr.aria-invalid]="showError(nationalIdField)" aria-describedby="nationalIdHelp nationalIdError">
@@ -78,11 +90,57 @@ export class RegisterComponent {
   readonly error = signal<string | null>(null);
   readonly submitted = signal(false);
   readonly emailVerificationMessage = signal<string | null>(null);
+  readonly emailVerificationRequested = signal(false);
+  readonly verifiedEmail = signal<string | null>(null);
+  emailVerificationToken = '';
 
   get passwordMismatch(): boolean { return this.confirmPassword.length > 0 && this.password !== this.confirmPassword; }
 
   showError(control: NgModel | null | undefined): boolean {
     return !!control?.invalid && (control.touched || this.submitted());
+  }
+
+  onEmailChanged(): void {
+    const currentEmail = this.email.trim().toLowerCase();
+    if (this.verifiedEmail() && this.verifiedEmail() !== currentEmail) {
+      this.verifiedEmail.set(null);
+    }
+    if (this.emailVerificationRequested() && this.emailVerificationRequestedFor !== currentEmail) {
+      this.emailVerificationRequested.set(false);
+      this.emailVerificationMessage.set(null);
+      this.emailVerificationToken = '';
+    }
+  }
+
+  private emailVerificationRequestedFor: string | null = null;
+
+  verifyEmail(): void {
+    if (this.loading()) return;
+    const token = this.emailVerificationToken.trim();
+    if (token.length < 32 || token.length > 200) {
+      this.emailVerificationMessage.set('کد تأیید واردشده معتبر نیست.');
+      return;
+    }
+    this.loading.set(true);
+    this.error.set(null);
+    this.auth.verifyEmail(token).subscribe({
+      next: response => {
+        this.loading.set(false);
+        if (!response.success) {
+          this.emailVerificationMessage.set('کد تأیید معتبر نیست یا منقضی شده است.');
+          return;
+        }
+        this.verifiedEmail.set(this.email.trim().toLowerCase());
+        this.emailVerificationToken = '';
+        this.emailVerificationMessage.set('نشانی ایمیل شما با موفقیت تأیید شد.');
+      },
+      error: (failure: unknown) => {
+        this.loading.set(false);
+        this.emailVerificationMessage.set(failure instanceof HttpErrorResponse && failure.status === 410
+          ? 'کد تأیید منقضی یا قبلاً استفاده شده است. پیوند تازه درخواست کنید.'
+          : 'تأیید ایمیل انجام نشد. کد را بررسی و دوباره تلاش کنید.');
+      },
+    });
   }
 
   requestEmailVerification(): void {
@@ -95,11 +153,14 @@ export class RegisterComponent {
     this.loading.set(true);
     this.error.set(null);
     this.emailVerificationMessage.set(null);
+    this.verifiedEmail.set(null);
+    this.emailVerificationToken = '';
     this.auth.requestEmailVerification(email).subscribe({
       next: response => {
         this.loading.set(false);
-        this.emailVerificationMessage.set(response.message
-          ?? 'در صورت معتبر بودن نشانی، پیوند تأیید به صندوق ایمیل شما ارسال می‌شود. پوشهٔ هرزنامه را هم بررسی کنید.');
+        this.emailVerificationRequested.set(true);
+        this.emailVerificationRequestedFor = email;
+        this.emailVerificationMessage.set('در صورت معتبر بودن نشانی، پیوند و کد تأیید به ایمیل شما ارسال می‌شود. می‌توانید کد را همین‌جا وارد کنید یا پیوند داخل ایمیل را باز کنید.');
       },
       error: (failure: unknown) => {
         this.loading.set(false);
