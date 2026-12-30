@@ -53,7 +53,7 @@
     <div class="book-grid" [class.list-view]="view() === 'list'">@for (book of books(); track book.id) {
       <a class="book-card" [routerLink]="['/books',book.id]"><div class="cover" [class.with-image]="book.hasCover"><app-book-cover [title]="book.title" [src]="book.hasCover ? cover(book.id) : null" [hasImage]="book.hasCover === true" aspectRatio="auto" /></div><div class="book-info"><small>{{ book.subject || 'بدون موضوع' }}</small><h3>{{ book.title }}</h3><p>{{ book.author }}</p>@if(book.publicationDate){<time>{{ book.publicationDate.slice(0,4) }}</time>}@if(availabilityLabel(book); as availability){<small class="availability">{{availability}}</small>}</div></a>
     }</div>
-    <nav class="pagination" aria-label="صفحه‌بندی نتایج"><button type="button" [disabled]="page()===0" [attr.aria-label]="page()===0 ? 'صفحهٔ قبلی (در اولین صفحه)' : 'صفحهٔ قبلی'" (click)="go(-1)">قبلی</button><span>صفحهٔ {{ page()+1 }} از {{ totalPages() }}</span><button type="button" [disabled]="page()+1>=totalPages()" [attr.aria-label]="page()+1>=totalPages() ? 'صفحهٔ بعدی (در آخرین صفحه)' : 'صفحهٔ بعدی'" (click)="go(1)">بعدی</button></nav>@if (page() === 0 || page() + 1 >= totalPages()) { <p class="muted">به اولین یا آخرین صفحهٔ نتایج رسیده‌اید؛ دکمهٔ همسو غیرفعال است.</p> }
+    <app-pagination [currentPage]="page()" [totalPages]="totalPages()" label="صفحه‌بندی نتایج کتاب‌ها" (pageChange)="goToPage($event)" />
   }
 </main>
 <footer class="catalog-footer"><a routerLink="/">بازگشت به صفحهٔ اصلی</a></footer>
