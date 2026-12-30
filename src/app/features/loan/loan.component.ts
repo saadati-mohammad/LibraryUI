@@ -131,6 +131,7 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
   private quickMemberInputPolicy: InputFormPolicy | null = null;
   private quickCheckoutInputPolicy: InputFormPolicy | null = null;
   private quickPolicyRequestId = 0;
+  quickPolicyReady = false;
 
   get quickMemberWedgeProfile(): InputDeviceRuntimeProfile | null {
     return keyboardWedgeProfileFor(this.quickMemberInputPolicy);
@@ -139,10 +140,10 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
     return keyboardWedgeProfileFor(this.quickCheckoutInputPolicy);
   }
   get quickMemberScannerAllowed(): boolean {
-    return isKeyboardWedgeAllowed(this.quickMemberInputPolicy);
+    return this.quickPolicyReady && isKeyboardWedgeAllowed(this.quickMemberInputPolicy);
   }
   get quickBookScannerAllowed(): boolean {
-    return isKeyboardWedgeAllowed(this.quickCheckoutInputPolicy);
+    return this.quickPolicyReady && isKeyboardWedgeAllowed(this.quickCheckoutInputPolicy);
   }
 
   // --- Row 91: offline queue for quick-desk loans ------------------------------
@@ -243,6 +244,7 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
 
   private loadQuickDeskPolicies(): void {
     const requestId = ++this.quickPolicyRequestId;
+    this.quickPolicyReady = false;
     this.quickMemberInputPolicy = null;
     this.quickCheckoutInputPolicy = null;
 
@@ -253,6 +255,7 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
       if (requestId !== this.quickPolicyRequestId || !this.quickDeskVisible) return;
       this.quickMemberInputPolicy = result.member;
       this.quickCheckoutInputPolicy = result.checkout;
+      this.quickPolicyReady = true;
     });
   }
 
@@ -263,6 +266,7 @@ export class LoanComponent extends PagedFilterPage<BookLoanModel> implements OnI
     this.quickDeskVisible = false;
     this.quickMemberInputPolicy = null;
     this.quickCheckoutInputPolicy = null;
+    this.quickPolicyReady = false;
     this.toggleQuickFullscreen(false);
   }
 
