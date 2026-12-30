@@ -1,0 +1,20 @@
+<section
+  class="empty-state"
+  [class.empty-state-compact]="compact"
+  role="status"
+  aria-live="polite"
+  aria-atomic="true"
+>
+  <span class="empty-state-symbol" aria-hidden="true">{{ symbol }}</span>
+  <div class="empty-state-copy">
+    <h2>{{ title }}</h2>
+    @if (message) {
+      <p>{{ message }}</p>
+    }
+  </div>
+  @if (actionLabel) {
+    <button type="button" [disabled]="actionDisabled" (click)="actionRequested.emit()">
+      {{ actionLabel }}
+    </button>
+  }
+</section>
