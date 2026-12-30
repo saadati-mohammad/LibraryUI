@@ -322,7 +322,7 @@
           <!-- ورودی متنی با placeholder «YYYY-MM-DD» به کنترل تاریخ بومی با مقدار ISO
           تبدیل شد؛ محدوده مجاز تا امروز است. -->
           <app-date-input inputId="personBirthDate" formControlName="birthDate" [max]="today"
-          describedBy="personBirthDateHint"></app-date-input>
+            [describedBy]="personForm.get('birthDate')?.hasError('serverValidation') ? 'personBirthDateHint personBirthDateServerError' : 'personBirthDateHint'"></app-date-input>
           <small id="personBirthDateHint" class="block text-xs text-gray-600 mt-1">
             تاریخ تولد نمی‌تواند بعد از امروز باشد.
           </small>
@@ -355,6 +355,7 @@
           <mat-form-field appearance="outline" class="w-full">
             <mat-label>طرح عضویت</mat-label>
             <mat-select id="personMembershipPlan" formControlName="membershipPlanId"
+              [disabled]="membershipPlansLoading || !!membershipPlansError"
               [attr.aria-invalid]="personForm.get('membershipPlanId')?.hasError('serverValidation') ? 'true' : null"
               [attr.aria-describedby]="personForm.get('membershipPlanId')?.hasError('serverValidation') ? 'personMembershipPlanError' : null">
               <mat-option [value]="null">بدون طرح اختصاصی (قواعد پیش‌فرض کتابخانه)</mat-option>
@@ -370,11 +371,13 @@
           @if (personForm.get('membershipPlanId')?.hasError('serverValidation')) {
             <small id="personMembershipPlanError" class="block text-red-700 text-sm mt-1" role="alert">{{ personForm.get('membershipPlanId')?.getError('serverValidation') }}</small>
           }
-          @if (membershipPlansLoading) { <p role="status">در حال دریافت طرح‌های عضویت…</p> }
+          @if (membershipPlansLoading) {
+            <app-loading-state message="در حال دریافت طرح‌های عضویت…" size="small" align="start" />
+          }
           @if (membershipPlansError) {
-            <p class="text-sm text-red-700" role="alert">{{ membershipPlansError }}
-              <button type="button" class="underline" (click)="loadMembershipPlans()">تلاش دوباره</button>
-            </p>
+            <app-inline-alert kind="error" title="دریافت طرح‌های عضویت ناموفق بود"
+              [message]="membershipPlansError" actionLabel="تلاش دوباره" [dismissible]="true"
+              (actionRequested)="loadMembershipPlans()" (dismissed)="membershipPlansError = ''" />
           }
           @if (currentPlanIsUnlisted) {
             <p class="text-sm text-amber-700">طرح فعلی عضو در فهرست طرح‌های قابل تخصیص نیست؛ در صورت غیرفعال‌شدن طرح، می‌توانید آن را نگه دارید یا «بدون طرح اختصاصی» را انتخاب کنید.</p>
