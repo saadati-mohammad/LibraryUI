@@ -84,66 +84,6 @@
 
 
 
-/* Row 41 — short, persistent two-stage book editor navigation. */
-.book-form-steps {
-  display:grid;
-  grid-template-columns:minmax(0,1fr) 2.25rem minmax(0,1fr);
-  align-items:center;
-  gap:.35rem;
-  margin-block-end:1.25rem;
-  padding:.45rem;
-  border:1px solid var(--app-light-border-color);
-  border-radius:.9rem;
-  background:var(--app-light-bg-primary);
-}
-.book-form-step {
-  display:flex;
-  align-items:center;
-  gap:.65rem;
-  min-width:0;
-  min-height:4.25rem;
-  padding:.65rem .75rem;
-  border:1px solid transparent;
-  border-radius:.65rem;
-  background:transparent;
-  color:var(--app-light-text-secondary);
-  text-align:start;
-  font:inherit;
-  cursor:pointer;
-}
-.book-form-step > span:last-child { display:flex; flex-direction:column; min-width:0; gap:.1rem; }
-.book-form-step strong { color:inherit; font-size:.86rem; }
-.book-form-step small { color:inherit; font-size:.72rem; line-height:1.5; }
-.book-form-step-number {
-  display:grid;
-  flex:0 0 2rem;
-  width:2rem;
-  height:2rem;
-  place-items:center;
-  border:1px solid var(--app-light-border-color-stronger);
-  border-radius:50%;
-  background:var(--app-light-bg-secondary);
-  color:var(--app-light-text-secondary);
-  font-weight:800;
-}
-.book-form-step.active {
-  border-color:var(--app-brand-300);
-  background:var(--app-light-bg-secondary);
-  color:var(--app-brand-text);
-  box-shadow:0 2px 8px rgb(15 23 42 / .07);
-}
-.book-form-step.active .book-form-step-number {
-  border-color:var(--app-brand-primary);
-  background:var(--app-brand-primary);
-  color:var(--app-on-brand);
-}
-.book-form-step-connector { height:2px; border-radius:2px; background:var(--app-light-border-color-stronger); }
-.book-form-step:focus-visible,
-.book-wizard-primary:focus-visible,
-.book-wizard-secondary:focus-visible {
-  outline:3px solid var(--app-brand-link);
-  outline-offset:3px;
-}
 .book-scan-panel {
   border-color:var(--app-brand-300) !important;
   border-radius:1rem;
@@ -187,25 +127,14 @@
 .book-wizard-primary:disabled { opacity:.55; cursor:not-allowed; }
 .book-wizard-secondary { border:1px solid var(--app-light-border-color-stronger); background:var(--app-light-bg-secondary); color:var(--app-light-text-primary); }
 
-[data-theme='dark'] .book-form-steps { background:var(--app-dark-bg-primary); border-color:var(--app-dark-border-color); }
-[data-theme='dark'] .book-form-step { color:var(--app-dark-text-secondary); }
-[data-theme='dark'] .book-form-step.active { background:var(--app-dark-bg-secondary); color:var(--app-dark-text-primary); border-color:var(--app-dark-border-color-stronger); }
-[data-theme='dark'] .book-form-step-number,
 [data-theme='dark'] .book-wizard-secondary { background:var(--app-dark-bg-tertiary); color:var(--app-dark-text-primary); border-color:var(--app-dark-border-color-stronger); }
-[data-theme='dark'] .book-form-step.active .book-form-step-number { background:var(--app-brand-700); border-color:var(--app-brand-700); color:#fff; }
-[data-theme='dark'] .book-form-step-connector { background:var(--app-dark-border-color-stronger); }
 [data-theme='dark'] .book-form-wizard-footer { border-color:var(--app-dark-border-color); }
 [data-theme='dark'] .book-form-wizard-footer p { color:var(--app-dark-text-secondary); }
 @media (max-width:560px) {
-  .book-form-steps { grid-template-columns:minmax(0,1fr) 1rem minmax(0,1fr); gap:.1rem; padding:.3rem; }
-  .book-form-step { min-height:4rem; flex-direction:column; justify-content:center; gap:.2rem; padding:.45rem .2rem; text-align:center; }
-  .book-form-step-number { flex-basis:1.75rem; width:1.75rem; height:1.75rem; }
-  .book-form-step strong { font-size:.74rem; }
-  .book-form-step small { font-size:.64rem; }
   .book-form-wizard-footer { align-items:stretch; }
   .book-form-wizard-footer p { flex-basis:100%; }
   .book-form-wizard-footer > button { flex:1 1 auto; }
 }
 @media (forced-colors:active) {
-  .book-form-step.active, .book-form-step, .book-wizard-primary, .book-wizard-secondary { border:1px solid CanvasText; }
+  .book-wizard-primary, .book-wizard-secondary { border:1px solid CanvasText; }
 }
