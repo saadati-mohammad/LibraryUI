@@ -361,7 +361,7 @@
 
 .command-palette-search:focus-within {
   border-color: var(--app-light-accent-primary);
-  outline: 3px solid rgb(var(--app-light-accent-primary-rgb) / 0.18);
+  outline: 3px solid rgba(var(--app-light-accent-primary-rgb), 0.18);
 }
 
 .command-palette-search input {
