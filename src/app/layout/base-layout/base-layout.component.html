@@ -10,8 +10,8 @@
 }
 <div
   class="staff-main-shell"
-  [class.staff-main-shell-expanded]="staffNavigation.isDesktop() && staffNavigation.expanded()"
-  [class.staff-main-shell-collapsed]="staffNavigation.isDesktop() && !staffNavigation.expanded()"
+  [class.staff-main-shell-expanded]="showHeader() && staffNavigation.isDesktop() && staffNavigation.expanded()"
+  [class.staff-main-shell-collapsed]="showHeader() && staffNavigation.isDesktop() && !staffNavigation.expanded()"
 >
   @if (showHeader() && pageTitle()) {
     <nav class="staff-breadcrumb" aria-label="مسیر صفحه">
