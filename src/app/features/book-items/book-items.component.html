@@ -1,11 +1,11 @@
 <main class="items-page" dir="rtl">
   <a class="back" routerLink="/book">بازگشت به کتاب‌ها</a>
   <h1>نسخه‌های فیزیکی کتاب</h1>
-  @if (loading) { <p role="status">در حال دریافت اطلاعات کتاب و نسخه‌ها…</p> }
+  @if (loading) { <app-loading-state message="در حال دریافت اطلاعات کتاب و نسخه‌ها…" /> }
   @if (error) {
-    <div class="notice error" role="alert"><p>{{ error }}</p>
-      @if (bookId > 0) { <button type="button" (click)="load()">تلاش دوباره</button> }
-    </div>
+    <app-inline-alert kind="error" title="دریافت کتاب یا نسخه‌ها ناموفق بود"
+      [message]="error" [actionLabel]="bookId > 0 ? 'تلاش دوباره' : ''"
+      [dismissible]="true" (actionRequested)="load()" (dismissed)="error = ''" />
   }
   @if (book && !error) {
     <section class="surface" aria-labelledby="book-items-title">
@@ -16,7 +16,11 @@
     </section>
 
     @if (message) { <p class="notice" role="status">{{ message }}</p> }
-    @if (operationError) { <div class="notice error" role="alert"><p>{{ operationError }}</p><button type="button" [disabled]="saving || loading" (click)="load()">بازخوانی فهرست</button></div> }
+    @if (operationError) {
+      <app-inline-alert kind="error" title="عملیات نسخه ناموفق بود" [message]="operationError"
+        actionLabel="بازخوانی فهرست" [dismissible]="true"
+        (actionRequested)="load()" (dismissed)="operationError = ''" />
+    }
 
     <section class="surface" aria-labelledby="add-item-title">
       <h2 id="add-item-title">افزودن نسخه</h2>
@@ -42,7 +46,11 @@
         <small>{{ selectedCount }} نسخه انتخاب شده است.</small>
       </div><button type="button" [disabled]="!selectedLabelIds.size || loading" (click)="showLabels()">آماده‌سازی برچسب‌ها</button>@if (!selectedLabelIds.size) { <small> برای فعال شدن این دکمه دست‌کم یک نسخه انتخاب کنید.</small> }@if(labelItems.length){<app-print-labels [items]="labelItems"></app-print-labels>}
       <button type="button" [disabled]="saving || loading" (click)="load()">بازخوانی</button>
-      @if (!loading && items.length === 0) { <p>برای این کتاب نسخه‌ای ثبت نشده است. نسخه اضافه کنید یا نسخه‌های کمبود را تکمیل کنید.</p> }
+      @if (!loading && items.length === 0) {
+        <app-empty-state title="نسخه‌ای ثبت نشده است"
+          message="برای این کتاب نسخه‌ای وجود ندارد. می‌توانید نسخه اضافه کنید یا نسخه‌های کمبود را تکمیل کنید."
+          symbol="▦" compact />
+      }
       @for (item of items; track item.id) {
         <article class="item">
           <label><input type="checkbox" [checked]="selectedLabelIds.has(item.id)" (change)="toggleLabel(item, $any($event.target).checked)"> انتخاب برای چاپ</label><h3>بارکد: <bdi>{{ item.barcode }}</bdi> · شناسه: {{ item.id }}</h3>
