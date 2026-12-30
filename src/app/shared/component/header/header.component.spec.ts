@@ -67,7 +67,7 @@ describe('HeaderComponent', () => {
     expect(host.querySelector('form[role="search"] button[type="submit"]')).not.toBeNull();
   });
 
-  it('focuses the header search box on Ctrl+K instead of navigating away', () => {
+  it('opens the command palette with Ctrl+K without changing the current route', () => {
     const router = TestBed.inject(Router);
     const navigateSpy = vi.spyOn(router, 'navigate');
     const input = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('#header-global-search')!;
@@ -75,7 +75,31 @@ describe('HeaderComponent', () => {
 
     component.onShortcut(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
 
-    expect(document.activeElement).toBe(input);
+    expect(component.commandPaletteOpen()).toBe(true);
     expect(navigateSpy).not.toHaveBeenCalled();
+  });
+
+  it('filters available commands using normalized Persian text', () => {
+    const firstCommand = component.navGroups[0].links[0];
+    component.commandPaletteQuery.set(firstCommand.label.slice(0, 3));
+
+    expect(component.commandResults().some(command => command.path === firstCommand.path)).toBe(true);
+  });
+
+  it('executes the selected route from the command palette', () => {
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigateByUrl');
+    component.openCommandPalette();
+    component.commandPaletteQuery.set('کتاب');
+
+    const bookCommandIndex = component.commandResults().findIndex(command =>
+      command.path === '/book' && command.query === undefined,
+    );
+    expect(bookCommandIndex).toBeGreaterThanOrEqual(0);
+    component.commandPaletteIndex.set(bookCommandIndex);
+    component.onCommandPaletteKeydown(new KeyboardEvent('keydown', { key: 'Enter' }));
+
+    expect(navigateSpy).toHaveBeenCalledWith('/book');
+    expect(component.commandPaletteOpen()).toBe(false);
   });
 });
