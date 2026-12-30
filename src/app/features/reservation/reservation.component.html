@@ -120,6 +120,12 @@
 <!-- قالب ستون عملیات -->
 <ng-template #reservationActionsTemplate let-reservationRow>
   <a [routerLink]="['/history', 'reservation', reservationRow.id]" [attr.aria-label]="'تاریخچهٔ رزرو ' + (reservationRow.bookTitle || '')" matTooltip="تاریخچه تغییرات" class="text-indigo-700 mx-1"><app-fa-icon aria-hidden="true" name="history"></app-fa-icon></a>
+  <button type="button" class="text-indigo-700 hover:text-indigo-900 mx-1"
+    matTooltip="تنظیم محل تحویل و وضعیت صف"
+    [attr.aria-label]="'مدیریت رزرو کتاب ' + (reservationRow.bookTitle || '')"
+    (click)="manageReservation(reservationRow)">
+    <app-fa-icon aria-hidden="true" name="settings"></app-fa-icon>
+  </button>
   <button
     type="button"
     class="text-green-700 hover:text-green-900 transition-colors duration-200 mx-1"
@@ -281,4 +287,40 @@
     </div>
   </form>
 </div>
+</app-modal>
+
+<app-modal
+  [(isVisible)]="isOpsModalVisible"
+  title="مدیریت"
+  titleAccent="رزرو"
+  submitButtonText="ذخیره اطلاعات تحویل"
+  submitButtonIcon="save"
+  (submitted)="savePickupDetails()"
+  (cancelled)="closeOpsModal()"
+  [disableSubmit]="isOpsSaving || !pickupLocationDraft.trim() || pickupLocationDraft.length > 200"
+  [isLoading]="isOpsSaving"
+  maxWidth="560px">
+  <div modal-body>
+    @if(opsReservation;as reservation){
+      <p>کتاب: {{reservation.bookTitle || 'نامشخص'}} · عضو: {{personName(reservation)}}</p>
+      <label class="block mb-3">محل تحویل
+        <input name="pickupLocationDraft" [(ngModel)]="pickupLocationDraft" maxlength="200" required>
+      </label>
+      <label class="block mb-4">آخرین مهلت دریافت
+        <input name="pickupExpiryDraft" type="date" [(ngModel)]="pickupExpiryDraft" [min]="today">
+      </label>
+      <hr>
+      @if(reservation.suspendedUntil){
+        <p>این رزرو تا {{formatDate(reservation.suspendedUntil)}} از صف فعال خارج است.</p>
+        <button type="button" mat-stroked-button color="primary" [disabled]="isOpsSaving" (click)="resumeSelectedReservation()">ازسرگیری رزرو</button>
+      } @else {
+        <label class="block mb-3">تعلیق از صف تا تاریخ
+          <input name="suspensionUntilDraft" type="date" [(ngModel)]="suspensionUntilDraft" [min]="today">
+        </label>
+        <button type="button" mat-stroked-button color="warn" [disabled]="isOpsSaving || !suspensionUntilDraft || suspensionUntilDraft <= today"
+          (click)="suspendSelectedReservation()">تعلیق تا تاریخ انتخاب‌شده</button>
+      }
+      <p class="text-sm mt-3">رزرو تعلیق‌شده در شمارش نوبت‌های فعال قرار نمی‌گیرد و پس از ازسرگیری دوباره در صف مرتب می‌شود.</p>
+    }
+  </div>
 </app-modal>
