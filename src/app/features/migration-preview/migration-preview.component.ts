@@ -10,7 +10,7 @@ interface Job { id: number; type: string | null; status: string | null; createdA
 @Component({ selector: 'app-migration-preview', imports: [FormsModule], changeDetection: ChangeDetectionStrategy.Eager, templateUrl: './migration-preview.component.html', styleUrl: '../admin/admin-page.css' })
 export class MigrationPreviewComponent implements OnInit {
   private readonly http = inject(HttpClient); private readonly destroy = inject(DestroyRef); private readonly url = `${environment.apiUrl}/admin`;
-  readonly sources = ['CSV', 'MARC', 'KOHA', 'EVERGREEN', 'EXCEL'];
+  readonly sources = ['CSV', 'MARC', 'KOHA', 'EVERGREEN'];
   source = 'CSV'; file: File | null = null; previews: ImportPreview[] = []; jobs: Job[] = [];
   loading = false; jobsLoading = false; saving = false; error = ''; jobsError = ''; operationError = ''; message = '';
   ngOnInit(): void { this.load(); this.loadJobs(); }
