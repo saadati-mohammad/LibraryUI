@@ -24,8 +24,16 @@
   </section>
 
   @if (error) {
-    <p class="error" role="alert">{{ error }}</p>
-    <button type="button" class="secondary" [disabled]="loading || saving" (click)="load(page)">تلاش دوباره</button>
+    <app-inline-alert
+      class="notification-error"
+      kind="error"
+      title="مشکل در مرکز اعلان‌ها"
+      [message]="error"
+      actionLabel="تلاش دوباره"
+      [dismissible]="true"
+      (actionRequested)="load(page)"
+      (dismissed)="dismissError()"
+    />
   }
 
   @if (loading) {
