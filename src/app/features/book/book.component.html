@@ -152,8 +152,28 @@
                 <app-date-input inputId="publicationDate" formControlName="publicationDate" [max]="today"
                   placeholder="تاریخ شمسی (اختیاری)"></app-date-input>
               </div>
-              <div></div>
-              <div></div>
+              <div>
+                <label for="pageCountFilter" class="block text-sm font-medium text-gray-700 mb-1">تعداد صفحات</label>
+                <input id="pageCountFilter" type="number" min="1" max="100000" step="1"
+                  formControlName="pageCount" inputmode="numeric" placeholder="حداقل تعداد صفحات"
+                  class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+                  [attr.aria-invalid]="bookFiltersForm.get('pageCount')?.invalid && bookFiltersForm.get('pageCount')?.touched ? 'true' : null"
+                  [attr.aria-describedby]="bookFiltersForm.get('pageCount')?.invalid && bookFiltersForm.get('pageCount')?.touched ? 'bookPageCountFilterError' : null" />
+                @if (bookFiltersForm.get('pageCount')?.invalid && bookFiltersForm.get('pageCount')?.touched) {
+                  <small id="bookPageCountFilterError" class="mt-1 block text-xs text-red-700" role="alert">تعداد صفحات باید حداقل ۱ باشد.</small>
+                }
+              </div>
+              <div>
+                <label for="copyCountFilter" class="block text-sm font-medium text-gray-700 mb-1">تعداد نسخه</label>
+                <input id="copyCountFilter" type="number" min="0" max="100000" step="1"
+                  formControlName="copyCount" inputmode="numeric" placeholder="تعداد نسخه"
+                  class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+                  [attr.aria-invalid]="bookFiltersForm.get('copyCount')?.invalid && bookFiltersForm.get('copyCount')?.touched ? 'true' : null"
+                  [attr.aria-describedby]="bookFiltersForm.get('copyCount')?.invalid && bookFiltersForm.get('copyCount')?.touched ? 'bookCopyCountFilterError' : null" />
+                @if (bookFiltersForm.get('copyCount')?.invalid && bookFiltersForm.get('copyCount')?.touched) {
+                  <small id="bookCopyCountFilterError" class="mt-1 block text-xs text-red-700" role="alert">تعداد نسخه باید صفر یا بیشتر باشد.</small>
+                }
+              </div>
             </div>
             <!-- دکمه اعمال فیلترها -->
             <div class="mt-6 flex justify-end gap-4">
@@ -172,6 +192,23 @@
             </div>
           </form>
         </details>
+        @if (activeBookFilterChips.length) {
+          <section class="active-book-filter-chips" aria-label="فیلترهای فعال کتاب">
+            <div class="active-book-filter-heading">
+              <strong>فیلترهای اعمال‌شده</strong>
+              <button type="button" class="clear-book-filters" (click)="resetFilters()">پاک‌کردن همه</button>
+            </div>
+            <div class="active-book-filter-list">
+              @for (chip of activeBookFilterChips; track chip.key) {
+                <button type="button" class="active-book-filter-chip"
+                  [attr.aria-label]="'حذف فیلتر ' + chip.label + ': ' + chip.value"
+                  (click)="removeBookFilter(chip.key)">
+                  <span>{{ chip.label }}: {{ chip.value }}</span><span aria-hidden="true">×</span>
+                </button>
+              }
+            </div>
+          </section>
+        }
       </div>
       <!-- بدنه کارت محتوا: لیست کتاب‌ها -->
       <div class="px-6 py-4">
