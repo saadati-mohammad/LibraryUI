@@ -28,6 +28,8 @@ interface CommandItem extends NavLink {
   group: string;
   /** Present only for a direct, query-backed search command. */
   query?: string;
+  /** A permission-gated action that opens a create form on its owning feature page. */
+  intent?: 'createBook' | 'createMember' | 'createLoan';
 }
 
 /** Persona/role label for the signed-in operator. */
@@ -167,11 +169,33 @@ export class HeaderComponent {
   readonly commandResults = computed<CommandItem[]>(() => {
     const rawQuery = this.commandPaletteQuery().trim();
     const query = normalizePersianSearch(rawQuery).toLocaleLowerCase('fa');
-    const commands = this.navGroups.flatMap(group => group.links.map(link => ({
-      ...link,
-      id: link.path,
-      group: group.label,
-    })));
+    const quickActions: CommandItem[] = [];
+    if (this.permissions.has(PERMISSIONS.catalogEdit)) {
+      quickActions.push({
+        id: 'quick:create-book', path: '/book', label: 'ایجاد کتاب جدید',
+        icon: 'add', group: 'عملیات سریع', intent: 'createBook',
+      });
+    }
+    if (this.permissions.has(PERMISSIONS.membersEdit)) {
+      quickActions.push({
+        id: 'quick:create-member', path: '/person', label: 'افزودن عضو جدید',
+        icon: 'person_add', group: 'عملیات سریع', intent: 'createMember',
+      });
+    }
+    if (this.permissions.has(PERMISSIONS.circulationLoan)) {
+      quickActions.push({
+        id: 'quick:create-loan', path: '/loan', label: 'ثبت امانت جدید',
+        icon: 'add', group: 'عملیات سریع', intent: 'createLoan',
+      });
+    }
+    const commands: CommandItem[] = [
+      ...quickActions,
+      ...this.navGroups.flatMap(group => group.links.map(link => ({
+        ...link,
+        id: link.path,
+        group: group.label,
+      }))),
+    ];
 
     if (!query) return commands;
 
@@ -260,6 +284,17 @@ export class HeaderComponent {
 
   executeCommand(command: CommandItem): void {
     this.closeCommandPalette(false);
+
+    if (command.intent) {
+      const create = {
+        createBook: 'book',
+        createMember: 'member',
+        createLoan: 'loan',
+      }[command.intent];
+      void this.router.navigate([command.path], { queryParams: { create } });
+      return;
+    }
+
     if (command.query !== undefined) {
       void this.router.navigate(['/search'], { queryParams: { q: command.query } });
       return;
