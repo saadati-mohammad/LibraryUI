@@ -12,8 +12,19 @@ import { formatFaNumber } from '../../core/util/persian-text.util';
 import { PendingMutationKeyService } from '../../core/service/pending-mutation-key.service';
 
 interface Fine { id: number; personId: number; personName: string; loanId: number | null; amount: number; paidAmount: number; outstandingAmount: number; waivedAmount: number; currency: string; reason: string; status: string; createdAt: string; }
-interface Payment { id: number; amount: number; currency: string; method: string; referenceCode: string | null; createdAt: string; }
-interface LedgerEntry { id: number; entryType: string; amount: number; balanceAfter: number | null; note: string | null; createdAt: string; createdBy: string | null; reversesEntryId: number | null; }
+interface Payment {
+  id: number; amount: number; currency: string; method: string; referenceCode: string | null; createdAt: string;
+  reversedAt?: string | null; reversedBy?: string | null; reversalReason?: string | null;
+}
+interface LedgerEntry {
+  id: number; entryType: string; amount: number; balanceAfter: number | null; note: string | null;
+  createdAt: string; createdBy: string | null; reversesEntryId: number | null; paymentId: number | null;
+  reversedByEntryId?: number | null;
+}
+interface LedgerBackfillResult {
+  page: number; scanned: number; imported: number; eligible?: number;
+  alreadyHadLedger: number; requiresManualReview: number; hasNext: boolean; limit: number;
+}
 interface PendingFinePayment { fineId: number; amount: number; method: string; referenceCode: string | null; key: string; }
 
 @Component({ selector: 'app-fines', imports: [FormsModule, PrintReceiptComponent], changeDetection: ChangeDetectionStrategy.Eager, templateUrl: './fines.component.html', styles: [`
@@ -33,6 +44,9 @@ export class FinesComponent implements OnInit {
   selected: Fine | null = null; paymentAmount: number | null = null; method = 'CASH'; reference = ''; waiverReason = '';
   pendingPayment: PendingFinePayment | null = null;
   payments: Payment[] = []; ledger: LedgerEntry[] = []; paymentsLoading = false; ledgerLoading = false; paymentsError = ''; ledgerError = '';
+  backfillPreview: LedgerBackfillResult | null = null; backfillLoading = false; backfillError = ''; backfillMessage = '';
+  backfillPage = 0; readonly backfillLimit = 100;
+  adjustmentAmount: number | null = null; adjustmentReason = ''; reversalReason = ''; ledgerSaving = false;
   ngOnInit(): void {
     const pendingCreate = this.pendingKeys.readPending<{
       personId: number; loanId: number | null; amount: number; reason: string | null; note: string | null;
@@ -120,6 +134,101 @@ export class FinesComponent implements OnInit {
     const fine = this.selected; if (!fine || this.ledgerLoading) return; this.ledgerLoading = true; this.ledgerError = ''; this.ledger = [];
     this.ledgerRequest = this.http.get<LedgerEntry[]>(`${this.url}/${fine.id}/ledger`).pipe(takeUntilDestroyed(this.destroy)).subscribe({ next: values => { if (this.selected?.id === fine.id) this.ledger = values; this.ledgerLoading = false; }, error: error => { this.ledgerLoading = false; this.ledgerError = apiErrorMessage(error); } });
   }
+  loadBackfillPreview(page = 0): void {
+    if (this.backfillLoading || page < 0) return;
+    this.backfillLoading = true; this.backfillError = ''; this.backfillMessage = '';
+    const params = new HttpParams().set('page', page).set('limit', this.backfillLimit);
+    this.http.get<LedgerBackfillResult>(`${this.url}/ledger/backfill/preview`, { params })
+      .pipe(takeUntilDestroyed(this.destroy)).subscribe({
+        next: result => { this.backfillPreview = result; this.backfillPage = page; this.backfillLoading = false; },
+        error: error => { this.backfillLoading = false; this.backfillError = apiErrorMessage(error, 'پیش‌نمایش تطبیق دفتر قدیمی دریافت نشد.'); },
+      });
+  }
+
+  async runBackfill(): Promise<void> {
+    const preview = this.backfillPreview;
+    if (!preview || this.backfillLoading || this.ledgerSaving || preview.eligible === 0) return;
+    const ok = await this.confirm.confirm({
+      title: 'بازسازی دفتر مالی قدیمی',
+      message: `برای ${preview.eligible ?? 0} جریمهٔ سازگار از ${preview.scanned} مورد این صفحه سند تاریخی ساخته می‌شود. ${preview.requiresManualReview} مورد ناسازگار بدون تغییر می‌ماند. ادامه؟`,
+      confirmLabel: 'بازسازی اسناد سازگار',
+    });
+    if (!ok || this.destroy.destroyed) return;
+    this.backfillLoading = true; this.backfillError = ''; this.backfillMessage = '';
+    const params = new HttpParams().set('page', preview.page).set('limit', preview.limit);
+    this.http.post<LedgerBackfillResult>(`${this.url}/ledger/backfill`, null, { params })
+      .pipe(takeUntilDestroyed(this.destroy)).subscribe({
+        next: result => {
+          this.backfillLoading = false; this.backfillPreview = result;
+          this.backfillMessage = `صفحه ${result.page + 1}: ${result.imported} سند وارد شد، ${result.alreadyHadLedger} مورد قبلاً دفتر داشت و ${result.requiresManualReview} مورد نیازمند بررسی دستی است.`;
+          this.loadBackfillPreview(result.page);
+          if (this.selected) this.loadLedger();
+          this.load(this.page);
+        },
+        error: error => { this.backfillLoading = false; this.backfillError = apiErrorMessage(error, 'بازسازی دفتر انجام نشد.'); },
+      });
+  }
+
+  async adjustLedger(): Promise<void> {
+    const fine = this.selected;
+    const amount = this.adjustmentAmount;
+    const reason = this.adjustmentReason.trim();
+    if (!fine || this.ledgerSaving || amount === null || !Number.isSafeInteger(amount)
+        || amount === 0 || Math.abs(amount) > this.maxAmount || !reason || reason.length > 500) {
+      this.error = 'مبلغ تعدیل باید عدد صحیح غیرصفر و دلیل آن حداکثر ۵۰۰ نویسه باشد.';
+      return;
+    }
+    const payload = { fineId: fine.id, amount, reason };
+    const ok = await this.confirm.confirm({
+      title: 'تعدیل مبلغ جریمه',
+      message: `مبلغ جریمه به اندازهٔ ${amount} ریال ${amount > 0 ? 'افزایش' : 'کاهش'} می‌یابد. این تغییر در دفتر ثبت می‌شود. ادامه؟`,
+      confirmLabel: 'ثبت تعدیل',
+    });
+    if (!ok || this.destroy.destroyed) return;
+    this.ledgerSaving = true; this.error = '';
+    this.pendingKeys.withKey(`fine:ledger:adjust:${fine.id}`, payload, key =>
+      this.http.post<LedgerEntry>(`${this.url}/${fine.id}/ledger/adjustments`, {
+        amount, reason,
+      }, { headers: { 'Idempotency-Key': key } }),
+    ).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: () => {
+        this.ledgerSaving = false; this.adjustmentAmount = null; this.adjustmentReason = '';
+        this.message = 'تعدیل در دفتر مالی ثبت شد.'; this.loadLedger(); this.load(this.page);
+      },
+      error: error => { this.ledgerSaving = false; this.error = apiErrorMessage(error, 'تعدیل ثبت نشد؛ پیش از تکرار دفتر را بازخوانی کنید.'); this.loadLedger(); },
+    });
+  }
+
+  async reverseLedgerEntry(entry: LedgerEntry): Promise<void> {
+    const fine = this.selected;
+    const reason = this.reversalReason.trim();
+    if (!fine || this.ledgerSaving || entry.entryType === 'REVERSAL' || entry.reversedByEntryId
+        || !['CHARGE', 'PAYMENT', 'WAIVER', 'ADJUSTMENT'].includes(entry.entryType)
+        || !reason || reason.length > 500) {
+      this.error = 'سند قابل برگشت نیست یا دلیل معتبر وارد نشده است.';
+      return;
+    }
+    const ok = await this.confirm.confirm({
+      title: 'برگشت سند دفتر',
+      message: `سند شمارهٔ ${entry.id} از نوع ${entry.entryType} معکوس شود؟ برگشت، یک سند جدید می‌سازد و سند اصلی را حذف نمی‌کند.`,
+      confirmLabel: 'ثبت سند برگشت',
+    });
+    if (!ok || this.destroy.destroyed) return;
+    this.ledgerSaving = true; this.error = '';
+    const payload = { fineId: fine.id, entryId: entry.id, reason };
+    this.pendingKeys.withKey(`fine:ledger:reverse:${fine.id}:${entry.id}`, payload, key =>
+      this.http.post<LedgerEntry>(`${this.url}/${fine.id}/ledger/${entry.id}/reverse`, { reason }, {
+        headers: { 'Idempotency-Key': key },
+      }),
+    ).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: () => {
+        this.ledgerSaving = false; this.reversalReason = '';
+        this.message = 'سند برگشت ثبت شد؛ سند اصلی حفظ شده است.'; this.loadLedger(); this.load(this.page);
+      },
+      error: error => { this.ledgerSaving = false; this.error = apiErrorMessage(error, 'برگشت سند انجام نشد؛ دفتر را بازخوانی کنید.'); this.loadLedger(); },
+    });
+  }
+
   private validId(value: number | null): boolean { return value !== null && Number.isSafeInteger(value) && value > 0; }
   /** کاربر سوابق را بررسی کرده است → پرچم نامعلومی و خطای ایستا با هم پاک می‌شوند (ردیف ۱۶۷). */
   acknowledgeCreate(): void {
