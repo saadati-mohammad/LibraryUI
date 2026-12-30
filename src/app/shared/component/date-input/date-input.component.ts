@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, forwardRef, HostListener, input, signal, viewChild, effect, untracked } from '@angular/core';
+import { A11yModule } from '@angular/cdk/a11y';
 import { ControlValueAccessor, NG_VALIDATORS, NG_VALUE_ACCESSOR, ValidationErrors, Validator } from '@angular/forms';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
@@ -47,7 +48,7 @@ const tehranJalaaliDate = (): { jy: number; jm: number; jd: number } => {
 const MASKABLE = /^[\d۰-۹٠-٩/.\-\s]*$/;
 
 @Component({
-  selector: 'app-date-input', standalone: true, imports: [FaIconComponent, MatTooltipModule, OverlayModule],
+  selector: 'app-date-input', standalone: true, imports: [A11yModule, FaIconComponent, MatTooltipModule, OverlayModule],
   templateUrl: './date-input.component.html', styleUrl: './date-input.component.css', changeDetection: ChangeDetectionStrategy.Eager,
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => DateInputComponent), multi: true },
     { provide: NG_VALIDATORS, useExisting: forwardRef(() => DateInputComponent), multi: true }],
