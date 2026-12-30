@@ -30,7 +30,4 @@ export class StaffNavigationService {
     this.mobileOpen.set(false);
   }
 
-  get desktopWidth(): number {
-    return this.expanded() ? 272 : 76;
-  }
 }
