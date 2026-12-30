@@ -1,4 +1,4 @@
-import { InputDeviceRuntimeProfile, InputFormPolicy } from '../model/input-device.model';
+import type { InputDeviceRuntimeProfile, InputFormPolicy } from '../model/input-device.model';
 
 /**
  * Resolve the keyboard-wedge profile only from a source actually enabled by the
