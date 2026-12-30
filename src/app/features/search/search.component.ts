@@ -10,6 +10,7 @@ import { apiErrorMessage } from '../../core/util/api-error.util';
 import { KeyboardWedgeScannerDirective } from '../../shared/directive/keyboard-wedge-scanner.directive';
 import { InputDeviceService } from '../../core/service/input-device.service';
 import type { InputDeviceRuntimeProfile, InputFormPolicy } from '../../core/model/input-device.model';
+import { isKeyboardWedgeAllowed, keyboardWedgeProfileFor } from '../../core/util/input-device-policy.util';
 interface SearchResult { books: { id:number; title:string|null; author:string|null }[]; people: { id:number; firstName:string|null; lastName:string|null }[]; }
 interface LoanHit { id:number; bookTitle:string; personFirstName:string; personLastName:string; status:string; dueDate:string; }
 @Component({selector:'app-staff-search',imports:[FormsModule,RouterLink,KeyboardWedgeScannerDirective],changeDetection:ChangeDetectionStrategy.Eager,template:`
@@ -23,11 +24,11 @@ export class SearchComponent implements OnInit {
  inputPolicy: InputFormPolicy | null = null;
 
  get keyboardWedgeProfile(): InputDeviceRuntimeProfile | null {
-  return this.inputPolicy?.deviceProfiles?.find(profile => profile.typeKey === 'KEYBOARD_WEDGE') ?? null;
+  return keyboardWedgeProfileFor(this.inputPolicy);
  }
  get scannerAllowed(): boolean {
   const policy = this.inputPolicy;
-  return !policy || policy.allowedSources.includes('KEYBOARD_WEDGE') || this.keyboardWedgeProfile !== null;
+  return isKeyboardWedgeAllowed(policy);
  }
  query='';loading=false;error='';result:SearchResult|null=null;scanMessage='';loans:LoanHit[]|null=null;loansError='';
  /** آخرین عبارتی که واقعاً اجرا یا در URL اعمال شده تا حلقهٔ دوباره‌خوانی `q` بسته بماند. */
