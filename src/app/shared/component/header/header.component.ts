@@ -83,7 +83,19 @@ export class HeaderComponent {
   }
 
   toggleNavigation(): void {
+    const openingMobileDrawer = !this.navigation.isDesktop() && !this.navigation.mobileOpen();
     this.navigation.toggle();
+
+    if (openingMobileDrawer && typeof window !== 'undefined') {
+      window.requestAnimationFrame(() => {
+        const firstLink = document.querySelector<HTMLElement>('#staff-navigation a[href]');
+        const closeButton = document.querySelector<HTMLElement>('#staff-navigation .nav-heading button');
+        (firstLink ?? closeButton)?.focus({ preventScroll: true });
+      });
+    } else if (!this.navigation.isDesktop() && !this.navigation.mobileOpen()) {
+      // The toggle itself remains the natural focus target when the drawer closes.
+      document.getElementById('staff-nav-toggle')?.focus({ preventScroll: true });
+    }
   }
 
   @HostListener('document:keydown', ['$event'])
