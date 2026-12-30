@@ -224,6 +224,13 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
     ];
   }
 
+  get selectedMembershipPlan(): MembershipPlanOption | null {
+    if (this.membershipPlansLoading || this.membershipPlansError) return null;
+    const currentId = this.personForm?.get('membershipPlanId')?.value as number | null | undefined;
+    if (currentId == null) return null;
+    return this.membershipPlans.find(plan => plan.id === currentId) ?? null;
+  }
+
   get currentPlanIsUnlisted(): boolean {
     if (this.membershipPlansLoading || this.membershipPlansError) return false;
     const currentId = this.personForm?.get('membershipPlanId')?.value as number | null | undefined;
