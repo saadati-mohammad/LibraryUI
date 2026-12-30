@@ -44,8 +44,8 @@
         @for (book of books(); track book.id) {
           <a class="book-card" [routerLink]="['/books', book.id]">
             <div class="cover" [class.with-image]="book.hasCover">
-              @if (book.hasCover) { <img [src]="cover(book.id)" [alt]="'جلد کتاب ' + book.title" loading="lazy"> }
-              @else { <span class="cover-symbol" aria-hidden="true">❧</span><span class="cover-label">کتابخانه</span> }
+              <app-book-cover [title]="book.title" [src]="book.hasCover ? cover(book.id) : null"
+                [hasImage]="book.hasCover === true" aspectRatio="auto" />
             </div>
             <div class="book-copy"><span class="book-subject">{{ book.subject || 'عنوان منتخب' }}</span><h3>{{ book.title }}</h3><p>{{ book.author }}</p></div>
           </a>
@@ -69,8 +69,8 @@
           @for (book of popularBooks(); track book.id) {
             <a class="book-card" [routerLink]="['/books', book.id]">
               <div class="cover" [class.with-image]="book.hasCover">
-                @if (book.hasCover) { <img [src]="cover(book.id)" [alt]="'جلد کتاب ' + book.title" loading="lazy"> }
-                @else { <span class="cover-symbol" aria-hidden="true">❧</span><span class="cover-label">کتابخانه</span> }
+                <app-book-cover [title]="book.title" [src]="book.hasCover ? cover(book.id) : null"
+                  [hasImage]="book.hasCover === true" aspectRatio="auto" />
               </div>
               <div class="book-copy">
                 <span class="book-subject">{{ book.subject || 'عنوان منتخب' }}</span>
