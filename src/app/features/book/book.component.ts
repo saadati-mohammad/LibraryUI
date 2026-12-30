@@ -37,7 +37,7 @@ import { FilePickerComponent } from "../../shared/component/file-picker/file-pic
 import { BookMetadata, BookMetadataService } from "../../core/service/book-metadata.service";
 import { PhoneBarcodeRelayService, PhoneScannerSession } from "../../core/service/phone-barcode-relay.service";
 import { isValidIsbn, isbn13To10, isbn10To13, normalizeIsbn } from "../../core/util/isbn.util";
-import { normalizeFaInput } from "../../core/util/persian-text.util";
+import { formatFaNumber, normalizeFaInput } from "../../core/util/persian-text.util";
 import { PagedFilterPage } from '../../shared/component/paged-filter-page';
 import { BookFormFactory, todayIso } from './book-form.factory';
 import { InputDeviceService } from '../../core/service/input-device.service';
@@ -48,6 +48,9 @@ import { FaIconComponent } from '../../ui/icon/icon.component';
 import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
 import { ScannerInputComponent } from '../../shared/component/scanner-input/scanner-input.component';
 import { StepperComponent, StepperStep } from '../../shared/component/stepper/stepper.component';
+
+type BookFilterKey = 'title' | 'author' | 'subject' | 'isbn10' | 'isbn13' | 'translator' | 'publisher' | 'language' | 'deweyDecimal' | 'congressClassification' | 'librarySection' | 'shelfCode' | 'active' | 'publicationDate' | 'pageCount' | 'copyCount';
+interface BookFilterChip { key: BookFilterKey; label: string; value: string; }
 
 export enum FormOperation {
   ADD = 'ADD',
@@ -428,7 +431,61 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
 
   protected override reloadPage(): void { this.loadBooks(); }
 
+  /** Keep active catalogue filters visible when the advanced panel is collapsed. */
+  get activeBookFilterChips(): BookFilterChip[] {
+    const filters = this.bookFiltersForm.getRawValue() as BookFilterModel;
+    const definitions: Array<{ key: Exclude<BookFilterKey, 'active' | 'pageCount' | 'copyCount'>; label: string }> = [
+      { key: 'title', label: 'عنوان' },
+      { key: 'author', label: 'نویسنده' },
+      { key: 'subject', label: 'موضوع' },
+      { key: 'isbn10', label: 'شابک ۱۰' },
+      { key: 'isbn13', label: 'شابک ۱۳' },
+      { key: 'translator', label: 'مترجم' },
+      { key: 'publisher', label: 'ناشر' },
+      { key: 'language', label: 'زبان' },
+      { key: 'deweyDecimal', label: 'ردهٔ دیویی' },
+      { key: 'congressClassification', label: 'ردهٔ کنگره' },
+      { key: 'librarySection', label: 'بخش کتابخانه' },
+      { key: 'shelfCode', label: 'قفسه' },
+      { key: 'publicationDate', label: 'تاریخ انتشار' },
+    ];
+    const chips: BookFilterChip[] = definitions.flatMap(({ key, label }) => {
+      const raw = filters[key];
+      const value = typeof raw === 'string' ? raw.trim() : '';
+      return value ? [{ key, label, value }] : [];
+    });
+    for (const [key, label] of [['pageCount', 'تعداد صفحه'], ['copyCount', 'تعداد نسخه']] as const) {
+      const raw = filters[key];
+      if (raw !== null && raw !== undefined && raw !== '') {
+        chips.push({ key, label, value: formatFaNumber(Number(raw)) });
+      }
+    }
+    if (filters.active === false) chips.push({ key: 'active', label: 'وضعیت', value: 'غیرفعال' });
+    else if (filters.active === null) chips.push({ key: 'active', label: 'وضعیت', value: 'همه' });
+    return chips;
+  }
+
+  removeBookFilter(key: BookFilterKey): void {
+    const control = this.bookFiltersForm.get(key);
+    if (!control) return;
+    const empty = key === 'active' ? true
+      : key === 'pageCount' || key === 'copyCount' ? null : '';
+    control.setValue(empty, { emitEvent: false });
+    control.markAsPristine();
+    control.markAsUntouched();
+    this.bookFiltersForm.updateValueAndValidity({ emitEvent: false });
+    this.applyFilters();
+  }
+
   applyFilters(): void {
+    if (this.bookFiltersForm.invalid) {
+      this.bookFiltersForm.markAllAsTouched();
+      if (isPlatformBrowser(this.platformId)) {
+        focusFirstInvalid(document.querySelector('main') ?? document);
+      }
+      this.toast.show('تعداد صفحه و تعداد نسخه باید در بازهٔ مجاز باشند.', { duration: 3500 });
+      return;
+    }
     this.resetPageAndReload();
     this.filterPanelOpenState = false;
   }
