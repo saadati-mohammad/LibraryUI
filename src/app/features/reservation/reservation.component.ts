@@ -41,7 +41,8 @@ import {
 import { BookService } from '../../core/service/book.service';
 import { PersonService } from '../../core/service/person.service';
 import { ReservationService } from '../../core/service/reservation.service';
-import { apiErrorMessage } from '../../core/util/api-error.util';
+import { apiErrorMessage, applyApiFieldErrors } from '../../core/util/api-error.util';
+import { focusFirstInvalid } from '../../core/util/form-focus.util';
 import { notPastDate, parseIsoDate } from '../../core/util/date.util';
 import { ListComponent, TableColumn } from '../../shared/component/list/list.component';
 import { ModalComponent } from '../../shared/component/modal/modal.component';
@@ -290,6 +291,9 @@ export class ReservationComponent implements OnInit {
   onSubmit(): void {
     if (this.reservationForm.invalid) {
       this.reservationForm.markAllAsTouched();
+      if (isPlatformBrowser(this.platformId)) {
+        focusFirstInvalid(document.querySelector('app-modal') ?? document);
+      }
       return;
     }
 
@@ -317,6 +321,10 @@ export class ReservationComponent implements OnInit {
           this.loadReservations();
         },
         error: (error: unknown) => {
+          const hasFieldErrors = applyApiFieldErrors(this.reservationForm, error);
+          if (hasFieldErrors && isPlatformBrowser(this.platformId)) {
+            focusFirstInvalid(document.querySelector('app-modal') ?? document);
+          }
           this.isSubmitting = false;
           this.notify(`خطا در ثبت رزرو: ${this.describeError(error)}`, 'بستن');
         },
