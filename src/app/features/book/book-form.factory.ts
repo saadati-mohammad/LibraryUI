@@ -1,18 +1,11 @@
 import { Injectable, inject } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { isoDate, notFutureDate } from '../../core/util/date.util';
+import { currentTehranDateIso, isoDate, notFutureDate } from '../../core/util/date.util';
 import { isValidIsbn, normalizeIsbn } from '../../core/util/isbn.util';
 
 /** ISO date of today — the upper bound for the publication-date control. */
 export function todayIso(): string {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Tehran',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(new Date());
-  const value = (type: string): string => parts.find(part => part.type === type)?.value ?? '';
-  return `${value('year')}-${value('month')}-${value('day')}`;
+  return currentTehranDateIso();
 }
 
 /** Owns the book editor/filter form shape so the screen component focuses on workflow. */
