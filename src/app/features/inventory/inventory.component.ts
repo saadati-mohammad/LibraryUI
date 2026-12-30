@@ -6,6 +6,7 @@ import { ViewChild } from '@angular/core';
 import { KeyboardWedgeScannerDirective } from '../../shared/directive/keyboard-wedge-scanner.directive';
 import { InputDeviceService } from '../../core/service/input-device.service';
 import type { InputDeviceRuntimeProfile, InputFormPolicy } from '../../core/model/input-device.model';
+import { isKeyboardWedgeAllowed, keyboardWedgeProfileFor } from '../../core/util/input-device-policy.util';
 import { environment } from '../../../environments/environment';
 import { apiErrorMessage } from '../../core/util/api-error.util';
 import { ConfirmationService } from '../../shared/service/confirmation.service';
@@ -35,11 +36,11 @@ export class InventoryComponent implements OnInit {
  sessions:Session[]=[];selected:Session|null=null;report:InventoryReport|null=null;loading=false;saving=false;reportLoading=false;error='';reportError='';message='';name='';location='';barcode='';
  inputPolicy: InputFormPolicy | null = null;
  get keyboardWedgeProfile(): InputDeviceRuntimeProfile | null {
-  return this.inputPolicy?.deviceProfiles?.find(profile => profile.typeKey === 'KEYBOARD_WEDGE') ?? null;
+  return keyboardWedgeProfileFor(this.inputPolicy);
  }
  get scannerAllowed(): boolean {
   const policy = this.inputPolicy;
-  return !policy || policy.allowedSources.includes('KEYBOARD_WEDGE') || this.keyboardWedgeProfile !== null;
+  return isKeyboardWedgeAllowed(policy);
  }
  private readonly inputDevices = inject(InputDeviceService);
  ngOnInit():void{
