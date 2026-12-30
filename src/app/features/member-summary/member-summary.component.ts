@@ -77,7 +77,7 @@ export class MemberSummaryComponent implements OnInit {
 
   dateTimeLabel(value: string | null | undefined): string {
     if (!value) return 'ثبت نشده';
-    if (!/(?:Z|[+-]\\d{2}:?\\d{2})$/i.test(value)) return value.replace('T', ' ');
+    if (!/(?:Z|[+-]\d{2}:?\d{2})$/i.test(value)) return value.replace('T', ' ');
     const date = new Date(value);
     if (!Number.isFinite(date.getTime())) return value;
     return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
