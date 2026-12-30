@@ -75,6 +75,8 @@
   [class.open]="navigation.isDesktop() || navigation.mobileOpen()"
   [class.collapsed]="navigation.isDesktop() && !navigation.expanded()"
   [attr.inert]="navigation.isDesktop() || navigation.mobileOpen() ? null : ''"
+  [cdkTrapFocus]="!navigation.isDesktop() && navigation.mobileOpen()"
+  [cdkTrapFocusAutoCapture]="!navigation.isDesktop() && navigation.mobileOpen()"
   aria-label="ناوبری کارکنان"
 >
   <div class="nav-heading">
