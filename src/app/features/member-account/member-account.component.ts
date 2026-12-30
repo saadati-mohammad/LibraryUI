@@ -11,10 +11,11 @@ import { MemberAccountService } from '../../core/service/member-account.service'
 import { MemberFine, MemberLoan, MemberProfile, MemberReservation } from '../../core/model/public-catalog.model';
 import { NotificationPreferenceService, NotificationPreferences } from '../../core/service/notification-preference.service';
 import { ConfirmationService } from '../../shared/service/confirmation.service';
+import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
 
 @Component({
   selector: 'app-member-account',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, InlineAlertComponent],
   templateUrl: './member-account.component.html',
   styleUrl: './member-account.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -39,6 +40,8 @@ export class MemberAccountComponent implements OnInit {
   readonly loans = signal<MemberLoan[]>([]);
   readonly reservations = signal<MemberReservation[]>([]);
   readonly fines = signal<MemberFine[]>([]);
+  readonly finePage = signal(0);
+  readonly finePageSize = 10;
   readonly finesLoading = signal(false);
   readonly finesError = signal<string | null>(null);
   readonly loading = signal(false);
@@ -270,6 +273,7 @@ export class MemberAccountComponent implements OnInit {
       .subscribe({
         next: value => {
           this.fines.set(value);
+          this.finePage.set(Math.min(this.finePage(), Math.max(0, Math.ceil(value.length / this.finePageSize) - 1)));
           this.finesLoading.set(false);
         },
         error: error => {
@@ -277,6 +281,21 @@ export class MemberAccountComponent implements OnInit {
           this.finesError.set(apiErrorMessage(error, 'فهرست جریمه‌ها دریافت نشد.'));
         },
       });
+  }
+
+  /** Client-side paging only: the current /account/fines contract returns a complete list. */
+  get visibleFines(): MemberFine[] {
+    const start = this.finePage() * this.finePageSize;
+    return this.fines().slice(start, start + this.finePageSize);
+  }
+
+  get finePages(): number {
+    return Math.ceil(this.fines().length / this.finePageSize);
+  }
+
+  setFinePage(page: number): void {
+    if (!Number.isSafeInteger(page) || page < 0 || page >= this.finePages) return;
+    this.finePage.set(page);
   }
 
   totalOutstandingFines(): number {
