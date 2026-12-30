@@ -1,0 +1,77 @@
+.active-filter-chips {
+  display: grid;
+  gap: .65rem;
+  margin-block: .85rem 0;
+  padding: .8rem 1rem;
+  border: 1px solid var(--app-light-border-color);
+  border-radius: .8rem;
+  background: var(--app-light-bg-secondary);
+}
+.active-filter-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .5rem;
+  color: var(--app-light-text-primary);
+  font-size: .86rem;
+}
+.clear-active-filters {
+  min-height: 38px;
+  padding: .3rem .7rem;
+  border: 1px solid var(--app-light-border-color-stronger);
+  border-radius: .55rem;
+  background: transparent;
+  color: var(--app-light-text-link);
+  font: inherit;
+  font-size: .8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.active-filter-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.active-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 38px;
+  max-width: 100%;
+  padding: .35rem .7rem;
+  border: 1px solid var(--app-brand-300);
+  border-radius: 999px;
+  background: var(--app-brand-50);
+  color: var(--app-brand-text);
+  font: inherit;
+  font-size: .8rem;
+  cursor: pointer;
+}
+.active-filter-chip span:first-child { overflow-wrap: anywhere; }
+.active-filter-chip span:last-child { font-size: 1.1rem; font-weight: 800; }
+:where(.clear-active-filters, .active-filter-chip):focus-visible {
+  outline: 3px solid var(--app-brand-link);
+  outline-offset: 3px;
+}
+[data-theme='dark'] .active-filter-chips {
+  border-color: var(--app-dark-border-color);
+  background: var(--app-dark-bg-secondary);
+}
+[data-theme='dark'] .active-filter-heading { color: var(--app-dark-text-primary); }
+[data-theme='dark'] .clear-active-filters {
+  border-color: var(--app-dark-border-color-stronger);
+  color: var(--app-dark-text-link);
+}
+[data-theme='dark'] .active-filter-chip {
+  border-color: var(--app-dark-border-color-stronger);
+  background: var(--app-dark-bg-tertiary);
+  color: var(--app-dark-text-primary);
+}
+@media (max-width: 480px) {
+  .active-filter-chips { padding: .7rem; }
+  .active-filter-chip { flex: 1 1 auto; justify-content: space-between; }
+}
+@media (forced-colors: active) {
+  .active-filter-chip, .clear-active-filters { border: 1px solid ButtonText; }
+}
