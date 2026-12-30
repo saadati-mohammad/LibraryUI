@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { AbstractControl } from '@angular/forms';
 
 type ErrorRecord = Record<string, unknown>;
 
@@ -18,7 +19,12 @@ function validationMessages(value: unknown): string[] {
       const message = readableText(record['message'])
         ?? readableText(record['defaultMessage'])
         ?? readableText(record['detail']);
-      return message ? [message] : [];
+      const field = readableText(record['field'])
+        ?? readableText(record['fieldName'])
+        ?? readableText(record['propertyPath'])
+        ?? readableText(record['property'])
+        ?? readableText(record['path']);
+      return message ? [field ? `${field}: ${message}` : message] : [];
     }).filter(Boolean);
   }
 
@@ -34,6 +40,84 @@ function validationMessages(value: unknown): string[] {
   }
 
   return [];
+}
+
+interface ApiFieldIssue {
+  field: string;
+  message: string;
+}
+
+function fieldIssues(value: unknown): ApiFieldIssue[] {
+  if (Array.isArray(value)) {
+    return value.flatMap(item => {
+      if (!item || typeof item !== 'object') return [];
+      const record = item as ErrorRecord;
+      const rawField = readableText(record['field'])
+        ?? readableText(record['fieldName'])
+        ?? readableText(record['propertyPath'])
+        ?? readableText(record['property'])
+        ?? readableText(record['path']);
+      const message = readableText(record['message'])
+        ?? readableText(record['defaultMessage'])
+        ?? readableText(record['detail']);
+      if (!rawField || !message) return [];
+      const field = rawField.replace(/\[(\d+)\]/g, '.$1').replace(/^\./, '');
+      return [{ field, message }];
+    });
+  }
+
+  if (!value || typeof value !== 'object') return [];
+  return Object.entries(value as ErrorRecord).flatMap(([rawField, rawMessages]) => {
+    const field = rawField.replace(/\[(\d+)\]/g, '.$1').replace(/^\./, '');
+    const values = Array.isArray(rawMessages) ? rawMessages : [rawMessages];
+    return values.flatMap(item => {
+      if (item && typeof item === 'object') {
+        const record = item as ErrorRecord;
+        const message = readableText(record['message'])
+          ?? readableText(record['defaultMessage'])
+          ?? readableText(record['detail']);
+        return message ? [{ field, message }] : [];
+      }
+      const message = readableText(item);
+      return message ? [{ field, message }] : [];
+    });
+  });
+}
+
+/**
+ * Apply server-side validation messages only to controls that actually exist in
+ * this form. Existing client validators remain intact; their next value update
+ * recalculates the control and clears the transient server error.
+ */
+export function applyApiFieldErrors(form: AbstractControl, error: unknown): boolean {
+  if (!(error instanceof HttpErrorResponse) || ![400, 422].includes(error.status)) return false;
+  if (!error.error || typeof error.error !== 'object') return false;
+
+  const body = error.error as ErrorRecord;
+  const issues = [
+    ...fieldIssues(body['errors']),
+    ...fieldIssues(body['fieldErrors']),
+    ...fieldIssues(body['violations']),
+  ];
+  const grouped = new Map<string, string[]>();
+  for (const issue of issues) {
+    const messages = grouped.get(issue.field) ?? [];
+    if (!messages.includes(issue.message)) messages.push(issue.message);
+    grouped.set(issue.field, messages);
+  }
+
+  let applied = false;
+  for (const [field, messages] of grouped) {
+    const control = form.get(field);
+    if (!control) continue;
+    control.setErrors({
+      ...(control.errors ?? {}),
+      serverValidation: messages.join('؛ '),
+    });
+    control.markAsTouched();
+    applied = true;
+  }
+  return applied;
 }
 
 /**
@@ -53,8 +137,10 @@ export function apiErrorMessage(error: unknown, fallback = 'عملیات انج�
   const summary = readableText(record['message']) ?? readableText(record['detail']);
   const title = readableText(record['title']);
   const fieldMessages = validationMessages(record['errors']);
+  const fieldDetails = validationMessages(record['fieldErrors']);
   const violations = validationMessages(record['violations']);
-  const details = [...fieldMessages, ...violations].filter((message, index, all) => all.indexOf(message) === index);
+  const details = [...fieldMessages, ...fieldDetails, ...violations]
+    .filter((message, index, all) => all.indexOf(message) === index);
 
   if (details.length) {
     const heading = summary ?? (title && title.toLowerCase() !== 'bad request' ? title : null);
