@@ -1,0 +1,30 @@
+<div
+  class="book-cover"
+  [style.aspect-ratio]="aspectRatio"
+  [attr.aria-busy]="hasImage && src && !loaded() && !failed() ? 'true' : null"
+>
+  @if (hasImage && src && !failed()) {
+    <img
+      class="book-cover-image"
+      [class.is-loaded]="loaded()"
+      [src]="src"
+      [alt]="'جلد کتاب ' + title"
+      [attr.loading]="loading"
+      [attr.fetchpriority]="fetchPriority"
+      decoding="async"
+      [style.object-fit]="fit"
+      (load)="onLoad()"
+      (error)="onError()"
+    />
+    @if (!loaded()) {
+      <span class="book-cover-loading" aria-hidden="true"></span>
+    }
+  } @else {
+    <div class="book-cover-placeholder" [style.background-color]="backgroundColor">
+      <span class="book-cover-initials" aria-hidden="true">{{ initials }}</span>
+      @if (fallbackLabel) {
+        <small>{{ fallbackLabel }}</small>
+      }
+    </div>
+  }
+</div>
