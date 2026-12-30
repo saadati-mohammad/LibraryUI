@@ -41,6 +41,7 @@ import {
 import { BookService } from '../../core/service/book.service';
 import { PersonService } from '../../core/service/person.service';
 import { ReservationService } from '../../core/service/reservation.service';
+import { apiErrorMessage } from '../../core/util/api-error.util';
 import { notPastDate, parseIsoDate } from '../../core/util/date.util';
 import { ListComponent, TableColumn } from '../../shared/component/list/list.component';
 import { ModalComponent } from '../../shared/component/modal/modal.component';
@@ -689,10 +690,10 @@ export class ReservationComponent implements OnInit {
   }
 
   private describeError(error: unknown): string {
-    const httpError = error as { error?: { message?: string }; message?: string; status?: number };
+    const httpError = error as { status?: number };
     if (httpError?.status === 409) {
-      return httpError.error?.message || 'این درخواست با وضعیت فعلی کتاب یا عضو در تضاد است.';
+      return apiErrorMessage(error, 'این درخواست با وضعیت فعلی کتاب یا عضو در تضاد است.');
     }
-    return httpError?.error?.message || httpError?.message || 'خطای غیرمنتظره. لطفاً دوباره تلاش کنید.';
+    return apiErrorMessage(error, 'خطای غیرمنتظره. لطفاً دوباره تلاش کنید.');
   }
 }
