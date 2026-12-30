@@ -530,8 +530,16 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
     if (!confirming) { this.importPreview = null; this.previewedFile = null; }
     const requestVersion = ++this.importRequestVersion;
     this.isImporting = true;
+    const previewToken = confirming ? this.importPreview?.previewToken : null;
+    if (confirming && !previewToken) {
+      this.isImporting = false;
+      this.importError = 'پیش‌نمایش معتبر نیست؛ دوباره فایل را پیش‌نمایش کنید.';
+      this.importPreview = null;
+      this.previewedFile = null;
+      return;
+    }
     const request = confirming
-      ? this.personService.importPersonsFromExcel(excelFile)
+      ? this.personService.importPersonsFromExcel(previewToken!)
       : this.personService.previewPersonsFromExcel(excelFile);
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (result) => {

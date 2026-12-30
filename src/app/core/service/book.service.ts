@@ -62,11 +62,9 @@ export class BookService {
     return this.http.get<BookModel>(`${this.baseUrl}/${id}`);
   }
 
-  importBooksFromExcel(file: File): Observable<ExcelImportResult> {
-    const url = `${this.baseUrlExcel}/excel-import/books`;
-
-    // Backend returns a JSON envelope: { success, imported, message }.
-    return this.http.post<ExcelImportResult>(url, buildFileFormData('file', file));
+  importBooksFromExcel(previewToken: string): Observable<ExcelImportResult> {
+    const url = `${this.baseUrlExcel}/excel-import/books/commit`;
+    return this.http.post<ExcelImportResult>(url, { previewToken });
   }
 
   previewBooksFromExcel(file: File): Observable<ExcelImportResult> {

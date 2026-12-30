@@ -1187,7 +1187,15 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
       return;
     }
 
-    this.bookService.importBooksFromExcel(excelFile).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    const previewToken = this.importPreview.previewToken;
+    if (!previewToken) {
+      this.importError = 'پیش‌نمایش معتبر نیست؛ دوباره فایل را پیش‌نمایش کنید.';
+      this.importPreview = null;
+      this.previewedImportFile = null;
+      this.isImporting = false;
+      return;
+    }
+    this.bookService.importBooksFromExcel(previewToken).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (result) => {
         this.isImporting = false;
         this.isExcelImportModalVisible = false;

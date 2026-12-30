@@ -60,10 +60,9 @@ export class PersonService {
     return this.http.get<PersonModel>(`${this.baseUrl}/${id}`);
   }
 
-  importPersonsFromExcel(file: File): Observable<ExcelImportResult> {
-    const url = `${this.baseUrlExcel}/excel-import/persons`;
-    // Backend returns a JSON envelope: { success, imported, message }.
-    return this.http.post<ExcelImportResult>(url, buildFileFormData('file', file));
+  importPersonsFromExcel(previewToken: string): Observable<ExcelImportResult> {
+    const url = `${this.baseUrlExcel}/excel-import/persons/commit`;
+    return this.http.post<ExcelImportResult>(url, { previewToken });
   }
 
   previewPersonsFromExcel(file: File): Observable<ExcelImportResult> {
