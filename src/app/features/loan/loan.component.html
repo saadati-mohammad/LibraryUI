@@ -120,12 +120,11 @@
       @if (returnScannerAllowed) {
         <div class="return-scan-panel mb-4 rounded-lg border border-emerald-200 bg-emerald-50 p-4">
           <label for="loanReturnBarcode" class="return-scan-label mb-1 block text-sm font-semibold">بازگشت با اسکن شابک</label>
-          <input id="loanReturnBarcode" type="text" autocomplete="off" inputmode="none" [value]="returnScanValue"
-            (input)="returnScanValue = $any($event.target).value" [appKeyboardWedgeScanner]="returnWedgeProfile"
+          <app-scanner-input inputId="loanReturnBarcode" [(value)]="returnScanValue" [profile]="returnWedgeProfile"
             (enterPressed)="processReturnScan()" (scanDetected)="handleReturnWedgeScan($event)"
-            (scanRejected)="returnScanStatus = $event"
+            (scanRejected)="returnScanStatus = $event" direction="ltr" inputMode="none"
             placeholder="شابک کتاب را اسکن کنید و Enter بزنید"
-            class="return-scan-input w-full rounded-md border border-emerald-300 bg-white px-3 py-2 placeholder:text-gray-600 focus:outline-none focus:ring-2 focus:ring-emerald-700" />
+            inputClass="return-scan-input w-full rounded-md border border-emerald-300 bg-white px-3 py-2 placeholder:text-gray-600 focus:outline-none focus:ring-2 focus:ring-emerald-700" />
           <p class="return-scan-status mt-2 text-sm" role="status" aria-live="polite">{{returnScanStatus || 'پس از اسکن، سامانه امانت فعال را پیدا می‌کند و برای تأیید بازگشت از شما می‌پرسد.'}}</p>
         </div>
       }
@@ -155,9 +154,11 @@
             <h3 class="mb-3 font-semibold">۱. شناسایی عضو</h3>
             <form (ngSubmit)="quickScanMember()" class="flex gap-2">
               <label class="sr-only" for="quickMemberScan">کد ملی عضو</label>
-              <input id="quickMemberScan" name="quickMemberScan" [(ngModel)]="quickMemberScan" maxlength="10" inputmode="numeric" autocomplete="off" dir="ltr"
-                placeholder="اسکن کد ملی ۱۰ رقمی" class="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                [appKeyboardWedgeScanner]="quickMemberScannerAllowed ? quickMemberWedgeProfile : false" (enterPressed)="quickScanMember()" (scanDetected)="quickMemberScan=$event;quickScanMember()" />
+              <app-scanner-input inputId="quickMemberScan" name="quickMemberScan" [(value)]="quickMemberScan"
+                [profile]="quickMemberScannerAllowed ? quickMemberWedgeProfile : false" maxLength="10" inputMode="numeric" direction="ltr"
+                placeholder="اسکن کد ملی ۱۰ رقمی"
+                inputClass="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                (enterPressed)="quickScanMember()" (scanDetected)="quickMemberScan=$event;quickScanMember()" />
               <button type="submit" class="rounded-lg bg-indigo-700 px-4 py-2 font-semibold text-white">جست‌وجو</button>
             </form>
             @if (!quickPolicyReady) { <p class="mt-2 text-sm text-slate-600" role="status">در حال دریافت سیاست اسکنر…</p> }
@@ -168,10 +169,11 @@
             <h3 class="mb-3 font-semibold">۲. اسکن کتاب‌ها</h3>
             <form (ngSubmit)="quickScanBook()" class="flex gap-2">
               <label class="sr-only" for="quickBookScan">شابک کتاب</label>
-              <input id="quickBookScan" name="quickBookScan" [(ngModel)]="quickBookScan" autocomplete="off" inputmode="none" dir="ltr"
-                placeholder="اسکن شابک کتاب" [disabled]="!quickMember || quickBusy"
-                class="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                [appKeyboardWedgeScanner]="quickBookScannerAllowed ? quickBookWedgeProfile : false" (enterPressed)="quickScanBook()" (scanDetected)="quickBookScan=$event;quickScanBook()" />
+              <app-scanner-input inputId="quickBookScan" name="quickBookScan" [(value)]="quickBookScan"
+                [profile]="quickBookScannerAllowed ? quickBookWedgeProfile : false" [disabled]="!quickMember || quickBusy"
+                inputMode="none" direction="ltr" placeholder="اسکن شابک کتاب"
+                inputClass="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                (enterPressed)="quickScanBook()" (scanDetected)="quickBookScan=$event;quickScanBook()" />
               <button type="submit" [disabled]="!quickMember || quickBusy" class="rounded-lg bg-indigo-700 px-4 py-2 font-semibold text-white disabled:opacity-50">افزودن</button>
             </form>
             @if (quickPolicyReady && !quickBookScannerAllowed) { <p class="mt-2 text-sm text-slate-600" role="status">اسکنر صفحه‌کلید برای ثبت امانت غیرفعال است؛ شابک را دستی وارد کنید.</p> }
@@ -196,9 +198,10 @@
             <h3 class="mb-3 font-semibold">۳. بازگشت سریع</h3>
             <form (ngSubmit)="quickScanReturn()" class="flex gap-2">
               <label class="sr-only" for="quickReturnValue">بارکد برای بازگشت</label>
-              <input id="quickReturnValue" name="quickReturnValue" [(ngModel)]="quickReturnValue" autocomplete="off" inputmode="none" dir="ltr"
-                placeholder="اسکن بارکد نسخه" class="min-w-0 flex-1 rounded-lg border border-emerald-300 px-3 py-3 focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                [appKeyboardWedgeScanner]="returnWedgeProfile" (enterPressed)="quickScanReturn()" (scanDetected)="quickReturnValue=$event;quickScanReturn()" />
+              <app-scanner-input inputId="quickReturnValue" name="quickReturnValue" [(value)]="quickReturnValue"
+                [profile]="returnWedgeProfile" inputMode="none" direction="ltr" placeholder="اسکن بارکد نسخه"
+                inputClass="min-w-0 flex-1 rounded-lg border border-emerald-300 px-3 py-3 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                (enterPressed)="quickScanReturn()" (scanDetected)="quickReturnValue=$event;quickScanReturn()" />
               <button type="submit" class="rounded-lg bg-emerald-700 px-4 py-2 font-semibold text-white">بازگشت</button>
             </form>
             <p class="mt-2 text-sm text-slate-600">پس از اسکن، امانت فعال پیدا می‌شود و برای تأیید بازگشت از شما پرسیده می‌شود.</p>
@@ -306,12 +309,13 @@
               <option value="member">کد ملی عضو</option>
             </select>
             <label for="loanBarcodeInput" class="mb-1 block text-sm font-semibold text-indigo-950">اسکن با بارکدخوان</label>
-            <input id="loanBarcodeInput" type="text" autocomplete="off" inputmode="none" [value]="scanValue"
-              (input)="scanValue = $any($event.target).value" [appKeyboardWedgeScanner]="checkoutWedgeProfile"
+            <app-scanner-input inputId="loanBarcodeInput" [(value)]="scanValue"
+              [profile]="checkoutWedgeProfile" inputMode="none" direction="ltr"
               (enterPressed)="processLoanScan()" (scanDetected)="handleCheckoutWedgeScan($event)"
               (scanRejected)="scanStatus = $event"
               placeholder="با اسکنر متصل اسکن کنید و Enter بزنید"
-              class="w-full rounded-md border border-indigo-300 bg-white px-3 py-2 text-gray-950 placeholder:text-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-600" />
+              describedBy="loanScanStatus"
+              inputClass="w-full rounded-md border border-indigo-300 bg-white px-3 py-2 text-gray-950 placeholder:text-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-600" />
             <p id="loanScanStatus" class="mt-2 text-sm text-gray-800" role="status" aria-live="polite">{{scanStatus || 'ورود دستی هم از فهرست‌های زیر در دسترس است.'}}</p>
           </div>
         }
