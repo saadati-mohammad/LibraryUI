@@ -8,11 +8,7 @@
       <form class="search-box" (submit)="$event.preventDefault(); search(query.value)">
         <label class="visually-hidden" for="home-search">جست‌وجوی عنوان، نویسنده یا موضوع</label>
         <span aria-hidden="true">⌕</span>
-        <label class="visually-hidden" for="home-scope">محدودهٔ جست‌وجو</label>
-        <select id="home-scope" class="scope-select" [value]="scope()" (change)="scope.set($any($event.target).value)">
-          <option value="all">همه‌چیز</option><option value="title">عنوان</option><option value="author">نویسنده</option><option value="isbn">شابک</option>
-        </select>
-        <input #query id="home-search" type="search" placeholder="عنوان، نویسنده یا موضوع کتاب…" autocomplete="off">
+        <input #query id="home-search" type="search" placeholder="عنوان، نویسنده، ناشر، موضوع یا شابک…" autocomplete="off">
         <button type="submit">جست‌وجو</button>
       </form>
       <div class="hero-actions"><a class="primary-action" routerLink="/catalog">دیدن فهرست کتاب‌ها <span aria-hidden="true">←</span></a><a class="text-action" routerLink="/login">ورود اعضا</a></div>
