@@ -7,11 +7,12 @@ import { PublicCatalogService } from '../../core/service/public-catalog.service'
 import { LIBRARY_INFO } from '../../core/config/library-info';
 import { formatFaNumber } from '../../core/util/persian-text.util';
 import { PublicNavComponent } from '../../shared/component/public-nav/public-nav.component';
+import { BookCoverComponent } from '../../shared/component/book-cover/book-cover.component';
 import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'app-public-home',
-  imports: [RouterLink, PublicNavComponent],
+  imports: [RouterLink, PublicNavComponent, BookCoverComponent],
   templateUrl: './public-home.component.html',
   styleUrl: './public-home.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
