@@ -41,6 +41,7 @@ import { PersonFormFactory } from './person-form.factory';
 import { FaIconComponent } from '../../ui/icon/icon.component';
 import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
 import { ScannerInputComponent } from '../../shared/component/scanner-input/scanner-input.component';
+import { LoadingStateComponent } from '../../shared/component/loading-state/loading-state.component';
 
 type PersonFilterKey = keyof PersonFilterModel;
 interface PersonFilterChip {
@@ -63,7 +64,7 @@ export enum FormOperation {
     MatInputModule, MatButtonModule, MatTooltipModule,
     MatMenuModule, MatProgressSpinnerModule, MatExpansionModule, MatCheckboxModule,
     MatSlideToggleModule, MatCardModule, ListComponent, ModalComponent,
-    DateInputComponent, FilePickerComponent, RouterLink, FormsModule, ScannerInputComponent,
+    DateInputComponent, FilePickerComponent, RouterLink, FormsModule, ScannerInputComponent, LoadingStateComponent,
   ],
   templateUrl: './person.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -224,6 +225,7 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
   }
 
   get currentPlanIsUnlisted(): boolean {
+    if (this.membershipPlansLoading || this.membershipPlansError) return false;
     const currentId = this.personForm?.get('membershipPlanId')?.value as number | null | undefined;
     return currentId != null && !this.membershipPlans.some(plan => plan.id === currentId);
   }
