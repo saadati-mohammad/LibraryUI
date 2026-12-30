@@ -139,10 +139,17 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
     this.loadPersons();
     this.loadMembershipPlans();
 
-    // ردیف ۶۲ — «ساخت عضو جدید» از جستجوی امانت/رزرو با این پارامتر مودال را باز می‌کند.
-    if (this.route.snapshot.queryParamMap.get('create') === 'member') {
+    // Row 62 and the command palette use the same one-shot create-member route contract.
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      if (params.get('create') !== 'member' || this.isPersonModalVisible) return;
       this.openPersonModal(FormOperation.ADD);
-    }
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { create: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    });
 
     this.watchFilters(this.personFiltersForm);
   }
