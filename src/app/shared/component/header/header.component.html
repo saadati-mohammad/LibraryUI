@@ -1,8 +1,10 @@
 <header>
 <mat-toolbar class="app-header">
   <div class="header-content">
-    <button mat-icon-button type="button" id="staff-nav-toggle" class="navigation-toggle" (click)="navigationOpen.update(open => !open)"
-      [attr.aria-expanded]="navigationOpen()" aria-controls="staff-navigation" aria-label="باز یا بسته کردن ناوبری کارکنان">
+    <button mat-icon-button type="button" id="staff-nav-toggle" class="navigation-toggle" (click)="toggleNavigation()"
+      [attr.aria-expanded]="navigation.isDesktop() ? navigation.expanded() : navigation.mobileOpen()"
+      [attr.aria-label]="navigation.isDesktop() ? (navigation.expanded() ? 'جمع کردن منوی کناری' : 'باز کردن منوی کناری') : (navigation.mobileOpen() ? 'بستن ناوبری کارکنان' : 'باز کردن ناوبری کارکنان')"
+      aria-controls="staff-navigation">
       <app-fa-icon aria-hidden="true" name="menu"></app-fa-icon>
     </button>
     <a class="toolbar-brand" routerLink="/dashboard">کتابخانه</a>
@@ -64,16 +66,35 @@
 </mat-toolbar>
 </header>
 
-@if (navigationOpen()) {
+@if (!navigation.isDesktop() && navigation.mobileOpen()) {
   <div class="nav-backdrop" (click)="closeNavigation()" aria-hidden="true"></div>
 }
-<nav id="staff-navigation" class="staff-navigation" [class.open]="navigationOpen()" [attr.inert]="navigationOpen() ? null : ''" aria-label="ناوبری کارکنان">
-  <div class="nav-heading"><strong>بخش‌های کتابخانه</strong><button type="button" (click)="closeNavigation()" aria-label="بستن ناوبری">×</button></div>
+<nav
+  id="staff-navigation"
+  class="staff-navigation"
+  [class.open]="navigation.isDesktop() || navigation.mobileOpen()"
+  [class.collapsed]="navigation.isDesktop() && !navigation.expanded()"
+  [attr.inert]="navigation.isDesktop() || navigation.mobileOpen() ? null : ''"
+  aria-label="ناوبری کارکنان"
+>
+  <div class="nav-heading">
+    <strong>بخش‌های کتابخانه</strong>
+    <button type="button" (click)="closeNavigation()" aria-label="بستن ناوبری">×</button>
+  </div>
   @for (group of navGroups; track group.label) {
-    <section><h2>{{group.label}}</h2>
+    <section>
+      <h2>{{group.label}}</h2>
       @for (link of group.links; track link.path) {
-        <a [routerLink]="link.path" routerLinkActive="active-nav-link" ariaCurrentWhenActive="page" (click)="closeNavigation()">
-          <app-fa-icon aria-hidden="true" [name]="link.icon"></app-fa-icon><span>{{link.label}}</span>
+        <a
+          [routerLink]="link.path"
+          routerLinkActive="active-nav-link"
+          ariaCurrentWhenActive="page"
+          [attr.aria-label]="link.label"
+          [attr.title]="navigation.isDesktop() && !navigation.expanded() ? link.label : null"
+          (click)="closeNavigation()"
+        >
+          <app-fa-icon aria-hidden="true" [name]="link.icon"></app-fa-icon>
+          <span>{{link.label}}</span>
         </a>
       }
     </section>
