@@ -1,0 +1,56 @@
+:host { display: block; min-width: 0; }
+.empty-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  width: 100%;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px dashed var(--app-light-border-color-stronger);
+  border-radius: 1rem;
+  background: var(--app-light-bg-secondary);
+  color: var(--app-light-text-primary);
+  text-align: start;
+}
+.empty-state-symbol {
+  display: grid;
+  flex: 0 0 3.25rem;
+  width: 3.25rem;
+  height: 3.25rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--app-success-bg);
+  color: var(--app-brand-link);
+  font-size: 1.65rem;
+  font-weight: 800;
+}
+.empty-state-copy { flex: 1 1 15rem; min-width: 0; }
+.empty-state h2 { margin: 0; font-size: 1.05rem; font-weight: 800; line-height: 1.6; }
+.empty-state p { margin: .25rem 0 0; color: var(--app-light-text-secondary); line-height: 1.8; }
+.empty-state button {
+  min-height: 44px;
+  padding: .55rem 1rem;
+  border: 1px solid var(--app-brand-primary);
+  border-radius: .65rem;
+  background: var(--app-brand-primary);
+  color: var(--app-on-brand);
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+.empty-state button:disabled { opacity: .55; cursor: not-allowed; }
+.empty-state :where(button):focus-visible { outline: 3px solid var(--app-brand-link); outline-offset: 3px; }
+.empty-state-compact { justify-content: flex-start; padding: 1rem; border-radius: .8rem; }
+.empty-state-compact .empty-state-symbol { flex-basis: 2.5rem; width: 2.5rem; height: 2.5rem; font-size: 1.25rem; }
+[data-theme='dark'] .empty-state { border-color: var(--app-dark-border-color-stronger); background: var(--app-dark-bg-secondary); color: var(--app-dark-text-primary); }
+[data-theme='dark'] .empty-state p { color: var(--app-dark-text-secondary); }
+[data-theme='dark'] .empty-state-symbol { background: var(--app-dark-bg-tertiary); color: var(--app-dark-text-link); }
+@media (max-width: 520px) {
+  .empty-state { flex-direction: column; align-items: stretch; text-align: center; }
+  .empty-state-symbol { align-self: center; }
+  .empty-state button { width: 100%; }
+}
+@media (forced-colors: active) {
+  .empty-state, .empty-state button { border: 1px solid CanvasText; }
+}
