@@ -9,8 +9,9 @@ import { PaginatedResponse } from '../../core/model/paginated-response.model';
 import { apiErrorMessage } from '../../core/util/api-error.util';
 import { formatFaNumber } from '../../core/util/persian-text.util';
 import { NotificationCounterService } from '../../core/service/notification-counter.service';
+import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
 interface Notice { id:number; title:string; body:string|null; type:string; createdAt:string; readAt:string|null; }
-@Component({selector:'app-notifications',imports:[RouterLink],changeDetection:ChangeDetectionStrategy.Eager,templateUrl: './notifications.component.html', styleUrl: './notifications.component.css' })
+@Component({selector:'app-notifications',imports:[RouterLink, InlineAlertComponent],changeDetection:ChangeDetectionStrategy.Eager,templateUrl: './notifications.component.html', styleUrl: './notifications.component.css' })
 export class NotificationsComponent implements OnInit {
  readonly isMember=inject(AuthService).role()?.toUpperCase()==='MEMBER'; private readonly counter=inject(NotificationCounterService); private readonly http=inject(HttpClient);private readonly destroy=inject(DestroyRef);private readonly url=`${environment.apiUrl}/notifications`;
  private listRequest?: Subscription;
@@ -112,6 +113,8 @@ export class NotificationsComponent implements OnInit {
     },
    });
  }
+
+ dismissError(): void { this.error = ''; }
 
  formatNumber(value: number): string { return formatFaNumber(value); }
 
