@@ -10,9 +10,10 @@ import { coverColor } from '../../core/util/cover-color.util';
 import { PublicBook, PublicCategory } from '../../core/model/public-catalog.model';
 import { PublicCatalogService } from '../../core/service/public-catalog.service';
 import { PublicNavComponent } from '../../shared/component/public-nav/public-nav.component';
+import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
 
 @Component({
-  selector: 'app-public-catalog', imports: [RouterLink, PublicNavComponent],
+  selector: 'app-public-catalog', imports: [RouterLink, PublicNavComponent, InlineAlertComponent],
   templateUrl: './public-catalog.component.html', styleUrl: './public-catalog.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
