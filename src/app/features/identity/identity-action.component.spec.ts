@@ -7,7 +7,7 @@ import { IdentityActionComponent } from './identity-action.component';
 import { environment } from '../../../environments/environment';
 
 describe('IdentityActionComponent', () => {
-  function createFixture(invitation: boolean, token = 'a'.repeat(43)) {
+  function createFixture(invitation: boolean, token = 'a'.repeat(43), useFragment = true) {
     TestBed.configureTestingModule({
       imports: [IdentityActionComponent],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
@@ -16,7 +16,8 @@ describe('IdentityActionComponent', () => {
       useValue: {
         snapshot: {
           data: { invitation },
-          queryParamMap: convertToParamMap(token ? { token } : {}),
+          queryParamMap: convertToParamMap(token && !useFragment ? { token } : {}),
+          fragment: token && useFragment ? `token=${encodeURIComponent(token)}` : null,
         },
       },
     });
@@ -85,6 +86,14 @@ describe('IdentityActionComponent', () => {
 
     expect(component.completed).toBe(true);
     expect(component.message).toContain('تأیید شد');
+  });
+
+  it('continues to accept legacy query-string links during migration', () => {
+    const { component, http } = createFixture(false, 'b'.repeat(43), false);
+    const request = http.expectOne(`${environment.apiUrl}/auth/email-verification/verify`);
+    expect(request.request.body).toEqual({ token: 'b'.repeat(43) });
+    request.flush({ success: true, message: 'verified' });
+    expect(component.completed).toBe(true);
   });
 
   it('keeps a failed one-time invitation visible as an actionable error', () => {
