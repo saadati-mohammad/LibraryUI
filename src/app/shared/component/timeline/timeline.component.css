@@ -10,7 +10,7 @@
 .timeline-card { min-width: 0; margin-block-end: 1rem; padding: .9rem 1rem; border: 1px solid var(--app-light-border-color); border-radius: .85rem; background: var(--app-light-bg-secondary); color: var(--app-light-text-primary); }
 .timeline-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .4rem .8rem; }
 .timeline-heading h3 { margin: 0; font-size: .98rem; font-weight: 800; }
-.timeline-heading time { color: var(--app-light-text-secondary); font-size: .78rem; }
+.timeline-heading .timeline-meta { color: var(--app-light-text-secondary); font-size: .78rem; }
 .timeline-description { margin: .45rem 0 0; color: var(--app-light-text-secondary); line-height: 1.75; }
 .timeline-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .65rem; margin: .7rem 0 0; }
 .timeline-fields > div { min-width: 0; padding: .6rem .7rem; border: 1px solid var(--app-light-border-color); border-radius: .6rem; background: var(--app-light-bg-primary); }
@@ -21,7 +21,7 @@
 [data-theme='dark'] .timeline-dot { background: var(--app-dark-bg-primary); }
 [data-theme='dark'] .timeline-line { background: var(--app-dark-border-color-stronger); }
 [data-theme='dark'] .timeline-card { border-color: var(--app-dark-border-color); background: var(--app-dark-bg-secondary); color: var(--app-dark-text-primary); }
-[data-theme='dark'] .timeline-heading time,
+[data-theme='dark'] .timeline-heading .timeline-meta,
 [data-theme='dark'] .timeline-description,
 [data-theme='dark'] .timeline-fields dt { color: var(--app-dark-text-secondary); }
 [data-theme='dark'] .timeline-fields > div { border-color: var(--app-dark-border-color); background: var(--app-dark-bg-tertiary); }
