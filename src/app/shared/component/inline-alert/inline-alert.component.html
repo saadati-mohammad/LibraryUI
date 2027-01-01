@@ -15,17 +15,11 @@
     }
     <p class="inline-alert-message">{{ message }}</p>
     @if (actionLabel) {
-      <button type="button" class="inline-alert-action" (click)="actionRequested.emit()">
-        {{ actionLabel }}
-      </button>
+      <app-button variant="link" size="small" (pressed)="actionRequested.emit()">{{ actionLabel }}</app-button>
     }
   </div>
   @if (dismissible) {
-    <button
-      type="button"
-      class="inline-alert-dismiss"
-      (click)="dismissed.emit()"
-      aria-label="بستن پیام"
-    >×</button>
+    <app-button variant="ghost" size="small" ariaLabel="بستن پیام"
+      (pressed)="dismissed.emit()">×</app-button>
   }
 </section>
