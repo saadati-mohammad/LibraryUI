@@ -14,6 +14,7 @@ import { InlineAlertComponent } from '../../shared/component/inline-alert/inline
 import { EmptyStateComponent } from '../../shared/component/empty-state/empty-state.component';
 import { LoadingStateComponent } from '../../shared/component/loading-state/loading-state.component';
 import { PaginationComponent } from '../../shared/component/pagination/pagination.component';
+import { SelectComponent } from '../../ui/select/select.component';
 
 interface Fine { id: number; personId: number; personName: string; loanId: number | null; amount: number; paidAmount: number; outstandingAmount: number; waivedAmount: number; currency: string; reason: string; status: string; createdAt: string; }
 interface Payment {
@@ -31,7 +32,7 @@ interface LedgerBackfillResult {
 }
 interface PendingFinePayment { fineId: number; amount: number; method: string; referenceCode: string | null; key: string; }
 
-@Component({ selector: 'app-fines', imports: [FormsModule, PrintReceiptComponent, InlineAlertComponent, EmptyStateComponent, LoadingStateComponent, PaginationComponent], changeDetection: ChangeDetectionStrategy.Eager, templateUrl: './fines.component.html', styleUrl: './fines.component.css' })
+@Component({ selector: 'app-fines', imports: [FormsModule, PrintReceiptComponent, InlineAlertComponent, EmptyStateComponent, LoadingStateComponent, PaginationComponent, SelectComponent], changeDetection: ChangeDetectionStrategy.Eager, templateUrl: './fines.component.html', styleUrl: './fines.component.css' })
 export class FinesComponent implements OnInit {
   private readonly http = inject(HttpClient); private readonly destroy = inject(DestroyRef); private readonly confirm = inject(ConfirmationService);
   private readonly pendingKeys = inject(PendingMutationKeyService);
