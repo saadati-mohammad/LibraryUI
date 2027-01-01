@@ -36,9 +36,11 @@
       <h2 id="items-title">فهرست نسخه‌ها</h2><p>برای چاپ QR حداکثر ۵۰ نسخه انتخاب کنید. با تیک‌زدن نسخه‌ها، عملیات گروهی روی انتخاب‌شده‌ها اعمال می‌شود.</p>
       <div class="fields">
         <label>وضعیت گروهی
-          <select name="batchStatus" [(ngModel)]="batchStatus" [disabled]="saving || loading || !selectedLabelIds.size">
+          <app-select selectId="batchStatus" ariaLabel="وضعیت گروهی"
+            [value]="batchStatus" [disabled]="saving || loading || !selectedLabelIds.size"
+            (valueChange)="setBatchStatus($event)">
             @for (status of batchStatuses; track status) { <option [value]="status">{{ labels[status] }}</option> }
-          </select>
+          </app-select>
         </label>
         <button type="button" [disabled]="saving || loading || !selectedLabelIds.size" (click)="applyBatchStatus()">اعمال وضعیت گروهی</button>
         <label>محل گروهی <input name="batchLocation" [(ngModel)]="batchLocation" maxlength="120" autocomplete="off" [disabled]="saving || loading || !selectedLabelIds.size"></label>
@@ -53,7 +55,7 @@
       }
       @for (item of items; track item.id) {
         <article class="item">
-          <label><input type="checkbox" [checked]="selectedLabelIds.has(item.id)" (change)="toggleLabel(item, $any($event.target).checked)"> انتخاب برای چاپ</label><h3>بارکد: <bdi>{{ item.barcode }}</bdi> · شناسه: {{ item.id }}</h3>
+          <app-checkbox [inputId]="'label-item-' + item.id" label="انتخاب برای چاپ" [ngModel]="selectedLabelIds.has(item.id)" (ngModelChange)="toggleLabel(item, $event)" /><h3>بارکد: <bdi>{{ item.barcode }}</bdi> · شناسه: {{ item.id }}</h3>
           @if (item.workTitle || (item.workId ?? null) !== null) { <p>اثر: {{ item.workTitle || 'بدون عنوان' }} @if ((item.workId ?? null) !== null) { · شناسه {{ item.workId }} }</p> }
           <p>وضعیت: {{ labels[item.status] || item.status }} · محل: {{ item.locationCode || 'ثبت نشده' }} · {{ item.active ? 'فعال' : 'غیرفعال' }}</p>
           @if (item.conditionNote) { <p>یادداشت وضعیت: {{ item.conditionNote }}</p> }
@@ -62,9 +64,11 @@
           @else {
             <div class="fields">
               <label [for]="'item-status-' + item.id">وضعیت جدید
-                <select [id]="'item-status-' + item.id" [(ngModel)]="drafts[item.id]" [disabled]="saving || loading">
+                <app-select [selectId]="'item-status-' + item.id" [ariaLabel]="'وضعیت نسخه ' + item.barcode"
+                  [value]="drafts[item.id]" [disabled]="saving || loading"
+                  (valueChange)="setDraftStatus(item.id, $event)">
                   @for (status of editableStatuses; track status) { <option [value]="status">{{ labels[status] }}</option> }
-                </select>
+                </app-select>
               </label>
               <button type="button" [disabled]="saving || loading || drafts[item.id] === item.status" (click)="update(item)">ثبت وضعیت</button>@if (drafts[item.id] === item.status) { <small> تغییری انتخاب نشده است.</small> }<button type="button" class="secondary" [disabled]="saving || loading" (click)="withdraw(item)">خارج کردن از گردش</button>
             </div>
