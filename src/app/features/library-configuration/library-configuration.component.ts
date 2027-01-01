@@ -9,6 +9,11 @@ import { ConfirmationService } from '../../shared/service/confirmation.service';
 import { LibraryBranchService } from '../../core/service/library-branch.service';
 import { LibraryBranch, ShelfLocation } from '../../core/model/library-branch.model';
 import { DateInputComponent } from '../../shared/component/date-input/date-input.component';
+import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
+import { EmptyStateComponent } from '../../shared/component/empty-state/empty-state.component';
+import { LoadingStateComponent } from '../../shared/component/loading-state/loading-state.component';
+import { ButtonComponent } from '../../ui/button/button.component';
+import { CheckboxComponent } from '../../ui/checkbox/checkbox.component';
 
 export interface HolidayCalendarCell {
   dateKey: string;
@@ -62,7 +67,7 @@ type Location = ShelfLocation;
 interface Holiday { id: number; date: string; name: string | null; recurring: boolean | null; }
 
 @Component({
-  selector: 'app-library-configuration', imports: [FormsModule, DateInputComponent], changeDetection: ChangeDetectionStrategy.Eager,
+  selector: 'app-library-configuration', imports: [FormsModule, DateInputComponent, InlineAlertComponent, EmptyStateComponent, LoadingStateComponent, ButtonComponent, CheckboxComponent], changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './library-configuration.component.html', styleUrl: '../admin/admin-page.css',
 })
 export class LibraryConfigurationComponent implements OnInit {
