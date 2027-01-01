@@ -1,0 +1,13 @@
+:host { display: block; min-width: 0; }
+.breadcrumbs { min-width: 0; margin-block: 0 1rem; color: var(--app-light-text-secondary); font-size: .84rem; }
+.breadcrumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin: 0; padding: 0; list-style: none; }
+.breadcrumbs li { display: inline-flex; align-items: center; min-width: 0; gap: .35rem; }
+.breadcrumbs a { color: var(--app-light-text-link); text-decoration: none; text-underline-offset: .2em; }
+.breadcrumbs a:hover { text-decoration: underline; }
+.breadcrumbs a:focus-visible { outline: 2px solid var(--app-brand-link); outline-offset: 3px; border-radius: 3px; }
+.breadcrumb-current { color: var(--app-light-text-primary); font-weight: 750; overflow-wrap: anywhere; }
+.breadcrumb-separator { opacity: .6; font-size: 1.15rem; line-height: 1; }
+[data-theme='dark'] .breadcrumbs { color: var(--app-dark-text-secondary); }
+[data-theme='dark'] .breadcrumbs a { color: var(--app-dark-text-link); }
+[data-theme='dark'] .breadcrumb-current { color: var(--app-dark-text-primary); }
+@media (forced-colors: active) { .breadcrumbs a:focus-visible { outline: 2px solid Highlight; } }
