@@ -110,16 +110,13 @@
               </div>
               <!-- ردیف ۴ -->
               <div>
-                <!-- انتخابگر بومی <select> با mat-select جایگزین شد: پشتیبانی از صفحه‌کلید،
-                برچسب صحیح و RTL در Material، و نوع مقدار یکدست (boolean|null). -->
-                <mat-form-field appearance="outline" class="w-full">
-                  <mat-label>وضعیت</mat-label>
-                  <mat-select formControlName="active" id="active" panelClass="rtl-select-panel">
-                    <mat-option [value]="null">همه</mat-option>
-                    <mat-option [value]="true">فعال</mat-option>
-                    <mat-option [value]="false">غیرفعال</mat-option>
-                  </mat-select>
-                </mat-form-field>
+                <label for="active" class="mb-1 block text-sm font-medium">وضعیت</label>
+                <app-select selectId="active" formControlName="active" valueType="nullable-boolean"
+                  ariaLabel="وضعیت کتاب">
+                  <option value="">همه</option>
+                  <option value="true">فعال</option>
+                  <option value="false">غیرفعال</option>
+                </app-select>
               </div>
               <div>
                 <label for="publicationDate" class="block text-sm font-medium text-gray-700 mb-1">تاریخ انتشار</label>
