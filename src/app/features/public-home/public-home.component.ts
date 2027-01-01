@@ -4,6 +4,7 @@ import { Meta, Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { PublicBook, PublicCategory } from '../../core/model/public-catalog.model';
 import { PublicCatalogService } from '../../core/service/public-catalog.service';
+import { CanonicalUrlService } from '../../core/service/canonical-url.service';
 import { LIBRARY_INFO } from '../../core/config/library-info';
 import { formatFaNumber } from '../../core/util/persian-text.util';
 import { PublicNavComponent } from '../../shared/component/public-nav/public-nav.component';
@@ -24,6 +25,7 @@ export class PublicHomeComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
+  private readonly canonical = inject(CanonicalUrlService);
 
   private booksRequest?: Subscription;
   private popularBooksRequest?: Subscription;
@@ -47,7 +49,11 @@ export class PublicHomeComponent implements OnInit {
 
   ngOnInit(): void {
     this.title.setTitle('کتابخانه | کشف کتاب‌های تازه');
-    this.meta.updateTag({ name: 'description', content: 'در فهرست کتابخانه جست‌وجو کنید، موضوع‌های گوناگون را ببینید و کتاب بعدی‌تان را پیدا کنید.' });
+    this.canonical.set('/');
+    const description = 'در فهرست کتابخانه جست‌وجو کنید، موضوع‌های گوناگون را ببینید و کتاب بعدی‌تان را پیدا کنید.';
+    this.meta.updateTag({ name: 'description', content: description });
+    this.meta.updateTag({ property: 'og:title', content: 'کتابخانه | کشف کتاب‌های تازه' });
+    this.meta.updateTag({ property: 'og:description', content: description });
     this.loadBooks();
     this.loadPopularBooks();
     this.loadCategories();
