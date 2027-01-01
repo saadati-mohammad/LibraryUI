@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, ElementRef, EventEmitter, Input, Output, ViewChild } from '@angular/core';
 import { KeyboardWedgeScannerDirective } from '../../directive/keyboard-wedge-scanner.directive';
 import type { InputDeviceRuntimeProfile } from '../../../core/model/input-device.model';
 
@@ -14,6 +14,7 @@ import type { InputDeviceRuntimeProfile } from '../../../core/model/input-device
   styleUrl: './scanner-input.component.css',
 })
 export class ScannerInputComponent {
+  @ViewChild('inputElement') private inputElement?: ElementRef<HTMLInputElement>;
   @Input({ required: true }) inputId = '';
   @Input() label = '';
   @Input() name = '';
@@ -36,6 +37,8 @@ export class ScannerInputComponent {
   @Output() readonly scanDetected = new EventEmitter<string>();
   @Output() readonly scanRejected = new EventEmitter<string>();
   @Output() readonly enterPressed = new EventEmitter<void>();
+
+  focus(): void { this.inputElement?.nativeElement.focus(); }
 
   get hintId(): string | null {
     return this.hint ? `${this.inputId}-hint` : null;
