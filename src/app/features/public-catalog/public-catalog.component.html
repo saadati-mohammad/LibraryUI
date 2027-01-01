@@ -33,8 +33,8 @@
             }
           </div>
     <p class="search-scope-note">جست‌وجو در عنوان، نویسنده، ناشر، موضوع و شابک انجام می‌شود.</p>
-    <label class="select-field"><span>موضوع</span><select [value]="subject()" (change)="chooseSubject($any($event.target).value)"><option value="">همهٔ موضوع‌ها</option>@for (category of categories(); track category.name) { <option [value]="category.name">{{ category.name }}</option> }</select></label>
-    <label class="select-field"><span>مرتب‌سازی</span><select [value]="sort()" (change)="changeSort($any($event.target).value)"><option value="relevance">مرتبط‌ترین</option><option value="id,desc">تازه‌ثبت‌شده</option><option value="title,asc">عنوان: الف تا ی</option><option value="author,asc">نویسنده: الف تا ی</option><option value="publicationDate,desc">سال انتشار: جدیدتر</option>@if(popularityAvailable()){<option value="loanCount,desc">پرمخاطب‌ترین</option>}</select></label>
+    <label class="select-field"><span>موضوع</span><app-select selectId="catalogSubject" ariaLabel="موضوع" [value]="subject()" (valueChange)="chooseSubject($event)"><option value="">همهٔ موضوع‌ها</option>@for (category of categories(); track category.name) { <option [value]="category.name">{{ category.name }}</option> }</app-select></label>
+    <label class="select-field"><span>مرتب‌سازی</span><app-select selectId="catalogSort" ariaLabel="مرتب‌سازی" [value]="sort()" (valueChange)="changeSort($event)"><option value="relevance">مرتبط‌ترین</option><option value="id,desc">تازه‌ثبت‌شده</option><option value="title,asc">عنوان: الف تا ی</option><option value="author,asc">نویسنده: الف تا ی</option><option value="publicationDate,desc">سال انتشار: جدیدتر</option>@if(popularityAvailable()){<option value="loanCount,desc">پرمخاطب‌ترین</option>}</app-select></label>
     <button type="submit">جست‌وجو</button>
   </form>
   @if(query() || subject()) {
