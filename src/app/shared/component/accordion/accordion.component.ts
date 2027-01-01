@@ -20,10 +20,4 @@ export class AccordionComponent {
   toggle(): void {
     if (!this.disabled) this.expandedChange.emit(!this.expanded);
   }
-  onKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      this.toggle();
-    }
-  }
 }
