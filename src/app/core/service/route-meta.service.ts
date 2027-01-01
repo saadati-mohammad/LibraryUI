@@ -43,7 +43,7 @@ export class RouteMetaService {
       '/', '/catalog', '/categories', '/about', '/hours', '/contact',
       '/rules', '/faq', '/privacy', '/accessibility',
     ]);
-    const isPublicBook = /^\\/books\\/\\d+$/.test(path);
+    const isPublicBook = /^\\/books\\/[1-9]\\d*$/.test(path);
     const isPublicPage = publicStaticPaths.has(path) || isPublicBook;
     this.meta.updateTag({ name: 'robots', content: isPublicPage ? 'index,follow' : 'noindex,follow' });
 
