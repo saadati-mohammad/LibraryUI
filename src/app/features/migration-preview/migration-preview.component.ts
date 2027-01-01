@@ -4,10 +4,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { environment } from '../../../environments/environment';
 import { apiErrorMessage } from '../../core/util/api-error.util';
+import { SelectComponent } from '../../ui/select/select.component';
 
 interface ImportPreview { id: number; source: string; status: string; fileName: string | null; totalRows: number | null; validRows: number | null; errorRows: number | null; createdAt: string | null; }
 interface Job { id: number; type: string | null; status: string | null; createdAt: string | null; }
-@Component({ selector: 'app-migration-preview', imports: [FormsModule], changeDetection: ChangeDetectionStrategy.Eager, templateUrl: './migration-preview.component.html', styleUrl: '../admin/admin-page.css' })
+@Component({ selector: 'app-migration-preview', imports: [FormsModule, SelectComponent], changeDetection: ChangeDetectionStrategy.Eager, templateUrl: './migration-preview.component.html', styleUrl: '../admin/admin-page.css' })
 export class MigrationPreviewComponent implements OnInit {
   private readonly http = inject(HttpClient); private readonly destroy = inject(DestroyRef); private readonly url = `${environment.apiUrl}/admin`;
   readonly sources = ['CSV', 'MARC', 'KOHA', 'EVERGREEN'];
