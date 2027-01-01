@@ -42,3 +42,6 @@ input { min-width: 0; flex: 1; min-height: 48px; border: 1px solid var(--app-bra
 @keyframes vf-flash { from { opacity:1; } to { opacity:0; } }
 @media (prefers-reduced-motion: reduce) { .vf-line { animation:none; top:50%; } .vf-flash { animation-duration:.01ms; } }
 .camera-loading { position:absolute; inset:0; display:grid; place-items:center; background:rgb(0 0 0 / 0.60); color:var(--app-on-brand); }
+
+/* Shared scanner input is encapsulated; size its host in the phone layout. */
+.manual-row app-scanner-input { display: block; min-width: 0; flex: 1 1 15rem; }
