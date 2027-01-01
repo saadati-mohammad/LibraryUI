@@ -5,13 +5,15 @@ import { toDataURL } from 'qrcode';
 import { InputDevice, InputDeviceAuditEvent, InputConfigProperty, InputDeviceRuntimeProfile, InputSourceType, ProvisionedInputDevice } from '../../core/model/input-device.model';
 import { InputDeviceService } from '../../core/service/input-device.service';
 import { KeyboardWedgeScannerDirective } from '../../shared/directive/keyboard-wedge-scanner.directive';
+import { SelectComponent } from '../../ui/select/select.component';
+import { CheckboxComponent } from '../../ui/checkbox/checkbox.component';
 
 interface ConfigField { key: string; definition: InputConfigProperty; }
 interface DeviceDraft { name: string; typeKey: string; ownerUsername: string; station: string; config: Record<string, unknown>; }
 
 @Component({
   selector: 'app-input-devices',
-  imports: [FormsModule, KeyboardWedgeScannerDirective],
+  imports: [FormsModule, KeyboardWedgeScannerDirective, SelectComponent, CheckboxComponent],
   templateUrl: './input-devices.component.html',
   styleUrl: './input-devices.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -188,6 +190,11 @@ export class InputDevicesComponent implements OnInit {
     this.testScanStatus.set('اسکن سریع شناسایی شد و تنظیمات پیشوند، پسوند و پایان‌دهنده اعمال شدند.');
   }
   rejectTestScan(message: string): void { this.testScanStatus.set(message); }
+  configStringValue(key: string, field: InputConfigProperty): string {
+    const value = this.configValue(key, field);
+    return value === null || value === undefined ? '' : String(value);
+  }
+
   configValue(key: string, field: InputConfigProperty): unknown {
     const value = this.draft.config[key];
     if (value !== undefined) return value;
