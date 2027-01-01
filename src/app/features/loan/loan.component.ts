@@ -1,4 +1,5 @@
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { SelectComponent } from '../../ui/select/select.component';
 import { isPlatformBrowser } from '@angular/common';
 import { Component, DestroyRef, HostListener, inject, OnInit, PLATFORM_ID, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -64,7 +65,7 @@ const SEARCH_DEBOUNCE_MS = 300;
 @Component({
   selector: 'app-loan',
   standalone: true,
-  imports: [FaIconComponent, RouterLink, 
+  imports: [SelectComponent, FaIconComponent, RouterLink, 
     ReactiveFormsModule,
     FormsModule,
     MatAutocompleteModule,
