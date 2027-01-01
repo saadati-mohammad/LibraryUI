@@ -1,0 +1,19 @@
+<div class="app-tabs" [class.app-tabs-disabled]="disabled">
+  <div class="app-tabs-list" role="tablist" [attr.aria-label]="label"
+    [attr.aria-orientation]="'horizontal'" (keydown)="onKeydown($event)">
+    @for (tab of tabs; track tab.id) {
+      <button type="button" role="tab" class="app-tab"
+        [id]="tabId(tab.id)" [attr.aria-selected]="activeTab === tab.id"
+        [attr.aria-controls]="panelId(tab.id)"
+        [attr.tabindex]="activeTab === tab.id && !tab.disabled ? 0 : -1"
+        [disabled]="disabled || !!tab.disabled"
+        [class.app-tab-active]="activeTab === tab.id"
+        (click)="select(tab)">
+        <span>{{ tab.label }}</span>
+        @if (tab.badge !== undefined && tab.badge !== null) {
+          <span class="app-tab-badge">{{ tab.badge }}</span>
+        }
+      </button>
+    }
+  </div>
+</div>
