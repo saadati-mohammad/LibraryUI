@@ -34,18 +34,12 @@ export class AuditComponent implements OnInit {
 
   events: AuditEvent[] = [];
   entityType = '';
-  action = '';
-  actor = '';
-  fromDate = '';
-  toDate = '';
-  applied = { entityType: '', action: '', actor: '', fromTime: '', toTime: '' };
+  applied = { entityType: '' };
   page = 0;
   requestPage = 0;
   pages = 0;
   loading = false;
-  exporting = false;
   error = '';
-  exportError = '';
 
   ngOnInit(): void {
     this.search();
@@ -53,17 +47,7 @@ export class AuditComponent implements OnInit {
 
   search(): void {
     if (this.loading) return;
-    if (this.fromDate && this.toDate && this.fromDate > this.toDate) {
-      this.error = 'تاریخ شروع باید قبل از تاریخ پایان باشد.';
-      return;
-    }
-    this.applied = {
-      entityType: this.entityType.trim(),
-      action: this.action.trim(),
-      actor: this.actor.trim(),
-      fromTime: this.fromDate ? new Date(`${this.fromDate}T00:00:00`).toISOString() : '',
-      toTime: this.toDate ? new Date(`${this.toDate}T23:59:59.999`).toISOString() : '',
-    };
+    this.applied = { entityType: this.entityType.trim() };
     this.error = '';
     this.load(0);
   }
@@ -97,48 +81,12 @@ export class AuditComponent implements OnInit {
   }
 
   dismissError(): void { this.error = ''; }
-  dismissExportError(): void { this.exportError = ''; }
 
-  exportCsv(): void {
-    if (this.exporting) return;
-    this.exporting = true;
-    this.exportError = '';
-    this.http.get(`${this.url}/export`, {
-      params: this.buildParams(),
-      responseType: 'blob',
-    }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
-      next: blob => {
-        this.exporting = false;
-        if (typeof document === 'undefined' || typeof URL === 'undefined') {
-          this.exportError = 'مرورگر امکان ذخیرهٔ فایل را فراهم نکرد.';
-          return;
-        }
-        const url = URL.createObjectURL(blob);
-        const anchor = document.createElement('a');
-        anchor.href = url;
-        anchor.download = 'audit-events.csv';
-        anchor.hidden = true;
-        document.body.appendChild(anchor);
-        anchor.click();
-        anchor.remove();
-        URL.revokeObjectURL(url);
-      },
-      error: error => {
-        this.exporting = false;
-        this.exportError = apiErrorMessage(error, 'خروجی CSV دریافت نشد.');
-      },
-    });
-  }
 
   private buildParams(page?: number): HttpParams {
     let params = new HttpParams();
     if (page !== undefined) params = params.set('page', page).set('size', 20);
-    const filters = this.applied;
-    if (filters.entityType) params = params.set('entityType', filters.entityType);
-    if (filters.action) params = params.set('action', filters.action);
-    if (filters.actor) params = params.set('actor', filters.actor);
-    if (filters.fromTime) params = params.set('fromTime', filters.fromTime);
-    if (filters.toTime) params = params.set('toTime', filters.toTime);
+    if (this.applied.entityType) params = params.set('entityType', this.applied.entityType);
     return params;
   }
 }
