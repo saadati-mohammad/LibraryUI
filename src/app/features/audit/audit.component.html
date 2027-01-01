@@ -21,10 +21,10 @@
     <button type="submit" [disabled]="loading">اعمال فیلتر</button>
     <button type="button" class="secondary" (click)="exportCsv()" [disabled]="exporting"> {{exporting ? 'در حال آماده‌سازی…' : 'خروجی CSV'}} </button>
   </form>
-  @if(exportError){<p class="error" role="alert">{{exportError}}</p>}
-  @if(error){<p class="error" role="alert">{{error}}</p><button type="button" (click)="load(requestPage)">تلاش دوباره</button>}
-  @if(loading){<p role="status">در حال دریافت رویدادها…</p>}
-  @else if(!events.length && !error){<p>رویدادی با این فیلترها یافت نشد.</p>}
+  @if(exportError){<app-inline-alert kind="error" title="خروجی CSV آماده نشد" [message]="exportError" [dismissible]="true" (dismissed)="dismissExportError()" />}
+  @if(error){<app-inline-alert kind="error" title="دریافت رویدادهای ممیزی ناموفق بود" [message]="error" actionLabel="تلاش دوباره" [dismissible]="true" (actionRequested)="load(requestPage)" (dismissed)="dismissError()" />}
+  @if(loading){<app-loading-state message="در حال دریافت رویدادهای ممیزی…" />}
+  @else if(!events.length && !error){<app-empty-state title="رویدادی یافت نشد" message="با فیلترهای انتخاب‌شده رویدادی برای نمایش وجود ندارد." symbol="⌕" compact />}
 
   <section class="panel" aria-label="فهرست رویدادها">
     @for(event of events; track event.id){
@@ -40,11 +40,6 @@
       </article>
     }
   </section>
-  @if(pages>1){
-    <nav class="row" aria-label="صفحه‌بندی رویدادها">
-      <button type="button" class="secondary" [disabled]="page===0 || loading" (click)="load(page-1)">قبلی</button>
-      <span>{{page+1}} از {{pages}}</span>
-      <button type="button" class="secondary" [disabled]="page+1>=pages || loading" (click)="load(page+1)">بعدی</button>
-    </nav>
-  }
+  <app-pagination [currentPage]="page" [totalPages]="pages" [disabled]="loading"
+    label="صفحه‌بندی رویدادهای ممیزی" (pageChange)="goToPage($event)" />
 </main>
