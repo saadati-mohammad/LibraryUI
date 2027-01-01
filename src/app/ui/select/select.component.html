@@ -8,7 +8,7 @@
     [attr.aria-label]="ariaLabel || null"
     [attr.aria-describedby]="describedBy || null"
     [attr.aria-invalid]="invalid ? 'true' : null"
-    (change)="onChange($event)"
+    (change)="onChangeValue($event)" (blur)="markTouched()"
   >
     @if (placeholder) { <option value="" disabled>{{ placeholder }}</option> }
     <ng-content />
