@@ -8,6 +8,7 @@ import { Meta, Title } from '@angular/platform-browser';
 import { formatFaNumber, normalizePersianSearch } from '../../core/util/persian-text.util';
 import { PublicBook, PublicCategory } from '../../core/model/public-catalog.model';
 import { PublicCatalogService } from '../../core/service/public-catalog.service';
+import { CanonicalUrlService } from '../../core/service/canonical-url.service';
 import { PublicNavComponent } from '../../shared/component/public-nav/public-nav.component';
 import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
 import { BookCoverComponent } from '../../shared/component/book-cover/book-cover.component';
@@ -29,6 +30,7 @@ export class PublicCatalogComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
+  private readonly canonical = inject(CanonicalUrlService);
   readonly books = signal<PublicBook[]>([]);
   readonly view = signal<'grid' | 'list'>('grid');
   readonly categories = signal<PublicCategory[]>([]);
@@ -52,6 +54,11 @@ export class PublicCatalogComponent implements OnInit {
 
   ngOnInit(): void {
     this.title.setTitle('فهرست کتاب‌ها | کتابخانه');
+    this.canonical.set('/catalog');
+    const description = 'جست‌وجو و مرور کتاب‌های ثبت‌شده در فهرست کتابخانه.';
+    this.meta.updateTag({ name: 'description', content: description });
+    this.meta.updateTag({ property: 'og:title', content: 'فهرست کتاب‌ها | کتابخانه' });
+    this.meta.updateTag({ property: 'og:description', content: description });
     this.recentSearches.set(this.readRecentSearches());
     this.suggestTerms.pipe(
       debounceTime(250),
