@@ -1,0 +1,42 @@
+<section class="excel-preview" aria-label="خلاصهٔ پیش‌نمایش فایل" aria-live="polite">
+  <div class="excel-preview-heading">
+    <strong>نتیجهٔ پیش‌نمایش {{ entityLabel }}</strong>
+    <span class="preview-status" [class.preview-expired]="isExpired">
+      {{ isExpired ? 'پیش‌نمایش منقضی شده' : 'پیش‌نمایش دریافت شد' }}
+    </span>
+  </div>
+  <div class="excel-preview-metrics">
+    <div><span>ردیف بررسی‌شده</span><strong>{{ number(result.totalRows) }}</strong></div>
+    <div class="metric-eligible"><span>قابل واردسازی</span><strong>{{ number(result.eligible) }}</strong></div>
+    <div><span>تکراری</span><strong>{{ number(result.skippedDuplicates) }}</strong></div>
+    <div class="metric-invalid"><span>نامعتبر</span><strong>{{ number(result.skippedInvalid) }}</strong></div>
+  </div>
+  @if (result.duplicateRows?.length) {
+    <p class="preview-note">ردیف‌های تکراری: {{ result.duplicateRows?.map(number).join('، ') }}</p>
+  }
+  @if (result.invalidRows?.length) {
+    <details class="preview-issues">
+      <summary>نمایش دلیل خطاهای {{ number(result.invalidRows.length) }} ردیف</summary>
+      <ul>
+        @for (issue of result.invalidRows; track issue.row) {
+          <li>ردیف {{ number(issue.row) }}: {{ issue.reason }}</li>
+        }
+      </ul>
+    </details>
+  }
+  <dl class="preview-metadata">
+    @if (fileFingerprint) {
+      <div><dt>اثر انگشت فایل SHA-256</dt><dd dir="ltr"><code>{{ fileFingerprint.slice(0, 16) }}…</code></dd></div>
+    }
+    @if (expiryLabel) {
+      <div><dt>اعتبار پیش‌نمایش تا</dt><dd>{{ expiryLabel }}</dd></div>
+    }
+  </dl>
+  @if (isExpired) {
+    <p class="preview-warning" role="alert">مهلت پیش‌نمایش تمام شده است. فایل را دوباره پیش‌نمایش کنید.</p>
+  } @else if ((result.eligible ?? 0) <= 0) {
+    <p class="preview-warning" role="status">ردیف قابل‌واردسازی وجود ندارد؛ مرحلهٔ تأیید غیرفعال است.</p>
+  } @else {
+    <p class="preview-note">پیش‌نمایش، نتیجهٔ بررسی اولیه است. سرور هنگام تأیید نهایی نیز اعتبار فایل و داده‌ها را بررسی می‌کند.</p>
+  }
+</section>
