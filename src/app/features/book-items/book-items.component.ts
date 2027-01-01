@@ -15,11 +15,13 @@ import { InlineAlertComponent } from '../../shared/component/inline-alert/inline
 import { EmptyStateComponent } from '../../shared/component/empty-state/empty-state.component';
 import { LoadingStateComponent } from '../../shared/component/loading-state/loading-state.component';
 import { BreadcrumbItem, BreadcrumbsComponent } from '../../shared/component/breadcrumbs/breadcrumbs.component';
+import { SelectComponent } from '../../ui/select/select.component';
+import { CheckboxComponent } from '../../ui/checkbox/checkbox.component';
 
 @Component({
   selector: 'app-book-items',
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [FormsModule, RouterLink, PrintLabelsComponent, InlineAlertComponent, EmptyStateComponent, LoadingStateComponent, BreadcrumbsComponent],
+  imports: [FormsModule, RouterLink, PrintLabelsComponent, InlineAlertComponent, EmptyStateComponent, LoadingStateComponent, BreadcrumbsComponent, SelectComponent, CheckboxComponent],
   templateUrl: './book-items.component.html',
   styles: [`
     .items-page { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
@@ -60,6 +62,13 @@ export class BookItemsComponent implements OnInit {
   readonly selectedLabelIds = new Set<number>();
   labelItems: BookItem[] = [];
   toggleLabel(item: BookItem, checked: boolean): void { if (checked) this.selectedLabelIds.add(item.id); else this.selectedLabelIds.delete(item.id); this.labelItems = []; }
+
+  setBatchStatus(value: string): void {
+    if (this.batchStatuses.includes(value as BookItemStatus)) this.batchStatus = value as BookItemStatus;
+  }
+  setDraftStatus(id: number, value: string): void {
+    if (this.editableStatuses.includes(value as BookItemStatus)) this.drafts[id] = value as BookItemStatus;
+  }
 
   // Row 46: bulk status/location over the label-selected copies.
   batchStatus: BookItemStatus = 'AVAILABLE';
