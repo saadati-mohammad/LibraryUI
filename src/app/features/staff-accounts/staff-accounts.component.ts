@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { finalize } from 'rxjs';
@@ -203,6 +204,8 @@ import { SelectComponent } from '../../ui/select/select.component';
   `],
 })
 export class StaffAccountsComponent implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
+  private loadRequestId = 0;
   private readonly service = inject(StaffAccountService);
   private readonly auth = inject(AuthService);
   readonly accounts = signal<StaffAccount[]>([]);
@@ -279,9 +282,11 @@ export class StaffAccountsComponent implements OnInit {
   }
 
   load(): void {
+    const requestId = ++this.loadRequestId;
     this.loading.set(true); this.error.set(null);
-    this.service.list().subscribe({
+    this.service.list().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: accounts => {
+        if (requestId !== this.loadRequestId) return;
         this.accounts.set(accounts);
         const selectedId = this.selectedAccount()?.id;
         this.page.set(Math.min(this.page(), Math.max(0, Math.ceil(this.filteredAccounts().length / this.pageSize) - 1)));
@@ -289,7 +294,11 @@ export class StaffAccountsComponent implements OnInit {
         this.selectedAccount.set(visible.find(account => account.id === selectedId) ?? visible[0] ?? null);
         this.loading.set(false);
       },
-      error: () => { this.error.set('دریافت حساب‌های کارکنان ممکن نشد.'); this.loading.set(false); },
+      error: () => {
+        if (requestId !== this.loadRequestId) return;
+        this.error.set('دریافت حساب‌های کارکنان ممکن نشد.');
+        this.loading.set(false);
+      },
     });
   }
 
@@ -304,7 +313,7 @@ export class StaffAccountsComponent implements OnInit {
   invite(): void {
     if (this.inviting()) return;
     this.inviting.set(true); this.error.set(null); this.notice.set(null); this.invitationSent.set(null);
-    this.service.invite(this.inviteDraft.email.trim(), this.inviteDraft.role).subscribe({
+    this.service.invite(this.inviteDraft.email.trim(), this.inviteDraft.role).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: response => {
         this.inviting.set(false);
         if (response.success !== true) {
@@ -332,7 +341,7 @@ export class StaffAccountsComponent implements OnInit {
     const request = selected
       ? this.service.update(selected.id, { displayName: this.draft.displayName.trim(), email: this.draft.email.trim(), role: this.draft.role, password: this.draft.password || null })
       : this.service.create({ username: this.draft.username.trim(), displayName: this.draft.displayName.trim(), email: this.draft.email.trim(), password: this.draft.password, role: this.draft.role });
-    request.subscribe({
+    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => { this.saving.set(false); this.notice.set(selected ? 'تغییرات حساب ذخیره شد.' : 'حساب کارمند ساخته شد.'); this.cancelEdit(); this.load(); },
       error: (error: unknown) => { this.saving.set(false); this.error.set(error instanceof HttpErrorResponse && error.status === 409 ? 'این نام کاربری قبلاً استفاده شده است.' : 'ذخیرهٔ حساب انجام نشد؛ اطلاعات را بررسی و دوباره تلاش کنید.'); },
     });
@@ -353,7 +362,7 @@ export class StaffAccountsComponent implements OnInit {
     if (typeof window !== 'undefined' && !window.confirm(`دسترسی «${account.displayName}» غیرفعال شود؟`)) return;
     this.accountBusyId.set(account.id);
     this.error.set(null);
-    this.service.deactivate(account.id).pipe(finalize(() => this.accountBusyId.set(null))).subscribe({
+    this.service.deactivate(account.id).pipe(finalize(() => this.accountBusyId.set(null)), takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.notice.set('حساب غیرفعال شد؛ سوابق آن حفظ شده است.');
         this.load();
@@ -366,7 +375,7 @@ export class StaffAccountsComponent implements OnInit {
     if (this.accountBusyId() !== null || account.active) return;
     this.accountBusyId.set(account.id);
     this.error.set(null);
-    this.service.reactivate(account.id).pipe(finalize(() => this.accountBusyId.set(null))).subscribe({
+    this.service.reactivate(account.id).pipe(finalize(() => this.accountBusyId.set(null)), takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.notice.set('حساب دوباره فعال شد.');
         this.load();
