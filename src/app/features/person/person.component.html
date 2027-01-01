@@ -103,15 +103,13 @@
                   class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400" />
               </div>
               <div>
-                <!-- انتخابگر بومی <select> با mat-select جایگزین شد (صفحه‌کلید، برچسب، RTL). -->
-                <mat-form-field appearance="outline" class="w-full">
-                  <mat-label>وضعیت</mat-label>
-                  <mat-select formControlName="active" id="active">
-                    <mat-option [value]="null">همه</mat-option>
-                    <mat-option [value]="true">فعال</mat-option>
-                    <mat-option [value]="false">غیرفعال</mat-option>
-                  </mat-select>
-                </mat-form-field>
+                <label for="active" class="block text-sm font-medium text-gray-700 mb-1">وضعیت</label>
+                <app-select selectId="active" formControlName="active" valueType="nullable-boolean"
+                  ariaLabel="وضعیت عضو">
+                  <option value="">همه</option>
+                  <option value="true">فعال</option>
+                  <option value="false">غیرفعال</option>
+                </app-select>
               </div>
               <div>
                 <label for="filterAddress" class="block text-sm font-medium text-gray-700 mb-1">نشانی</label>
@@ -352,22 +350,21 @@
             class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400" />
         </div>
         <div>
-          <mat-form-field appearance="outline" class="w-full">
-            <mat-label>طرح عضویت</mat-label>
-            <mat-select id="personMembershipPlan" formControlName="membershipPlanId"
-              [disabled]="membershipPlansLoading || !!membershipPlansError"
-              [attr.aria-invalid]="personForm.get('membershipPlanId')?.hasError('serverValidation') ? 'true' : null"
-              [attr.aria-describedby]="personForm.get('membershipPlanId')?.hasError('serverValidation') ? 'personMembershipPlanError' : null">
-              <mat-option [value]="null">بدون طرح اختصاصی (قواعد پیش‌فرض کتابخانه)</mat-option>
-              @for (plan of membershipPlans; track plan.id) {
-                <mat-option [value]="plan.id" [disabled]="!plan.active">
-                  {{ plan.name }} · {{ plan.loanDays }} روز · سقف {{ plan.maxLoans }} امانت · جریمه روزانه {{ plan.finePerDay }}
-                  @if (!plan.active) { (غیرفعال؛ فقط سوابق قبلی) }
-                </mat-option>
-              }
-            </mat-select>
-            <mat-hint>مدت امانت، سقف امانت/تمدید/رزرو و نرخ جریمهٔ دیرکرد از این طرح خوانده می‌شود.</mat-hint>
-          </mat-form-field>
+          <label for="personMembershipPlan" class="block text-sm font-medium text-gray-700 mb-1">طرح عضویت</label>
+          <app-select selectId="personMembershipPlan" formControlName="membershipPlanId" valueType="number"
+            [disabled]="membershipPlansLoading || !!membershipPlansError"
+            [invalid]="!!personForm.get('membershipPlanId')?.hasError('serverValidation')"
+            [describedBy]="personForm.get('membershipPlanId')?.hasError('serverValidation') ? 'personMembershipPlanError' : ''"
+            ariaLabel="طرح عضویت" placeholder="بدون طرح اختصاصی (قواعد پیش‌فرض کتابخانه)">
+            <option value="">بدون طرح اختصاصی (قواعد پیش‌فرض کتابخانه)</option>
+            @for (plan of membershipPlans; track plan.id) {
+              <option [value]="plan.id" [disabled]="!plan.active">
+                {{ plan.name }} · {{ plan.loanDays }} روز · سقف {{ plan.maxLoans }} امانت · جریمه روزانه {{ plan.finePerDay }}
+                @if (!plan.active) { (غیرفعال؛ فقط سوابق قبلی) }
+              </option>
+            }
+          </app-select>
+          <p class="mt-1 text-sm text-gray-600">مدت امانت، سقف امانت/تمدید/رزرو و نرخ جریمهٔ دیرکرد از این طرح خوانده می‌شود.</p>
           @if (personForm.get('membershipPlanId')?.hasError('serverValidation')) {
             <small id="personMembershipPlanError" class="block text-red-700 text-sm mt-1" role="alert">{{ personForm.get('membershipPlanId')?.getError('serverValidation') }}</small>
           }
