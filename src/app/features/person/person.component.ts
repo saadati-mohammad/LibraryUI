@@ -42,6 +42,7 @@ import { FaIconComponent } from '../../ui/icon/icon.component';
 import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
 import { ScannerInputComponent } from '../../shared/component/scanner-input/scanner-input.component';
 import { LoadingStateComponent } from '../../shared/component/loading-state/loading-state.component';
+import { ExcelImportPreviewComponent } from '../../shared/component/excel-import-preview/excel-import-preview.component';
 
 type PersonFilterKey = keyof PersonFilterModel;
 interface PersonFilterChip {
@@ -64,7 +65,7 @@ export enum FormOperation {
     MatInputModule, MatButtonModule, MatTooltipModule,
     MatMenuModule, MatProgressSpinnerModule, MatExpansionModule, MatCheckboxModule,
     MatSlideToggleModule, MatCardModule, ListComponent, ModalComponent,
-    DateInputComponent, FilePickerComponent, RouterLink, FormsModule, ScannerInputComponent, LoadingStateComponent,
+    DateInputComponent, FilePickerComponent, RouterLink, FormsModule, ScannerInputComponent, LoadingStateComponent, ExcelImportPreviewComponent,
   ],
   templateUrl: './person.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
