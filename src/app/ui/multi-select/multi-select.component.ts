@@ -89,14 +89,12 @@ export class MultiSelectComponent implements ControlValueAccessor {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       if (!this.open) { this.open = true; return; }
-      const option = this.visibleOptions.find(item => !item.disabled
-        && (event.key === 'ArrowDown' ? !this.selected.includes(item.value) : this.selected.includes(item.value)));
-      if (option) this.host.nativeElement.querySelector<HTMLElement>(`[data-option-value="${CSS.escape(option.value)}"]`)?.focus();
+      this.focusOption(event.key === 'ArrowDown' ? 0 : this.visibleOptions.length - 1);
       return;
     }
     if (event.key === 'Enter' && this.open) {
-      const focused = this.host.nativeElement.ownerDocument.activeElement as HTMLElement | null;
-      const value = focused?.getAttribute('data-option-value');
+      const active = this.host.nativeElement.ownerDocument.activeElement as HTMLElement | null;
+      const value = active?.getAttribute('data-option-value');
       const option = value ? this.visibleOptions.find(item => item.value === value) : null;
       const first = option ?? this.visibleOptions.find(item => !item.disabled && !this.selected.includes(item.value));
       if (first && !first.disabled) { event.preventDefault(); this.choose(first); }
@@ -107,12 +105,18 @@ export class MultiSelectComponent implements ControlValueAccessor {
       event.preventDefault();
       const available = this.visibleOptions.filter(item => !item.disabled);
       const index = available.findIndex(item => item.value === option.value);
-      const next = available[index + (event.key === 'ArrowDown' ? 1 : -1)];
-      if (next) this.host.nativeElement.querySelector<HTMLElement>(`[data-option-value="${CSS.escape(next.value)}"]`)?.focus();
+      const delta = event.key === 'ArrowDown' ? 1 : -1;
+      const nextIndex = index < 0 ? 0 : (index + delta + available.length) % available.length;
+      const next = available[nextIndex];
+      if (next) this.focusOption(this.visibleOptions.findIndex(item => item.value === next.value));
     } else if (event.key === 'Escape') {
       this.open = false;
       this.onTouched();
     }
+  }
+  private focusOption(index: number): void {
+    if (!Number.isSafeInteger(index) || index < 0 || index >= this.visibleOptions.length) return;
+    this.host.nativeElement.querySelector<HTMLElement>(`[data-option-index="${index}"]`)?.focus();
   }
   onFocusout(event: FocusEvent): void {
     const next = event.relatedTarget as Node | null;
