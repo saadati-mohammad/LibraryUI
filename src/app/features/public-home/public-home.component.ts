@@ -54,6 +54,7 @@ export class PublicHomeComponent implements OnInit {
     this.meta.updateTag({ name: 'description', content: description });
     this.meta.updateTag({ property: 'og:title', content: 'کتابخانه | کشف کتاب‌های تازه' });
     this.meta.updateTag({ property: 'og:description', content: description });
+    this.meta.updateTag({ name: 'robots', content: 'index,follow' });
     this.loadBooks();
     this.loadPopularBooks();
     this.loadCategories();
