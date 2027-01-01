@@ -58,11 +58,16 @@ export class CollectionRegisterComponent implements OnInit {
     const maxTitle = this.kind === 'theses' ? 400 : 300;
     if (!this.title.trim() || this.title.trim().length > maxTitle || this.requestedBy.length > 254 || this.vendor.length > 200 || this.issn.length > 80 || this.issueLabel.length > 120 || this.author.length > 200 || this.advisor.length > 200 || this.degree.length > 120 || this.repositoryUrl.length > 1000) { this.operationError = 'عنوان و طول فیلدها را بررسی کنید.'; return; }
     const kind = this.kind;
+    const repositoryUrl = kind === 'theses' ? this.validateRepositoryUrl(this.repositoryUrl) : null;
+    if (kind === 'theses' && this.repositoryUrl.trim() && !repositoryUrl) {
+      this.operationError = 'نشانی مخزن باید یک URL معتبر HTTPS و بدون اطلاعات ورود باشد.';
+      return;
+    }
     const body = kind === 'acquisitions' ? { title: this.title.trim(), requestedBy: this.requestedBy.trim() || null, vendor: this.vendor.trim() || null }
       : kind === 'serials' ? { title: this.title.trim(), issn: this.issn.trim() || null, issueLabel: this.issueLabel.trim() || null, expectedDate: this.expectedDate || null }
       : { title: this.title.trim(), author: this.author.trim() || null, advisor: this.advisor.trim() || null,
         degree: this.degree.trim() || null, embargoUntil: this.embargoUntil || null,
-        repositoryUrl: this.validateRepositoryUrl(this.repositoryUrl) };
+        repositoryUrl };
     this.saving = true; this.error = ''; this.operationError = ''; this.message = '';
     this.http.post<RegisterItem>(`${this.url}/${kind}`, body).pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: () => { this.saving = false; this.clear(); this.message = 'رکورد ثبت شد.'; this.load(); },
@@ -74,13 +79,9 @@ export class CollectionRegisterComponent implements OnInit {
     if (!candidate) return null;
     try {
       const url = new URL(candidate);
-      if (url.protocol !== 'https:' || !url.hostname || url.username || url.password) {
-        this.operationError = 'نشانی مخزن باید یک URL معتبر HTTPS و بدون اطلاعات ورود باشد.';
-        return null;
-      }
+      if (url.protocol !== 'https:' || !url.hostname || url.username || url.password) return null;
       return url.toString();
     } catch {
-      this.operationError = 'نشانی مخزن باید یک URL معتبر HTTPS باشد.';
       return null;
     }
   }
