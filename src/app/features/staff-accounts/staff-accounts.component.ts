@@ -11,10 +11,11 @@ import { EmptyStateComponent } from '../../shared/component/empty-state/empty-st
 import { LoadingStateComponent } from '../../shared/component/loading-state/loading-state.component';
 import { PaginationComponent } from '../../shared/component/pagination/pagination.component';
 import { ButtonComponent } from '../../ui/button/button.component';
+import { RadioGroupComponent, RadioOption } from '../../ui/radio-group/radio-group.component';
 
 @Component({
   selector: 'app-staff-accounts',
-  imports: [FormsModule, InlineAlertComponent, EmptyStateComponent, LoadingStateComponent, PaginationComponent, ButtonComponent],
+  imports: [FormsModule, InlineAlertComponent, EmptyStateComponent, LoadingStateComponent, PaginationComponent, ButtonComponent, RadioGroupComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="staff-page" dir="rtl" lang="fa">
@@ -35,9 +36,9 @@ import { ButtonComponent } from '../../ui/button/button.component';
           } @else { <p class="username">نام کاربری: <b dir="ltr">{{editing()!.username}}</b></p> }
           <label>نام نمایشی<input name="displayName" [(ngModel)]="draft.displayName" required maxlength="160" autocomplete="name"></label>
           <label>ایمیل بازیابی<input name="email" [(ngModel)]="draft.email" type="email" required email maxlength="254" autocomplete="email" dir="ltr"></label>
-          <label>نقش دسترسی<select name="role" [(ngModel)]="draft.role" (ngModelChange)="draftRole.set($event)" required>
-            <option value="LIBRARIAN">کتابدار</option><option value="ADMIN">مدیر سیستم</option>
-          </select></label>
+          <app-radio-group groupId="staffRole" label="نقش دسترسی" name="role"
+            [(ngModel)]="draft.role" [options]="staffRoleOptions"
+            (ngModelChange)="draftRole.set($event)" required />
           <label>رمز عبور<input name="password" [(ngModel)]="draft.password" type="password"
             [required]="!editing()" [minlength]="editing() && !draft.password ? null : 12" maxlength="128" autocomplete="new-password"
             [placeholder]="editing() ? 'برای حفظ رمز فعلی خالی بگذارید' : 'حداقل ۱۲ نویسه'"></label>
@@ -60,9 +61,8 @@ import { ButtonComponent } from '../../ui/button/button.component';
         <p class="help">ایمیل و نقش را وارد کنید؛ پیوند یک‌بارمصرف پذیرش مستقیماً به ایمیل کارمند ارسال می‌شود. حساب و رمز فقط پس از تکمیل فرم پذیرش توسط خود کارمند ساخته می‌شوند.</p>
         <form (ngSubmit)="invite()" #inviteForm="ngForm" class="account-form">
           <label>ایمیل کارمند<input name="inviteEmail" [(ngModel)]="inviteDraft.email" type="email" required email maxlength="254" autocomplete="email" dir="ltr"></label>
-          <label>نقش دسترسی<select name="inviteRole" [(ngModel)]="inviteDraft.role" required>
-            <option value="LIBRARIAN">کتابدار</option><option value="ADMIN">مدیر سیستم</option>
-          </select></label>
+          <app-radio-group groupId="inviteRole" label="نقش دسترسی" name="inviteRole"
+            [(ngModel)]="inviteDraft.role" [options]="staffRoleOptions" required />
           <div class="form-actions"><app-button type="submit" [disabled]="inviteForm.invalid" [loading]="inviting()">{{inviting() ? 'در حال ارسال…' : 'ارسال دعوت ایمیلی'}}</app-button></div>
         </form>
         @if (invitationSent()) {
@@ -292,6 +292,10 @@ export class StaffAccountsComponent implements OnInit {
   }
 
   /** Row 86: send a short-lived, one-time invitation link through the configured mail provider. */
+  readonly staffRoleOptions: RadioOption[] = [
+    { value: 'LIBRARIAN', label: 'کتابدار', description: 'مدیریت گردش امانت و عملیات کتابخانه' },
+    { value: 'ADMIN', label: 'مدیر سیستم', description: 'دسترسی مدیریتی بر اساس سیاست سرور' },
+  ];
   readonly inviteDraft = { email: '', role: 'LIBRARIAN' as StaffRole };
   readonly inviting = signal(false);
   readonly invitationSent = signal<string | null>(null);
