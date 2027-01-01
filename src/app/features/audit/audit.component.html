@@ -4,24 +4,12 @@
 
   <form class="row" (ngSubmit)="search()">
     <label>نوع موجودیت
-      <input name="entityType" [(ngModel)]="entityType" maxlength="120" dir="ltr">
-    </label>
-    <label>نوع عملیات
-      <input name="action" [(ngModel)]="action" maxlength="120" dir="ltr">
-    </label>
-    <label>نام کاربر
-      <input name="actor" [(ngModel)]="actor" maxlength="254" dir="ltr">
-    </label>
-    <label>از تاریخ
-      <input name="fromDate" type="date" [(ngModel)]="fromDate">
-    </label>
-    <label>تا تاریخ
-      <input name="toDate" type="date" [(ngModel)]="toDate">
+      <input name="entityType" [(ngModel)]="entityType" maxlength="120" dir="ltr"
+        placeholder="مثلاً Book یا Person" autocomplete="off">
     </label>
     <button type="submit" [disabled]="loading">اعمال فیلتر</button>
-    <button type="button" class="secondary" (click)="exportCsv()" [disabled]="exporting"> {{exporting ? 'در حال آماده‌سازی…' : 'خروجی CSV'}} </button>
+    <p class="intro">API فعلی فقط نوع موجودیت و صفحه را پشتیبانی می‌کند؛ فیلتر عملیات/کاربر/تاریخ و خروجی CSV در سرور موجود نیست و عمداً در این صفحه نمایش داده نمی‌شود.</p>
   </form>
-  @if(exportError){<app-inline-alert kind="error" title="خروجی CSV آماده نشد" [message]="exportError" [dismissible]="true" (dismissed)="dismissExportError()" />}
   @if(error){<app-inline-alert kind="error" title="دریافت رویدادهای ممیزی ناموفق بود" [message]="error" actionLabel="تلاش دوباره" [dismissible]="true" (actionRequested)="load(requestPage)" (dismissed)="dismissError()" />}
   @if(loading){<app-loading-state message="در حال دریافت رویدادهای ممیزی…" />}
   @else if(!events.length && !error){<app-empty-state title="رویدادی یافت نشد" message="با فیلترهای انتخاب‌شده رویدادی برای نمایش وجود ندارد." symbol="⌕" compact />}
