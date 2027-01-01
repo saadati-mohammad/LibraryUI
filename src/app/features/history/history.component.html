@@ -1,6 +1,6 @@
 <main class="admin-page" dir="rtl" lang="fa" [attr.aria-busy]="loading ? 'true' : null">
+  <app-breadcrumbs [items]="breadcrumbItems" />
   <h1>تاریخچهٔ {{ recordTypeLabel }}</h1>
-  <p><a [routerLink]="backUrl">بازگشت به {{ recordTypeLabel }}‌ها</a></p>
   <p class="intro">
     شناسهٔ رکورد: {{ formatNumber(id) }}. فقط فیلدهای مجاز و غیرحساس نمایش داده می‌شوند.
     متن پیام‌ها، اطلاعات محرمانه و داده‌های خصوصی در این صفحه ارائه نمی‌شوند.
@@ -8,31 +8,16 @@
   </p>
 
   @if (loading) {
-    <p role="status">در حال دریافت تاریخچه…</p>
+    <app-loading-state message="در حال دریافت تاریخچه…" />
   } @else if (error) {
-    <p class="error" role="alert">{{ error }}</p>
-    <button type="button" (click)="load()">تلاش دوباره</button>
+    <app-inline-alert kind="error" title="دریافت تاریخچه ناموفق بود"
+      [message]="error" actionLabel="تلاش دوباره" [dismissible]="true"
+      (actionRequested)="load()" (dismissed)="error = ''" />
   } @else if (!rows.length) {
-    <section class="panel"><p>تاریخچه‌ای برای این رکورد موجود نیست.</p></section>
+    <app-empty-state title="تاریخچه‌ای برای این رکورد موجود نیست"
+      message="ممکن است این رکورد پیش از فعال‌شدن ثبت نسخه‌ها ایجاد شده باشد یا تغییری برای نمایش نداشته باشد."
+      symbol="◷" compact />
   } @else {
-    <section aria-label="نسخه‌های ثبت‌شده">
-      @for (row of rows; track row.revision) {
-        <article class="panel" [attr.aria-labelledby]="'revision-' + row.revision">
-          <h2 [id]="'revision-' + row.revision">نسخهٔ {{ formatNumber(row.revision) }}</h2>
-          @if (!row.fields.length) {
-            <p class="intro">در این نسخه فیلد قابل‌نمایشی وجود ندارد.</p>
-          } @else {
-            <dl class="history-fields">
-              @for (field of row.fields; track field.label) {
-                <div>
-                  <dt>{{ field.label }}</dt>
-                  <dd>{{ field.value }}</dd>
-                </div>
-              }
-            </dl>
-          }
-        </article>
-      }
-    </section>
+    <app-timeline [items]="timelineItems" ariaLabel="نسخه‌های ثبت‌شده" />
   }
 </main>
