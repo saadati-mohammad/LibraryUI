@@ -6,6 +6,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { apiErrorMessage } from '../../core/util/api-error.util';
 import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
+import { ButtonComponent } from '../../ui/button/button.component';
 
 interface IdentityActionResponse {
   success?: boolean;
@@ -14,7 +15,7 @@ interface IdentityActionResponse {
 
 @Component({
   selector: 'app-identity-action',
-  imports: [FormsModule, RouterLink, InlineAlertComponent],
+  imports: [FormsModule, RouterLink, InlineAlertComponent, ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="page" dir="rtl" lang="fa">
@@ -66,9 +67,9 @@ interface IdentityActionResponse {
             <p class="help">رمز عبور باید حداقل ۱۲ نویسه داشته باشد. آن را با کسی به اشتراک نگذارید.</p>
           }
 
-          <button type="submit" [disabled]="saving || identityForm.invalid">
+          <app-button type="submit" [disabled]="identityForm.invalid" [loading]="saving">
             {{ saving ? 'در حال ثبت…' : invitation ? 'ساخت حساب و پذیرش دعوت' : 'تأیید ایمیل' }}
-          </button>
+          </app-button>
         </form>
       }
 
