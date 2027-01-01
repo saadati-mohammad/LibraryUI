@@ -1,0 +1,22 @@
+:host { display: inline-block; min-width: 0; max-width: 100%; }
+.app-checkbox { display: inline-flex; align-items: center; gap: .65rem; min-height: 44px; max-width: 100%; color: var(--app-light-text-primary); cursor: pointer; }
+.app-checkbox-input { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; clip-path: inset(50%); }
+.app-checkbox-indicator { display: inline-grid; flex: 0 0 1.25rem; width: 1.25rem; height: 1.25rem; place-items: center; border: 1.5px solid var(--app-light-border-color-stronger); border-radius: .32rem; background: var(--app-light-bg-primary); color: var(--app-on-brand); font-size: .9rem; font-weight: 900; }
+.app-checkbox-input:checked + .app-checkbox-indicator { border-color: var(--app-brand-primary); background: var(--app-brand-primary); }
+.app-checkbox-input:focus-visible + .app-checkbox-indicator { outline: 3px solid var(--app-brand-link); outline-offset: 3px; }
+.app-checkbox-copy { display: grid; min-width: 0; gap: .12rem; }
+.app-checkbox-copy strong { font-size: .9rem; font-weight: 700; }
+.app-checkbox-copy small { color: var(--app-light-text-secondary); font-size: .77rem; line-height: 1.5; }
+.app-checkbox-disabled { opacity: .58; cursor: not-allowed; }
+.app-checkbox-switch .app-checkbox-indicator { position: relative; width: 2.45rem; height: 1.35rem; flex-basis: 2.45rem; border-radius: 999px; background: var(--app-light-border-color-stronger); transition: background-color 140ms ease; }
+.app-checkbox-switch .app-checkbox-indicator::after { content: ''; position: absolute; inset-block-start: .16rem; inset-inline-start: .16rem; width: 1rem; height: 1rem; border-radius: 50%; background: var(--app-light-bg-primary); box-shadow: 0 1px 3px rgb(0 0 0 / .2); transition: transform 140ms ease; }
+.app-checkbox-switch .app-checkbox-input:checked + .app-checkbox-indicator { background: var(--app-brand-primary); }
+.app-checkbox-switch .app-checkbox-input:checked + .app-checkbox-indicator::after { transform: translateX(-1.1rem); }
+[data-theme='dark'] .app-checkbox { color: var(--app-dark-text-primary); }
+[data-theme='dark'] .app-checkbox-indicator { border-color: var(--app-dark-border-color-stronger); background: var(--app-dark-bg-tertiary); }
+[data-theme='dark'] .app-checkbox-input:checked + .app-checkbox-indicator { border-color: var(--app-brand-600); background: var(--app-brand-600); }
+[data-theme='dark'] .app-checkbox-copy small { color: var(--app-dark-text-secondary); }
+[data-theme='dark'] .app-checkbox-switch .app-checkbox-indicator { background: var(--app-dark-border-color-stronger); }
+[data-theme='dark'] .app-checkbox-switch .app-checkbox-input:checked + .app-checkbox-indicator { background: var(--app-brand-600); }
+@media (prefers-reduced-motion: reduce) { .app-checkbox-switch .app-checkbox-indicator, .app-checkbox-switch .app-checkbox-indicator::after { transition: none; } }
+@media (forced-colors: active) { .app-checkbox-indicator { border: 1px solid CanvasText; } .app-checkbox-input:checked + .app-checkbox-indicator { background: Highlight; color: HighlightText; } .app-checkbox-input:focus-visible + .app-checkbox-indicator { outline: 2px solid Highlight; } }
