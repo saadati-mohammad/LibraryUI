@@ -11,13 +11,17 @@ import { PaginatedResponse } from '../../core/model/paginated-response.model';
 import { AuthService } from '../../core/service/auth.service';
 import { apiErrorMessage } from '../../core/util/api-error.util';
 import { ConfirmationService } from '../../shared/service/confirmation.service';
+import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
+import { EmptyStateComponent } from '../../shared/component/empty-state/empty-state.component';
+import { LoadingStateComponent } from '../../shared/component/loading-state/loading-state.component';
+import { PaginationComponent } from '../../shared/component/pagination/pagination.component';
 
 interface Envelope<T> { success: boolean; message?: string; data?: T; hasMore?: boolean; }
 interface Attachment { id: number; originalFileName: string | null; fileSize: number | null; }
 interface Message { id: number; sender: string; recipient: string; message: string; subject: string | null; createDate: string | null; messageStatus: string | null; attachments: Attachment[] | null; }
 interface SocketEvent { id?: string; sender?: string; recipient?: string; message?: string; messageType?: string; timestamp?: number; }
 
-@Component({ selector: 'app-messages', imports: [FormsModule, RouterLink], changeDetection: ChangeDetectionStrategy.Eager, templateUrl: './messages.component.html', styleUrl: '../admin/admin-page.css' })
+@Component({ selector: 'app-messages', imports: [FormsModule, RouterLink, InlineAlertComponent, EmptyStateComponent, LoadingStateComponent, PaginationComponent], changeDetection: ChangeDetectionStrategy.Eager, templateUrl: './messages.component.html', styleUrl: '../admin/admin-page.css' })
 export class MessagesComponent implements OnInit {
   private readonly auth = inject(AuthService); private readonly http = inject(HttpClient); private readonly destroy = inject(DestroyRef); private readonly confirm = inject(ConfirmationService);
   private readonly base = `${environment.apiUrl}/messages`; private readonly fileBase = `${environment.apiUrl}/v1/files`;
@@ -55,7 +59,7 @@ export class MessagesComponent implements OnInit {
     this.activeRecipient = recipient; this.uncertain = false; this.error = ''; this.notice = ''; this.editId = null; this.attachmentMessage = null; this.load(0);
   }
   load(page = 0): void {
-    if (!this.activeRecipient || page < 0) return;
+    if (!this.activeRecipient || !Number.isSafeInteger(page) || page < 0 || (this.pages > 0 && page >= this.pages)) return;
     this.request?.unsubscribe(); this.loading = true; this.error = '';
     const params = new HttpParams().set('recipientUsername', this.activeRecipient).set('page', page).set('size', 20);
     this.request = this.http.get<Envelope<PaginatedResponse<Message>>>(`${this.base}/conversation`, { params }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
@@ -63,6 +67,14 @@ export class MessagesComponent implements OnInit {
       error: error => { this.loading = false; this.error = apiErrorMessage(error, 'دریافت مکالمه ممکن نشد.'); },
     });
   }
+  goToPage(page: number): void {
+    if (!Number.isSafeInteger(page) || page < 0 || page >= this.pages || this.loading) return;
+    this.load(page);
+  }
+
+  dismissError(): void { this.error = ''; }
+  dismissAttachmentError(): void { this.attachmentError = ''; }
+
   send(): void {
     const text = this.text.trim(); const sender = this.username();
     if (!sender || !this.activeRecipient || !this.connected || !this.client?.connected || this.pending || this.uncertain || !text || text.length > 4000 || this.subject.length > 200) { this.error = 'اتصال، مخاطب و متن پیام را بررسی کنید.'; return; }
