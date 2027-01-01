@@ -1,0 +1,16 @@
+<span class="app-select-shell">
+  <select
+    class="app-select"
+    [id]="selectId"
+    [value]="value"
+    [disabled]="disabled"
+    [required]="required"
+    [attr.aria-label]="ariaLabel || null"
+    [attr.aria-describedby]="describedBy || null"
+    [attr.aria-invalid]="invalid ? 'true' : null"
+    (change)="onChange($event)"
+  >
+    @if (placeholder) { <option value="" disabled>{{ placeholder }}</option> }
+    <ng-content />
+  </select>
+</span>
