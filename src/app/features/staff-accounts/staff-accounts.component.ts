@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
+import { finalize } from 'rxjs';
 import { AuthService } from '../../core/service/auth.service';
 import { StaffAccountService } from '../../core/service/staff-account.service';
 import { StaffAccount, StaffRole } from '../../core/model/staff-account.model';
@@ -72,9 +73,9 @@ import { ButtonComponent } from '../../ui/button/button.component';
         <app-button type="button" variant="secondary" size="small" [disabled]="loading()" [loading]="loading()" (pressed)="load()">به‌روزرسانی</app-button></div>
         <div class="list-filters">
           <label for="accountSearch">جست‌وجوی نام، نام کاربری یا ایمیل</label>
-          <input id="accountSearch" type="search" [value]="query()" (input)="query.set($any($event.target).value); page.set(0)" autocomplete="off" />
+          <input id="accountSearch" type="search" [value]="query()" (input)="setQuery($any($event.target).value)" autocomplete="off" />
           <label for="accountState">وضعیت حساب</label>
-          <select id="accountState" [value]="stateFilter()" (change)="stateFilter.set($any($event.target).value); page.set(0)">
+          <select id="accountState" [value]="stateFilter()" (change)="setStateFilter($any($event.target).value)">
             <option value="active">فعال</option><option value="all">همه</option><option value="inactive">غیرفعال</option>
           </select>
         </div>
@@ -186,6 +187,17 @@ import { ButtonComponent } from '../../ui/button/button.component';
     .account-row{display:grid;grid-template-columns:minmax(160px,1fr) auto auto auto;gap:16px;align-items:center;padding:14px;border:1px solid var(--app-brand-300);border-radius:12px}
     .account-row.inactive{background:var(--app-page-bg);color:var(--app-text-muted)}.identity h3{margin:0;font-size:1rem}.identity p{margin:5px 0 0;color:var(--app-text-muted);text-align:left;font-size:.9rem}.role,.state{white-space:nowrap}.state{padding:5px 10px;border-radius:99px;background:var(--app-success-bg);color:var(--app-brand-text);font-size:.85rem}.state.off{background:var(--app-page-bg);color:var(--app-text-muted)}.row-actions{display:flex;gap:8px}.notice,.error{padding:12px 15px;border-radius:10px}.notice{background:var(--app-success-bg);color:var(--app-success-text)}.error{background:var(--app-danger-bg);color:var(--app-danger-text)}
     @media(max-width:720px){.account-form,.list-filters{grid-template-columns:1fr}.account-row{grid-template-columns:1fr auto;gap:10px}.identity{grid-column:1}.role{grid-column:1}.state{grid-column:2;grid-row:1}.row-actions{grid-column:1/-1;flex-wrap:wrap}.row-actions button{flex:1}}
+
+    /* Final overrides for the new master/detail layout. */
+    .account-row{grid-template-columns:minmax(0,1fr) auto;align-items:start}
+    .account-row.selected{border-color:var(--app-brand-primary)}
+    .row-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    .account-detail{position:sticky;top:1rem;margin:0}
+    .account-detail .row-actions{margin-top:1rem}
+    .account-list{display:grid;gap:10px;align-content:start}
+    @media(max-width:900px){.staff-master-detail{grid-template-columns:1fr}.account-detail{position:static}}
+    @media(max-width:720px){.account-row{grid-template-columns:1fr}.account-select{align-items:flex-start;flex-wrap:wrap}.account-row .row-actions{grid-column:1/-1}.account-detail-fields>div{grid-template-columns:1fr;gap:3px}}
+
   `],
 })
 export class StaffAccountsComponent implements OnInit {
@@ -207,6 +219,27 @@ export class StaffAccountsComponent implements OnInit {
   readonly page = signal(0);
   readonly pageSize = 10;
   readonly selectedAccount = signal<StaffAccount | null>(null);
+  readonly accountBusyId = signal<number | null>(null);
+
+  setQuery(value: string): void {
+    this.query.set(value);
+    this.page.set(0);
+    this.syncSelectionToVisiblePage();
+  }
+
+  setStateFilter(value: string): void {
+    if (value !== 'all' && value !== 'active' && value !== 'inactive') return;
+    this.stateFilter.set(value);
+    this.page.set(0);
+    this.syncSelectionToVisiblePage();
+  }
+
+  private syncSelectionToVisiblePage(): void {
+    const visible = this.visibleAccounts();
+    if (!visible.some(account => account.id === this.selectedAccount()?.id)) {
+      this.selectedAccount.set(visible[0] ?? null);
+    }
+  }
   totalPages(): number { return Math.ceil(this.filteredAccounts().length / this.pageSize); }
   visibleAccounts(): StaffAccount[] {
     const start = this.page() * this.pageSize;
@@ -215,8 +248,7 @@ export class StaffAccountsComponent implements OnInit {
   setPage(page: number): void {
     if (!Number.isSafeInteger(page) || page < 0 || page >= this.totalPages()) return;
     this.page.set(page);
-    const visible = this.visibleAccounts();
-    if (!visible.some(account => account.id === this.selectedAccount()?.id)) this.selectedAccount.set(visible[0] ?? null);
+    this.syncSelectionToVisiblePage();
   }
   selectAccount(account: StaffAccount): void { this.selectedAccount.set(account); }
   formatAccountDate(value: string): string {
@@ -250,9 +282,9 @@ export class StaffAccountsComponent implements OnInit {
       next: accounts => {
         this.accounts.set(accounts);
         const selectedId = this.selectedAccount()?.id;
-        const selected = selectedId ? accounts.find(account => account.id === selectedId) : null;
-        this.selectedAccount.set(selected ?? accounts[0] ?? null);
         this.page.set(Math.min(this.page(), Math.max(0, Math.ceil(this.filteredAccounts().length / this.pageSize) - 1)));
+        const visible = this.visibleAccounts();
+        this.selectedAccount.set(visible.find(account => account.id === selectedId) ?? visible[0] ?? null);
         this.loading.set(false);
       },
       error: () => { this.error.set('دریافت حساب‌های کارکنان ممکن نشد.'); this.loading.set(false); },
@@ -311,17 +343,29 @@ export class StaffAccountsComponent implements OnInit {
   cancelEdit(): void { this.editing.set(null); this.draft = this.emptyDraft(); this.draftRole.set(this.draft.role); }
 
   deactivate(account: StaffAccount): void {
-    if (!window.confirm(`دسترسی «${account.displayName}» غیرفعال شود؟`)) return;
-    this.service.deactivate(account.id).subscribe({
-      next: () => { this.notice.set('حساب غیرفعال شد؛ سوابق آن حفظ شده است.'); this.load(); },
-      error: () => this.error.set('غیرفعال‌سازی حساب انجام نشد.'),
+    if (this.accountBusyId() !== null || !account.active) return;
+    if (typeof window !== 'undefined' && !window.confirm(`دسترسی «${account.displayName}» غیرفعال شود؟`)) return;
+    this.accountBusyId.set(account.id);
+    this.error.set(null);
+    this.service.deactivate(account.id).pipe(finalize(() => this.accountBusyId.set(null))).subscribe({
+      next: () => {
+        this.notice.set('حساب غیرفعال شد؛ سوابق آن حفظ شده است.');
+        this.load();
+      },
+      error: () => this.error.set('غیرفعال‌سازی حساب انجام نشد؛ فهرست را بازخوانی و وضعیت را بررسی کنید.'),
     });
   }
 
   reactivate(account: StaffAccount): void {
-    this.service.reactivate(account.id).subscribe({
-      next: () => { this.notice.set('حساب دوباره فعال شد.'); this.load(); },
-      error: () => this.error.set('فعال‌سازی حساب انجام نشد.'),
+    if (this.accountBusyId() !== null || account.active) return;
+    this.accountBusyId.set(account.id);
+    this.error.set(null);
+    this.service.reactivate(account.id).pipe(finalize(() => this.accountBusyId.set(null))).subscribe({
+      next: () => {
+        this.notice.set('حساب دوباره فعال شد.');
+        this.load();
+      },
+      error: () => this.error.set('فعال‌سازی حساب انجام نشد؛ فهرست را بازخوانی و وضعیت را بررسی کنید.'),
     });
   }
 
