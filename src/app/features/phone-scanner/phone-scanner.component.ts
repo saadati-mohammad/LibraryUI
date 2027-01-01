@@ -4,11 +4,12 @@ import { environment } from '../../../environments/environment';
 import { PhoneBarcodeRelayService } from '../../core/service/phone-barcode-relay.service';
 import { isValidIsbn, normalizeIsbn } from '../../core/util/isbn.util';
 import { CameraBarcodeScannerService, SQUARE_GUIDE_VIEWFINDER } from '../../core/service/camera-barcode-scanner.service';
+import { ScannerInputComponent } from '../../shared/component/scanner-input/scanner-input.component';
 
 @Component({
   selector: 'app-phone-scanner',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, ScannerInputComponent],
   providers: [CameraBarcodeScannerService],
   template: `
     <main class="phone-page" dir="rtl" lang="fa">
@@ -70,9 +71,15 @@ import { CameraBarcodeScannerService, SQUARE_GUIDE_VIEWFINDER } from '../../core
           </div>
           <label for="phoneBarcode">یا از اسکنر بلوتوثی/USB متصل به گوشی یا صفحه‌کلید استفاده کنید</label>
           <div class="manual-row">
-            <input #barcodeInput id="phoneBarcode" type="text" inputmode="numeric" autocomplete="off"
-              [value]="barcodeValue" (input)="barcodeValue = $any($event.target).value"
-              (keydown.enter)="$event.preventDefault(); submitBarcode()" placeholder="ISBN و سپس Enter" />
+            <app-scanner-input inputId="phoneBarcode" name="phoneBarcode"
+              label="ورود ISBN با اسکنر متصل یا صفحه‌کلید" [value]="barcodeValue"
+              (valueChange)="barcodeValue = $event"
+              (scanDetected)="submitBarcode($event)"
+              (scanRejected)="statusMessage = $event"
+              (enterPressed)="submitBarcode()"
+              placeholder="ISBN و سپس Enter" inputMode="numeric" direction="ltr"
+              hint="ورود دستی با Enter یا اسکنر HID متصل به گوشی؛ اسکن دوربین از بخش بالاست."
+              inputClass="phone-scanner-input" />
             <button type="button" class="primary" (click)="submitBarcode()" [disabled]="sending">
               {{sending ? 'در حال ارسال…' : pendingBarcodes.length ? 'ارسال دوبارهٔ صف (' + pendingBarcodes.length + ')' : 'ارسال'}}
             </button>
