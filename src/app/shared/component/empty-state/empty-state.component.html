@@ -13,8 +13,6 @@
     }
   </div>
   @if (actionLabel) {
-    <button type="button" [disabled]="actionDisabled" (click)="actionRequested.emit()">
-      {{ actionLabel }}
-    </button>
+    <app-button [disabled]="actionDisabled" (pressed)="actionRequested.emit()">{{ actionLabel }}</app-button>
   }
 </section>
