@@ -24,9 +24,12 @@
       <fieldset class="preference-fields" [disabled]="preferencesLoading || preferencesSaving">
       <legend>کانال‌های اعلان و بازهٔ سکوت</legend>
       <div class="preference-options">
-        <label><input type="checkbox" name="emailEnabled" [(ngModel)]="notificationPreferences.emailEnabled"> ایمیل</label>
-        <label><input type="checkbox" name="smsEnabled" [(ngModel)]="notificationPreferences.smsEnabled"> پیامک</label>
-        <label><input type="checkbox" name="pushEnabled" [(ngModel)]="notificationPreferences.pushEnabled"> اعلان Push</label>
+        <app-checkbox inputId="emailEnabled" label="ایمیل" name="emailEnabled"
+          [(ngModel)]="notificationPreferences.emailEnabled" appearance="switch" />
+        <app-checkbox inputId="smsEnabled" label="پیامک" name="smsEnabled"
+          [(ngModel)]="notificationPreferences.smsEnabled" appearance="switch" />
+        <app-checkbox inputId="pushEnabled" label="اعلان Push" name="pushEnabled"
+          [(ngModel)]="notificationPreferences.pushEnabled" appearance="switch" />
       </div>
       <fieldset class="quiet-hours">
         <legend>ساعت سکوت (اختیاری)</legend>
