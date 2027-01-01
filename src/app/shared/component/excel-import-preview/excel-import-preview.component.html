@@ -1,4 +1,4 @@
-<section class="excel-preview" aria-label="خلاصهٔ پیش‌نمایش فایل" aria-live="polite">
+<section class="excel-preview" aria-label="خلاصهٔ پیش‌نمایش فایل" aria-live="polite" [attr.data-testid]="testId || null">
   <div class="excel-preview-heading">
     <strong>نتیجهٔ پیش‌نمایش {{ entityLabel }}</strong>
     <span class="preview-status" [class.preview-expired]="isExpired">
