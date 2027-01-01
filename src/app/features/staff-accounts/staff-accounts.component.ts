@@ -5,17 +5,26 @@ import { AuthService } from '../../core/service/auth.service';
 import { StaffAccountService } from '../../core/service/staff-account.service';
 import { StaffAccount, StaffRole } from '../../core/model/staff-account.model';
 import { Permission, permissionLabel as labelForPermission, permissionsForRole } from '../../core/security/permissions';
+import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
+import { EmptyStateComponent } from '../../shared/component/empty-state/empty-state.component';
+import { LoadingStateComponent } from '../../shared/component/loading-state/loading-state.component';
+import { PaginationComponent } from '../../shared/component/pagination/pagination.component';
+import { ButtonComponent } from '../../ui/button/button.component';
 
 @Component({
   selector: 'app-staff-accounts',
-  imports: [FormsModule],
+  imports: [FormsModule, InlineAlertComponent, EmptyStateComponent, LoadingStateComponent, PaginationComponent, ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="staff-page" dir="rtl" lang="fa">
       <header class="page-heading"><div><p class="eyebrow">تنظیمات دسترسی</p><h1>حساب‌های کارکنان</h1>
         <p>حساب بسازید، نقش دسترسی را تغییر دهید یا دسترسی را موقتاً غیرفعال کنید.</p></div></header>
       @if (notice()) { <p class="notice" role="status">{{notice()}}</p> }
-      @if (error()) { <p class="error" role="alert">{{error()}}</p> }
+      @if (error()) {
+        <app-inline-alert kind="error" title="عملیات حساب کارکنان ناموفق بود"
+          [message]="error() || ''" [dismissible]="true"
+          (dismissed)="error.set(null)" />
+      }
       <section class="panel" aria-labelledby="formTitle">
         <h2 id="formTitle">{{editing() ? 'ویرایش حساب' : 'ساخت حساب کارکنان'}}</h2>
         <form (ngSubmit)="save()" #form="ngForm" class="account-form">
@@ -31,8 +40,8 @@ import { Permission, permissionLabel as labelForPermission, permissionsForRole }
           <label>رمز عبور<input name="password" [(ngModel)]="draft.password" type="password"
             [required]="!editing()" [minlength]="editing() && !draft.password ? null : 12" maxlength="128" autocomplete="new-password"
             [placeholder]="editing() ? 'برای حفظ رمز فعلی خالی بگذارید' : 'حداقل ۱۲ نویسه'"></label>
-          <div class="form-actions"><button class="primary" [disabled]="saving() || form.invalid">{{saving() ? 'در حال ذخیره…' : editing() ? 'ذخیره تغییرات' : 'ایجاد حساب'}}</button>
-            @if (editing()) { <button type="button" class="secondary" (click)="cancelEdit()">انصراف</button> }</div>
+          <div class="form-actions"><app-button type="submit" [disabled]="form.invalid" [loading]="saving()">{{saving() ? 'در حال ذخیره…' : editing() ? 'ذخیره تغییرات' : 'ایجاد حساب'}}</app-button>
+            @if (editing()) { <app-button type="button" variant="secondary" (pressed)="cancelEdit()">انصراف</app-button> }</div>
         </form>
         <p class="help">رمز عبور حداقل ۱۲ نویسه است و به‌صورت هش‌شده ذخیره می‌شود. حساب غیرفعال حذف نمی‌شود و سوابقش باقی می‌ماند.</p>
         <div class="effective-permissions">
@@ -53,44 +62,112 @@ import { Permission, permissionLabel as labelForPermission, permissionsForRole }
           <label>نقش دسترسی<select name="inviteRole" [(ngModel)]="inviteDraft.role" required>
             <option value="LIBRARIAN">کتابدار</option><option value="ADMIN">مدیر سیستم</option>
           </select></label>
-          <div class="form-actions"><button class="primary" [disabled]="inviting() || inviteForm.invalid">{{inviting() ? 'در حال ارسال…' : 'ارسال دعوت ایمیلی'}}</button></div>
+          <div class="form-actions"><app-button type="submit" [disabled]="inviteForm.invalid" [loading]="inviting()">{{inviting() ? 'در حال ارسال…' : 'ارسال دعوت ایمیلی'}}</app-button></div>
         </form>
         @if (invitationSent()) {
           <p class="notice invite-result" role="status">{{invitationSent()}}</p>
         }
       </section>
       <section class="panel" aria-labelledby="listTitle"><div class="section-heading"><h2 id="listTitle">فهرست حساب‌ها</h2>
-        <button type="button" class="secondary" (click)="load()" [disabled]="loading()">به‌روزرسانی</button></div>
+        <app-button type="button" variant="secondary" size="small" [disabled]="loading()" [loading]="loading()" (pressed)="load()">به‌روزرسانی</app-button></div>
         <div class="list-filters">
           <label for="accountSearch">جست‌وجوی نام، نام کاربری یا ایمیل</label>
-          <input id="accountSearch" type="search" [value]="query()" (input)="query.set($any($event.target).value)" autocomplete="off" />
+          <input id="accountSearch" type="search" [value]="query()" (input)="query.set($any($event.target).value); page.set(0)" autocomplete="off" />
           <label for="accountState">وضعیت حساب</label>
-          <select id="accountState" [value]="stateFilter()" (change)="stateFilter.set($any($event.target).value)">
+          <select id="accountState" [value]="stateFilter()" (change)="stateFilter.set($any($event.target).value); page.set(0)">
             <option value="active">فعال</option><option value="all">همه</option><option value="inactive">غیرفعال</option>
           </select>
         </div>
-        @if (loading()) { <p role="status">در حال دریافت حساب‌ها…</p> }
-        @else if (!accounts().length) { <p class="empty">هنوز حساب کارمندی ساخته نشده است.</p> }
-        @else if (!filteredAccounts().length) { <p class="empty" role="status">حسابی با این جست‌وجو و وضعیت پیدا نشد.</p> }
-        <div class="account-list">
-          @for (account of filteredAccounts(); track account.id) {
-            <article class="account-row" [class.inactive]="!account.active">
-              <div class="identity"><h3>{{account.displayName}}</h3><p dir="ltr">{{account.username}}</p>@if (account.email) { <p dir="ltr">{{account.email}}</p> }</div>
-              <span class="role">{{account.role === 'ADMIN' ? 'مدیر سیستم' : 'کتابدار'}}</span>
-              <span class="state" [class.off]="!account.active">{{account.active ? 'فعال' : 'غیرفعال'}}</span>
-              <div class="row-actions"><button type="button" class="secondary" (click)="edit(account)">ویرایش</button>
-                @if (account.username.toLowerCase() !== (currentUsername() ?? '').toLowerCase()) {
-                  @if (account.active) { <button type="button" class="danger" (click)="deactivate(account)">غیرفعال‌سازی</button> }
-                  @else { <button type="button" class="secondary" (click)="reactivate(account)">فعال‌سازی</button> }
-                }
-              </div>
-            </article>
-          }
-        </div>
+        @if (loading()) {
+          <app-loading-state message="در حال دریافت حساب‌های کارکنان…" size="small" align="start" />
+        } @else if (!accounts().length) {
+          <app-empty-state title="هنوز حساب کارمندی ساخته نشده است"
+            message="می‌توانید یک حساب بسازید یا از دعوت ایمیلی استفاده کنید."
+            symbol="♙" compact />
+        } @else if (!filteredAccounts().length) {
+          <app-empty-state title="حسابی پیدا نشد"
+            message="عبارت جست‌وجو یا وضعیت حساب را تغییر دهید."
+            symbol="⌕" compact />
+        } @else {
+          <div class="staff-master-detail">
+            <div class="account-list" aria-label="فهرست حساب‌های کارکنان">
+              @for (account of visibleAccounts(); track account.id) {
+                <article class="account-row" [class.inactive]="!account.active"
+                  [class.selected]="selectedAccount()?.id === account.id">
+                  <button type="button" class="account-select"
+                    [attr.aria-pressed]="selectedAccount()?.id === account.id"
+                    (click)="selectAccount(account)">
+                    <span class="identity"><strong>{{account.displayName}}</strong><small dir="ltr">{{account.username}}</small>
+                      @if (account.email) { <small dir="ltr">{{account.email}}</small> }
+                    </span>
+                    <span class="role" [class.role-admin]="account.role === 'ADMIN'">{{account.role === 'ADMIN' ? 'مدیر سیستم' : 'کتابدار'}}</span>
+                    <span class="state" [class.off]="!account.active">{{account.active ? 'فعال' : 'غیرفعال'}}</span>
+                  </button>
+                  <div class="row-actions">
+                    <app-button type="button" variant="secondary" size="small" (pressed)="edit(account)">ویرایش</app-button>
+                    @if (account.username.toLowerCase() !== (currentUsername() ?? '').toLowerCase()) {
+                      @if (account.active) { <app-button type="button" variant="danger" size="small" (pressed)="deactivate(account)">غیرفعال‌سازی</app-button> }
+                      @else { <app-button type="button" variant="secondary" size="small" (pressed)="reactivate(account)">فعال‌سازی</app-button> }
+                    }
+                  </div>
+                </article>
+              }
+            </div>
+            <aside class="account-detail panel" aria-labelledby="selectedAccountHeading">
+              @if (selectedAccount(); as account) {
+                <div class="detail-heading">
+                  <div><p class="eyebrow">جزئیات حساب</p><h3 id="selectedAccountHeading">{{account.displayName}}</h3></div>
+                  <span class="state" [class.off]="!account.active">{{account.active ? 'فعال' : 'غیرفعال'}}</span>
+                </div>
+                <dl class="account-detail-fields">
+                  <div><dt>نام کاربری</dt><dd dir="ltr">{{account.username}}</dd></div>
+                  <div><dt>ایمیل</dt><dd dir="ltr">{{account.email || 'ثبت نشده'}}</dd></div>
+                  <div><dt>نقش</dt><dd>{{account.role === 'ADMIN' ? 'مدیر سیستم' : 'کتابدار'}}</dd></div>
+                  <div><dt>تاریخ ایجاد</dt><dd>{{formatAccountDate(account.createdAt)}}</dd></div>
+                  <div><dt>آخرین به‌روزرسانی</dt><dd>{{formatAccountDate(account.updatedAt)}}</dd></div>
+                </dl>
+                <div class="detail-note">
+                  <strong>اطلاعات امنیتی تکمیلی در دسترس نیست</strong>
+                  <p>قرارداد فعلی حساب کارکنان، زمان آخرین ورود و وضعیت احراز هویت دومرحله‌ای را ارائه نمی‌کند؛ این موارد در این صفحه حدس زده نمی‌شوند.</p>
+                </div>
+                <div class="row-actions">
+                  <app-button type="button" variant="secondary" (pressed)="edit(account)">ویرایش حساب</app-button>
+                  @if (account.username.toLowerCase() !== (currentUsername() ?? '').toLowerCase()) {
+                    @if (account.active) { <app-button type="button" variant="danger" (pressed)="deactivate(account)">غیرفعال‌سازی</app-button> }
+                    @else { <app-button type="button" variant="secondary" (pressed)="reactivate(account)">فعال‌سازی</app-button> }
+                  }
+                </div>
+              } @else {
+                <app-empty-state title="حسابی انتخاب نشده است"
+                  message="برای مشاهدهٔ جزئیات، یک حساب را از فهرست انتخاب کنید."
+                  symbol="♙" compact />
+              }
+            </aside>
+          </div>
+          <app-pagination [currentPage]="page()" [totalPages]="totalPages()"
+            [disabled]="loading()" label="صفحه‌بندی حساب‌های کارکنان"
+            (pageChange)="setPage($event)" />
+        }
       </section>
     </main>
   `,
   styles: [`
+    .staff-master-detail{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(280px,.8fr);gap:16px;align-items:start;margin-top:18px}
+    .account-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:12px;border:1px solid var(--app-light-border-color);border-radius:12px;background:var(--app-surface)}
+    .account-row.selected{border-color:var(--app-brand-primary);box-shadow:0 0 0 2px color-mix(in srgb,var(--app-brand-primary) 16%,transparent)}
+    .account-select{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;min-height:44px;padding:4px;border:0;background:transparent;color:inherit;text-align:start}
+    .account-select:focus-visible{outline:3px solid var(--app-brand-link);outline-offset:3px;border-radius:8px}
+    .account-select .identity{display:grid;min-width:0;gap:3px}.account-select .identity strong{font-size:.93rem}.account-select .identity small{color:var(--app-text-muted);overflow-wrap:anywhere}
+    .account-detail{position:sticky;top:1rem;margin:0}
+    .detail-heading{display:flex;justify-content:space-between;align-items:start;gap:10px;margin-bottom:1rem}
+    .detail-heading h3{margin:0;font-size:1.1rem}.detail-heading .eyebrow{margin:0 0 .25rem}
+    .account-detail-fields{display:grid;gap:.65rem;margin:0}
+    .account-detail-fields>div{display:grid;grid-template-columns:minmax(100px,.55fr) minmax(0,1fr);gap:10px;padding:.65rem 0;border-bottom:1px solid var(--app-light-border-color)}
+    .account-detail-fields dt{color:var(--app-text-muted);font-size:.83rem}.account-detail-fields dd{margin:0;font-weight:650;overflow-wrap:anywhere}
+    .detail-note{margin-top:1rem;padding:.8rem;border:1px solid var(--app-light-border-color);border-radius:.7rem;background:var(--app-light-bg-secondary)}
+    .detail-note p{margin:.35rem 0 0;color:var(--app-text-muted);font-size:.82rem;line-height:1.7}
+    .role-admin{border-color:var(--app-brand-primary);color:var(--app-brand-link)}
+    .page-nav-spacer{min-width:0}
     .effective-permissions{margin-top:1rem;padding:1rem;border:1px solid var(--app-light-border-color);border-radius:.75rem;background:var(--app-light-bg-secondary)}
     .effective-permissions h3{margin:0 0 .5rem;font-size:1rem}
     .effective-permissions ul{margin:0;padding-inline-start:1.25rem;line-height:1.9}
@@ -127,6 +204,26 @@ export class StaffAccountsComponent implements OnInit {
       return matchesQuery && matchesState;
     });
   });
+  readonly page = signal(0);
+  readonly pageSize = 10;
+  readonly selectedAccount = signal<StaffAccount | null>(null);
+  totalPages(): number { return Math.ceil(this.filteredAccounts().length / this.pageSize); }
+  visibleAccounts(): StaffAccount[] {
+    const start = this.page() * this.pageSize;
+    return this.filteredAccounts().slice(start, start + this.pageSize);
+  }
+  setPage(page: number): void {
+    if (!Number.isSafeInteger(page) || page < 0 || page >= this.totalPages()) return;
+    this.page.set(page);
+    const visible = this.visibleAccounts();
+    if (!visible.some(account => account.id === this.selectedAccount()?.id)) this.selectedAccount.set(visible[0] ?? null);
+  }
+  selectAccount(account: StaffAccount): void { this.selectedAccount.set(account); }
+  formatAccountDate(value: string): string {
+    const date = new Date(value);
+    if (!Number.isFinite(date.getTime())) return 'تاریخ نامعتبر';
+    return new Intl.DateTimeFormat('fa-IR-u-ca-persian', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Tehran' }).format(date);
+  }
   readonly editing = signal<StaffAccount | null>(null);
   readonly loading = signal(false);
   readonly saving = signal(false);
@@ -150,7 +247,14 @@ export class StaffAccountsComponent implements OnInit {
   load(): void {
     this.loading.set(true); this.error.set(null);
     this.service.list().subscribe({
-      next: accounts => { this.accounts.set(accounts); this.loading.set(false); },
+      next: accounts => {
+        this.accounts.set(accounts);
+        const selectedId = this.selectedAccount()?.id;
+        const selected = selectedId ? accounts.find(account => account.id === selectedId) : null;
+        this.selectedAccount.set(selected ?? accounts[0] ?? null);
+        this.page.set(Math.min(this.page(), Math.max(0, Math.ceil(this.filteredAccounts().length / this.pageSize) - 1)));
+        this.loading.set(false);
+      },
       error: () => { this.error.set('دریافت حساب‌های کارکنان ممکن نشد.'); this.loading.set(false); },
     });
   }
@@ -197,6 +301,7 @@ export class StaffAccountsComponent implements OnInit {
   }
 
   edit(account: StaffAccount): void {
+    this.selectedAccount.set(account);
     this.editing.set(account);
     this.draft = { username: account.username, displayName: account.displayName, email: account.email ?? '', password: '', role: account.role };
     this.draftRole.set(account.role);
