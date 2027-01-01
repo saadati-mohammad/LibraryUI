@@ -24,7 +24,7 @@ export class SelectComponent implements ControlValueAccessor {
   @Input() invalid = false;
   @Input() placeholder = '';
   /** Use number for numeric reactive-form fields; blank maps to null. */
-  @Input() valueType: 'string' | 'number' = 'string';
+  @Input() valueType: 'string' | 'number' | 'nullable-string' = 'string';
 
   @Output() readonly valueChange = new EventEmitter<string>();
 
@@ -47,7 +47,9 @@ export class SelectComponent implements ControlValueAccessor {
     this.valueChange.emit(this.value);
     this.onChange(this.valueType === 'number'
       ? this.value === '' ? null : Number(this.value)
-      : this.value);
+      : this.valueType === 'nullable-string'
+        ? this.value === '' ? null : this.value
+        : this.value);
   }
 
   markTouched(): void { this.onTouched(); }
