@@ -41,10 +41,11 @@
       }
       <div class="row">
         <label>طرح مقصد
-          <select name="assignmentPlanId" [(ngModel)]="assignmentPlanId" [disabled]="assigning">
-            <option [ngValue]="null">بدون طرح عضویت</option>
-            @for(plan of plans;track plan.id){@if(plan.active){<option [ngValue]="plan.id">{{plan.name}} · {{plan.code}}</option>}}
-          </select>
+          <app-select selectId="assignmentPlanId" name="assignmentPlanId" ariaLabel="طرح مقصد"
+            [(ngModel)]="assignmentPlanId" valueType="number" [disabled]="assigning">
+            <option value="">بدون طرح عضویت</option>
+            @for(plan of plans;track plan.id){@if(plan.active){<option [value]="plan.id">{{plan.name}} · {{plan.code}}</option>}}
+          </app-select>
         </label>
         <button type="button" [disabled]="assigning" (click)="assignPlanToSelected()">{{assigning?'در حال اعمال…':'اعمال برای اعضای انتخاب‌شده'}}</button>
       </div>
