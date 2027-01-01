@@ -12,10 +12,11 @@ import { LoadingStateComponent } from '../../shared/component/loading-state/load
 import { PaginationComponent } from '../../shared/component/pagination/pagination.component';
 import { ButtonComponent } from '../../ui/button/button.component';
 import { RadioGroupComponent, RadioOption } from '../../ui/radio-group/radio-group.component';
+import { SelectComponent } from '../../ui/select/select.component';
 
 @Component({
   selector: 'app-staff-accounts',
-  imports: [FormsModule, InlineAlertComponent, EmptyStateComponent, LoadingStateComponent, PaginationComponent, ButtonComponent, RadioGroupComponent],
+  imports: [FormsModule, InlineAlertComponent, EmptyStateComponent, LoadingStateComponent, PaginationComponent, ButtonComponent, RadioGroupComponent, SelectComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="staff-page" dir="rtl" lang="fa">
@@ -75,9 +76,10 @@ import { RadioGroupComponent, RadioOption } from '../../ui/radio-group/radio-gro
           <label for="accountSearch">جست‌وجوی نام، نام کاربری یا ایمیل</label>
           <input id="accountSearch" type="search" [value]="query()" (input)="setQuery($any($event.target).value)" autocomplete="off" />
           <label for="accountState">وضعیت حساب</label>
-          <select id="accountState" [value]="stateFilter()" (change)="setStateFilter($any($event.target).value)">
+          <app-select selectId="accountState" ariaLabel="وضعیت حساب"
+            [value]="stateFilter()" (valueChange)="setStateFilter($event)">
             <option value="active">فعال</option><option value="all">همه</option><option value="inactive">غیرفعال</option>
-          </select>
+          </app-select>
         </div>
         @if (loading()) {
           <app-loading-state message="در حال دریافت حساب‌های کارکنان…" size="small" align="start" />
