@@ -5,10 +5,10 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 
 /**
- * ردیف ۲۹: عنوان و Open Graph برای همهٔ مسیرها — الگوی «صفحه — نام کتابخانه»
- * از titleهای روت می‌آید و پس از هر ناوبری og:title، og:url و canonical
- * با آخرین عنوان سند هم‌راستا می‌شوند (صفحات عمومی که عنوان را بعداً و
- * به‌صورت غیرهم‌زمان می‌گذارند خودشان updateTag را صدا می‌زنند).
+ * Route-level SEO defaults: canonical/og:url follow the active route and
+ * robots defaults to noindex for operational/account routes. Only explicit
+ * public discovery and static information routes are indexable. A page may
+ * tighten indexing after an asynchronous lookup (for example a missing book).
  */
 @Injectable({ providedIn: 'root' })
 export class RouteMetaService {
