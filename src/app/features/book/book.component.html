@@ -327,12 +327,12 @@
           </div>
           @if (isCameraScanning && cameraDevices.length > 1) {
             <label class="mt-2 block text-sm font-semibold" for="barcodeCameraSelect">دوربین اسکن
-              <select id="barcodeCameraSelect" class="mt-1 min-h-11 w-full rounded-md border border-indigo-300 bg-white px-3 py-2 text-slate-900"
-                [value]="selectedCameraId" (change)="selectCamera($any($event.target).value, barcodeVideo)">
+              <app-select selectId="barcodeCameraSelect" ariaLabel="دوربین اسکن"
+                [value]="selectedCameraId" (valueChange)="selectCamera($event, barcodeVideo)">
                 @for (camera of cameraDevices; track camera.deviceId) {
                   <option [value]="camera.deviceId">{{camera.label || 'دوربین ' + ($index + 1)}}</option>
                 }
-              </select>
+              </app-select>
             </label>
           }
           @if (isCameraScanning && torchSupported) {
@@ -427,13 +427,13 @@
           @if(!workLoading && !workError && !workResults.length){<p>اثری یافت نشد.</p>}
         }
         <label for="bookWorkSelect" class="block mt-2">اثر مرتبط</label>
-        <select id="bookWorkSelect" formControlName="workId" class="w-full border rounded px-2 py-2">
-          <option [ngValue]="null">بدون اثر</option>
+        <app-select selectId="bookWorkSelect" formControlName="workId" valueType="number"
+          placeholder="بدون اثر" ariaLabel="اثر مرتبط">
           @if((bookForm.get('workId')?.value ?? null) !== null && !selectedWorkInResults) {
-            <option [ngValue]="bookForm.get('workId')?.value">انتخاب فعلی: {{ bookForm.get('workId')?.value === originalWorkId ? (currentWorkTitle || 'شناسه ' + bookForm.get('workId')?.value) : 'شناسه ' + bookForm.get('workId')?.value }}</option>
+            <option [value]="bookForm.get('workId')?.value">انتخاب فعلی: {{ bookForm.get('workId')?.value === originalWorkId ? (currentWorkTitle || 'شناسه ' + bookForm.get('workId')?.value) : 'شناسه ' + bookForm.get('workId')?.value }}</option>
           }
-          @for(work of workResults; track work.id){<option [ngValue]="work.id">{{work.title}} · {{work.id}}</option>}
-        </select>
+          @for(work of workResults; track work.id){<option [value]="work.id">{{work.title}} · {{work.id}}</option>}
+        </app-select>
         @if(currentFormOperation !== FormOperationEnum.VIEW && workTotalPages > 1){<div><button type="button" [disabled]="workLoading || workPage === 0" (click)="searchWorks(workPage - 1)">قبلی</button> · {{workPage + 1}} از {{workTotalPages}} · <button type="button" [disabled]="workLoading || workPage + 1 >= workTotalPages" (click)="searchWorks(workPage + 1)">بعدی</button></div>}
       </section>
       <!-- فیلدهای اصلی -->
