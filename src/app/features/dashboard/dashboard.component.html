@@ -106,6 +106,43 @@
       </div>
     </section>
 
+    <section class="attention-panel" aria-labelledby="attentionHeading">
+      <div class="attention-heading">
+        <div>
+          <h2 id="attentionHeading">نیازمند پیگیری</h2>
+          <p>بر اساس شمارنده‌های واقعی پاسخ داشبورد؛ برای جزئیات به فهرست مربوط بروید.</p>
+        </div>
+      </div>
+      @if (data.overdueLoans > 0 || data.activeReservations > 0) {
+        <div class="attention-items">
+          @if (data.overdueLoans > 0) {
+            <article class="attention-item attention-item-warning">
+              <app-fa-icon aria-hidden="true" name="warning_amber"></app-fa-icon>
+              <div>
+                <strong>{{ toPersian(data.overdueLoans) }} امانت دارای دیرکرد</strong>
+                <p>فهرست امانت‌ها را بررسی و وضعیت بازگشت را پیگیری کنید.</p>
+              </div>
+              <a routerLink="/loan">مشاهدهٔ امانت‌ها</a>
+            </article>
+          }
+          @if (data.activeReservations > 0) {
+            <article class="attention-item">
+              <app-fa-icon aria-hidden="true" name="event_available"></app-fa-icon>
+              <div>
+                <strong>{{ toPersian(data.activeReservations) }} رزرو فعال</strong>
+                <p>وضعیت صف و محل تحویل را در مدیریت رزروها بررسی کنید.</p>
+              </div>
+              <a routerLink="/reservation">مدیریت رزروها</a>
+            </article>
+          }
+        </div>
+      } @else {
+        <app-empty-state title="موردی برای پیگیری فوری گزارش نشده است"
+          message="بر اساس شمارنده‌های فعلی داشبورد، امانت دیرکرددار یا رزرو فعالی گزارش نشده است."
+          symbol="✓" compact />
+      }
+    </section>
+
     <!-- نمودار ماهانه امانت‌ها + جدول جایگزین دسترس‌پذیر -->
     <section class="mt-8 bg-white p-6 shadow-lg rounded-2xl" aria-labelledby="monthlyLoansHeading">
       <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
