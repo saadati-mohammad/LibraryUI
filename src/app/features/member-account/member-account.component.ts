@@ -15,10 +15,11 @@ import { InlineAlertComponent } from '../../shared/component/inline-alert/inline
 import { EmptyStateComponent } from '../../shared/component/empty-state/empty-state.component';
 import { PaginationComponent } from '../../shared/component/pagination/pagination.component';
 import { LoadingStateComponent } from '../../shared/component/loading-state/loading-state.component';
+import { CheckboxComponent } from '../../ui/checkbox/checkbox.component';
 
 @Component({
   selector: 'app-member-account',
-  imports: [FormsModule, RouterLink, InlineAlertComponent, EmptyStateComponent, PaginationComponent, LoadingStateComponent],
+  imports: [FormsModule, RouterLink, InlineAlertComponent, EmptyStateComponent, PaginationComponent, LoadingStateComponent, CheckboxComponent],
   templateUrl: './member-account.component.html',
   styleUrl: './member-account.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
