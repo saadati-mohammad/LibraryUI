@@ -638,7 +638,24 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
 
   /** Excel picker validation message (wrong extension or too large). */
   onExcelValidationError(message: string | null): void {
+    this.importRequestVersion++;
+    this.isImporting = false;
+    this.previewedFile = null;
+    this.importPreview = null;
     this.importError = message;
+  }
+
+  get excelPreviewExpired(): boolean {
+    const expiresAt = this.importPreview?.expiresAt;
+    if (!expiresAt) return false;
+    const timestamp = Date.parse(expiresAt);
+    return Number.isFinite(timestamp) && timestamp <= Date.now();
+  }
+
+  get excelPreviewCanCommit(): boolean {
+    return !!this.importPreview?.previewToken
+      && (this.importPreview.eligible ?? 0) > 0
+      && !this.excelPreviewExpired;
   }
 
   onExcelImportSubmit(): void {
@@ -649,6 +666,16 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
     }
     if (this.isImporting) return;
     const confirming = this.importPreview !== null && this.previewedFile === excelFile;
+    if (confirming && this.excelPreviewExpired) {
+      this.importPreview = null;
+      this.previewedFile = null;
+      this.importError = 'مهلت پیش‌نمایش تمام شده است؛ فایل را دوباره پیش‌نمایش کنید.';
+      return;
+    }
+    if (confirming && (this.importPreview?.eligible ?? 0) <= 0) {
+      this.importError = 'هیچ ردیف معتبری برای واردسازی وجود ندارد.';
+      return;
+    }
     if (!confirming) { this.importPreview = null; this.previewedFile = null; }
     const requestVersion = ++this.importRequestVersion;
     this.isImporting = true;
