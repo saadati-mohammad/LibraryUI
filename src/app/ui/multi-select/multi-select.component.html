@@ -1,4 +1,4 @@
-<div class="app-multi-select" [class.app-multi-select-disabled]="disabled">
+<div class="app-multi-select" [class.app-multi-select-disabled]="disabled" (focusout)="onFocusout($event)">
   @if (label) { <label class="app-multi-select-label" [attr.for]="inputId">{{ label }}</label> }
   @if (selectedOptions.length) {
     <ul class="app-multi-select-chips" aria-label="گزینه‌های انتخاب‌شده">
@@ -23,7 +23,8 @@
       @for (option of visibleOptions; track option.value) {
         <li><button type="button" role="option" [attr.aria-selected]="selected.includes(option.value)"
           [disabled]="option.disabled || (!selected.includes(option.value) && !canSelectMore)"
-          [class.selected]="selected.includes(option.value)" (click)="choose(option)">
+          [class.selected]="selected.includes(option.value)" [attr.data-option-value]="option.value"
+          (keydown)="onOptionKeydown($event, option)" (click)="choose(option)">
           <span class="app-multi-select-mark" aria-hidden="true">{{ selected.includes(option.value) ? '✓' : '' }}</span>
           <span>{{ option.label }}</span>
         </button></li>
