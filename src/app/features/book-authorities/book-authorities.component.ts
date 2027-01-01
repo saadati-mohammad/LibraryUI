@@ -10,18 +10,26 @@ import { normalizePersianSearch } from '../../core/util/persian-text.util';
 import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
 import { EmptyStateComponent } from '../../shared/component/empty-state/empty-state.component';
 import { LoadingStateComponent } from '../../shared/component/loading-state/loading-state.component';
+import { SelectComponent } from '../../ui/select/select.component';
 
 interface Authority { id: number; name: string; }
 interface Contributor { id: number; author: Authority | null; role: string | null; order: number | null; }
 interface BookSubject { id: number; subject: Authority | null; }
 
-@Component({ selector: 'app-book-authorities', imports: [FormsModule, RouterLink, InlineAlertComponent, EmptyStateComponent, LoadingStateComponent], changeDetection: ChangeDetectionStrategy.Eager, templateUrl: './book-authorities.component.html', styleUrl: '../admin/admin-page.css' })
+@Component({ selector: 'app-book-authorities', imports: [FormsModule, RouterLink, InlineAlertComponent, EmptyStateComponent, LoadingStateComponent, SelectComponent], changeDetection: ChangeDetectionStrategy.Eager, templateUrl: './book-authorities.component.html', styleUrl: '../admin/admin-page.css' })
 export class BookAuthoritiesComponent implements OnInit {
   private readonly http = inject(HttpClient); private readonly route = inject(ActivatedRoute); private readonly destroy = inject(DestroyRef);
   private readonly base = `${environment.apiUrl}/catalog`; private searchAuthor?: Subscription; private searchSubject?: Subscription;
   bookId = 0; contributors: Contributor[] = []; bookSubjects: BookSubject[] = []; authors: Authority[] = []; subjects: Authority[] = [];
   authorQuery = ''; subjectQuery = ''; authorId: number | null = null; subjectId: number | null = null; role = 'AUTHOR'; order: number | null = null;
   loading = false; authorLoading = false; subjectLoading = false; saving = false; error = ''; authorError = ''; subjectError = ''; operationError = ''; message = '';
+  selectAuthor(value: string): void {
+    this.authorId = /^\d+$/.test(value) ? Number(value) : null;
+  }
+  selectSubject(value: string): void {
+    this.subjectId = /^\d+$/.test(value) ? Number(value) : null;
+  }
+
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id')); this.bookId = Number.isSafeInteger(id) && id > 0 ? id : 0;
     if (this.bookId) { this.load(); this.findAuthors(); this.findSubjects(); } else this.error = 'شناسهٔ کتاب معتبر نیست.';
