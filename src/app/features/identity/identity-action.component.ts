@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { apiErrorMessage } from '../../core/util/api-error.util';
+import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
 
 interface IdentityActionResponse {
   success?: boolean;
@@ -13,7 +14,7 @@ interface IdentityActionResponse {
 
 @Component({
   selector: 'app-identity-action',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, InlineAlertComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="page" dir="rtl" lang="fa">
@@ -26,7 +27,10 @@ interface IdentityActionResponse {
         <p>پیوند تأیید ایمیل را از صندوق ورودی باز کنید یا کد داخل پیام را وارد کنید. اعتبار پیوند ۲۰ دقیقه است.</p>
       }
 
-      @if (error) { <p class="error" role="alert">{{ error }}</p> }
+      @if (error) {
+        <app-inline-alert kind="error" title="درخواست هویت انجام نشد"
+          [message]="error" [dismissible]="true" (dismissed)="error = ''" />
+      }
       @if (message) { <p class="message" role="status">{{ message }}</p> }
 
       @if (!completed) {
@@ -82,8 +86,7 @@ interface IdentityActionResponse {
     button{min-height:46px;margin-block-start:1rem;padding:.65rem 1rem;background:var(--app-brand-primary);color:var(--app-on-brand);border:0;border-radius:8px;font:inherit;font-weight:700;cursor:pointer}
     button:disabled{opacity:.6;cursor:wait}
     .help{margin:.25rem 0;color:var(--app-text-muted);font-size:.85rem}
-    .error,.message{padding:.75rem 1rem;border-radius:9px;line-height:1.8}
-    .error{background:var(--app-danger-bg);color:var(--app-danger-text)}
+    .message{padding:.75rem 1rem;border-radius:9px;line-height:1.8}
     .message{background:var(--app-success-bg);color:var(--app-success-text)}
     a{color:var(--app-brand-link);font-weight:650}
   `],
