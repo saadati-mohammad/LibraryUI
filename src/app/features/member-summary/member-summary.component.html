@@ -1,5 +1,5 @@
 <main class="admin-page member-summary" dir="rtl" lang="fa" [attr.aria-busy]="loading ? 'true' : null">
-  <p><a routerLink="/person">بازگشت به اعضا</a></p>
+  <app-breadcrumbs [items]="breadcrumbItems" />
   <h1>خلاصه عضو</h1>
   @if (loading) {
     <app-loading-state message="در حال دریافت اطلاعات عضو…" />
