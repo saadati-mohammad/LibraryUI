@@ -240,13 +240,13 @@
       <p class="mb-3">امانت {{ loan.id }} · {{ loan.bookTitle }} · {{ loan.personFirstName }} {{ loan.personLastName }}</p>
       @if (availableOperationalStatusOptions.length) {
         <label for="loanOpsStatus" class="mb-1 block text-sm font-medium">وضعیت / نتیجهٔ عملیات</label>
-        <select id="loanOpsStatus" name="opsStatus" [(ngModel)]="opsStatus"
-          class="mb-3 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-950">
+        <app-select selectId="loanOpsStatus" ariaLabel="وضعیت یا نتیجه عملیات"
+          [value]="opsStatus" (valueChange)="opsStatus = $event">
           <option value="">انتخاب کنید…</option>
           @for (option of availableOperationalStatusOptions; track option.value) {
             <option [value]="option.value">{{ option.label }}</option>
           }
-        </select>
+        </app-select>
         <p class="mb-3 text-sm text-gray-600">
           «گم‌شده» و «ادعای بازگشت» تا زمان تحویل واقعی در شمار امانت‌های حل‌نشده باقی می‌مانند.
           «آسیب‌دیده» یعنی نسخه تحویل شده و به وضعیت تعمیر می‌رود.
@@ -303,11 +303,11 @@
         @if (scannerInputAllowed) {
           <div class="rounded-lg border border-indigo-200 bg-indigo-50 p-4">
             <label for="loanScanTarget" class="mb-1 block text-sm font-semibold text-indigo-950">موردی که اسکن می‌کنید</label>
-            <select id="loanScanTarget" [value]="scanTarget" (change)="scanTarget = $any($event.target).value"
-              class="mb-2 w-full rounded-md border border-indigo-300 bg-white px-3 py-2 text-gray-950">
+            <app-select selectId="loanScanTarget" ariaLabel="مورد اسکن"
+              [value]="scanTarget" (valueChange)="scanTarget = $event">
               <option value="book">شابک کتاب</option>
               <option value="member">کد ملی عضو</option>
-            </select>
+            </app-select>
             <label for="loanBarcodeInput" class="mb-1 block text-sm font-semibold text-indigo-950">اسکن با بارکدخوان</label>
             <app-scanner-input inputId="loanBarcodeInput" [(value)]="scanValue"
               [profile]="checkoutWedgeProfile" inputMode="none" direction="ltr"
