@@ -39,6 +39,14 @@ export class RouteMetaService {
     const path = this.router.url.split(/[?#]/)[0];
     const title = this.title.getTitle();
     if (title) this.meta.updateTag({ property: 'og:title', content: title });
+    const publicStaticPaths = new Set([
+      '/', '/catalog', '/categories', '/about', '/hours', '/contact',
+      '/rules', '/faq', '/privacy', '/accessibility',
+    ]);
+    const isPublicBook = /^\\/books\\/\\d+$/.test(path);
+    const isPublicPage = publicStaticPaths.has(path) || isPublicBook;
+    this.meta.updateTag({ name: 'robots', content: isPublicPage ? 'index,follow' : 'noindex,follow' });
+
     if (view) {
       this.meta.updateTag({ property: 'og:url', content: `${view.location.origin}${path}` });
       let canonical = this.document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
