@@ -32,36 +32,10 @@
       </div>
       <!-- هدر کارت محتوا (فیلترها) -->
       <div class="px-6 py-4 border-b border-gray-200">
-        <!-- بخش فیلترها با استفاده از تگ details/summary برای باز و بسته‌شدن -->
-        <details class="group" (toggle)="filterPanelOpenState = !filterPanelOpenState">
-          <summary
-            class="flex items-center justify-between cursor-pointer text-gray-700 hover:text-gray-900 transition-colors duration-200">
-            <div class="flex items-center">
-              <!-- آیکون فیلتر -->
-              <app-fa-icon name="filter" class="text-xl ml-2 text-[var(--app-text-muted)] group-open:text-[var(--app-light-text-primary)] transition-colors duration-200" aria-hidden="true"></app-fa-icon>
-              <span class="text-lg font-medium">فیلترها</span>
-            </div>
-            <div type="button"
-              class=" text-md border border-gray-400 rounded-md px-3 py-1 transition-colors duration-200 focus:outline-none"
-            [ngClass]="
-          {
-            'text-yellow-800 hover:text-yellow-900 bg-white': !filterPanelOpenState,'text-yellow-800 bg-yellow-100': filterPanelOpenState
-          }">
-              @if (!filterPanelOpenState) {
-                <span>نمایش فیلترها</span>
-              }
-              @if (filterPanelOpenState) {
-                <span>مخفی کردن فیلترها</span>
-              }
-              <!-- text-yellow-800 (var(--app-warning-text)) روی سفید ≈ ۷.۴:۱ — نسخه قبلی text-yellow-500
-              تنها ۱.۹:۱ بود و در WCAG AA رد می‌شد. -->
-              @if (bookFiltersForm.dirty && !filterPanelOpenState) {
-                <span class="text-yellow-800">
-                  (فیلترها فعال هستند)
-                </span>
-              }
-            </div>
-          </summary>
+        <app-accordion panelId="book-filter-panel" title="فیلترهای کتاب"
+          description="جست‌وجو در عنوان، نویسنده، موضوع، شابک و مشخصات نشر"
+          [expanded]="filterPanelOpenState"
+          (expandedChange)="filterPanelOpenState = $event">
           <form [formGroup]="bookFiltersForm" (ngSubmit)="applyFilters()"
             class="mt-4 bg-gray-50 p-6 rounded-lg shadow-inner">
             <!-- شبکه فیلترها -->
@@ -191,7 +165,7 @@
               </button>
             </div>
           </form>
-        </details>
+        </app-accordion>
         @if (activeBookFilterChips.length) {
           <section class="active-book-filter-chips" aria-label="فیلترهای فعال کتاب">
             <div class="active-book-filter-heading">
