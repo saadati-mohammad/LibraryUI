@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, forwardRef, Input } from '@angular/core';
-import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { ControlValueAccessor, FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 /** Free-form tag editor. Enter/comma commits, Backspace removes the last tag. */
 @Component({
   selector: 'app-tag-input',
   standalone: true,
+  imports: [FormsModule],
   templateUrl: './tag-input.component.html',
   styleUrl: './tag-input.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
