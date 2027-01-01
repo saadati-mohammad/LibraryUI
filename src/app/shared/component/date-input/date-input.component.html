@@ -18,12 +18,14 @@
       <header class="jalali-picker-header">
         <button type="button" aria-label="ماه بعد" (click)="changeMonth(1)"><app-fa-icon name="chevron_right"></app-fa-icon></button>
         <div class="jalali-jump">
-          <select [id]="inputId() + '-jump-month'" aria-label="پرش به ماه" [value]="viewMonth()" (change)="onJumpMonth($event)">
+          <app-select [selectId]="inputId() + '-jump-month'" ariaLabel="پرش به ماه"
+            [value]="viewMonth().toString()" (valueChange)="onJumpMonth($event)">
             @for (month of months; track month; let i = $index) { <option [value]="i + 1">{{ month }}</option> }
-          </select>
-          <select [id]="inputId() + '-jump-year'" aria-label="پرش به سال" [value]="viewYear()" (change)="onJumpYear($event)">
+          </app-select>
+          <app-select [selectId]="inputId() + '-jump-year'" ariaLabel="پرش به سال"
+            [value]="viewYear().toString()" (valueChange)="onJumpYear($event)">
             @for (year of yearOptions(); track year) { <option [value]="year">{{ formatNumber(year) }}</option> }
-          </select>
+          </app-select>
         </div>
         <button type="button" aria-label="ماه قبل" (click)="changeMonth(-1)"><app-fa-icon name="chevron_left"></app-fa-icon></button>
       </header>
@@ -46,14 +48,16 @@
         @if (mode() === 'range') { <span class="picker-summary" role="status">{{ selectionSummary() }}</span> }
         @if (showTime() && mode() === 'single') {
           <label>ساعت
-            <select aria-label="ساعت" [value]="hour()" (change)="setHour($any($event.target).value)">
+            <app-select [selectId]="inputId() + '-hour'" ariaLabel="ساعت"
+              [value]="hour()" (valueChange)="setHour($event)">
               @for (h of hourOptions; track h) { <option [value]="h">{{ formatNumber(+h) }}</option> }
-            </select>
+            </app-select>
           </label>
           <label>دقیقه
-            <select aria-label="دقیقه" [value]="minute()" (change)="setMinute($any($event.target).value)">
+            <app-select [selectId]="inputId() + '-minute'" ariaLabel="دقیقه"
+              [value]="minute()" (valueChange)="setMinute($event)">
               @for (m of minuteOptions; track m) { <option [value]="m">{{ formatNumber(+m) }}</option> }
-            </select>
+            </app-select>
           </label>
           <button type="button" (click)="confirmPicker()">تأیید</button>
         }
