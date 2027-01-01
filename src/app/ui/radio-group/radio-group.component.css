@@ -1,0 +1,20 @@
+:host { display: block; min-width: 0; }
+.app-radio-group { min-width: 0; margin: 0; padding: 0; border: 0; color: var(--app-light-text-primary); }
+.app-radio-group legend { margin-block-end: .5rem; font-size: .9rem; font-weight: 750; }
+.app-radio-options { display: grid; gap: .45rem; }
+.app-radio-group-row .app-radio-options { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
+.app-radio-option { display: inline-flex; align-items: center; gap: .6rem; min-width: 0; min-height: 44px; cursor: pointer; }
+.app-radio-option input { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); clip-path: inset(50%); }
+.app-radio-indicator { display: inline-grid; flex: 0 0 1.15rem; width: 1.15rem; height: 1.15rem; place-items: center; border: 1.5px solid var(--app-light-border-color-stronger); border-radius: 50%; background: var(--app-light-bg-primary); }
+.app-radio-indicator::after { content: ''; width: .5rem; height: .5rem; border-radius: 50%; background: transparent; }
+.app-radio-option input:checked + .app-radio-indicator { border-color: var(--app-brand-primary); }
+.app-radio-option input:checked + .app-radio-indicator::after { background: var(--app-brand-primary); }
+.app-radio-option input:focus-visible + .app-radio-indicator { outline: 3px solid var(--app-brand-link); outline-offset: 3px; }
+.app-radio-copy { display: grid; min-width: 0; gap: .1rem; }
+.app-radio-copy strong { font-size: .88rem; font-weight: 700; }
+.app-radio-copy small { color: var(--app-light-text-secondary); font-size: .76rem; line-height: 1.5; }
+.app-radio-option-disabled { opacity: .58; cursor: not-allowed; }
+[data-theme='dark'] .app-radio-group { color: var(--app-dark-text-primary); }
+[data-theme='dark'] .app-radio-indicator { border-color: var(--app-dark-border-color-stronger); background: var(--app-dark-bg-tertiary); }
+[data-theme='dark'] .app-radio-copy small { color: var(--app-dark-text-secondary); }
+@media (forced-colors: active) { .app-radio-indicator { border: 1px solid CanvasText; } .app-radio-option input:checked + .app-radio-indicator::after { background: Highlight; } .app-radio-option input:focus-visible + .app-radio-indicator { outline: 2px solid Highlight; } }
