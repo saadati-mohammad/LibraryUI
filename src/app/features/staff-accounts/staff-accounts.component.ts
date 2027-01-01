@@ -108,10 +108,18 @@ import { SelectComponent } from '../../ui/select/select.component';
                     <span class="state" [class.off]="!account.active">{{account.active ? 'فعال' : 'غیرفعال'}}</span>
                   </button>
                   <div class="row-actions">
-                    <app-button type="button" variant="secondary" size="small" (pressed)="edit(account)">ویرایش</app-button>
+                    <app-button type="button" variant="secondary" size="small"
+                      [disabled]="accountBusyId() !== null" (pressed)="edit(account)">ویرایش</app-button>
                     @if (account.username.toLowerCase() !== (currentUsername() ?? '').toLowerCase()) {
-                      @if (account.active) { <app-button type="button" variant="danger" size="small" (pressed)="deactivate(account)">غیرفعال‌سازی</app-button> }
-                      @else { <app-button type="button" variant="secondary" size="small" (pressed)="reactivate(account)">فعال‌سازی</app-button> }
+                      @if (account.active) {
+                        <app-button type="button" variant="danger" size="small"
+                          [disabled]="accountBusyId() !== null" [loading]="accountBusyId() === account.id"
+                          (pressed)="deactivate(account)">غیرفعال‌سازی</app-button>
+                      } @else {
+                        <app-button type="button" variant="secondary" size="small"
+                          [disabled]="accountBusyId() !== null" [loading]="accountBusyId() === account.id"
+                          (pressed)="reactivate(account)">فعال‌سازی</app-button>
+                      }
                     }
                   </div>
                 </article>
@@ -135,10 +143,16 @@ import { SelectComponent } from '../../ui/select/select.component';
                   <p>قرارداد فعلی حساب کارکنان، زمان آخرین ورود و وضعیت احراز هویت دومرحله‌ای را ارائه نمی‌کند؛ این موارد در این صفحه حدس زده نمی‌شوند.</p>
                 </div>
                 <div class="row-actions">
-                  <app-button type="button" variant="secondary" (pressed)="edit(account)">ویرایش حساب</app-button>
+                  <app-button type="button" variant="secondary" [disabled]="accountBusyId() !== null"
+                    (pressed)="edit(account)">ویرایش حساب</app-button>
                   @if (account.username.toLowerCase() !== (currentUsername() ?? '').toLowerCase()) {
-                    @if (account.active) { <app-button type="button" variant="danger" (pressed)="deactivate(account)">غیرفعال‌سازی</app-button> }
-                    @else { <app-button type="button" variant="secondary" (pressed)="reactivate(account)">فعال‌سازی</app-button> }
+                    @if (account.active) {
+                      <app-button type="button" variant="danger" [disabled]="accountBusyId() !== null"
+                        [loading]="accountBusyId() === account.id" (pressed)="deactivate(account)">غیرفعال‌سازی</app-button>
+                    } @else {
+                      <app-button type="button" variant="secondary" [disabled]="accountBusyId() !== null"
+                        [loading]="accountBusyId() === account.id" (pressed)="reactivate(account)">فعال‌سازی</app-button>
+                    }
                   }
                 </div>
               } @else {
@@ -348,6 +362,7 @@ export class StaffAccountsComponent implements OnInit {
   }
 
   edit(account: StaffAccount): void {
+    if (this.accountBusyId() !== null) return;
     this.selectedAccount.set(account);
     this.editing.set(account);
     this.draft = { username: account.username, displayName: account.displayName, email: account.email ?? '', password: '', role: account.role };
