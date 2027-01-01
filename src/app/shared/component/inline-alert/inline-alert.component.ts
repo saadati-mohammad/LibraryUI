@@ -1,4 +1,5 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { ButtonComponent } from '../../../ui/button/button.component';
 
 export type InlineAlertKind = 'info' | 'success' | 'warning' | 'error';
 
@@ -10,6 +11,7 @@ export type InlineAlertKind = 'info' | 'success' | 'warning' | 'error';
 @Component({
   selector: 'app-inline-alert',
   standalone: true,
+  imports: [ButtonComponent],
   templateUrl: './inline-alert.component.html',
   styleUrl: './inline-alert.component.css',
 })
