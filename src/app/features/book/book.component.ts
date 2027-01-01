@@ -24,6 +24,7 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { ToastService } from '../../core/service/toast.service';
 import { CatalogAuthorityService, type AuthorityKind } from '../../core/service/catalog-authority.service';
 import { AutocompleteComponent } from '../../ui/autocomplete/autocomplete.component';
+import { SelectComponent } from '../../ui/select/select.component';
 import { FormDraftService } from '../../core/service/form-draft.service';
 import { focusFirstInvalid } from '../../core/util/form-focus.util';
 import { apiErrorMessage, applyApiFieldErrors } from '../../core/util/api-error.util';
@@ -66,7 +67,7 @@ const BOOK_LANGUAGES = ['فارسی', 'انگلیسی', 'عربی', 'فرانس�
 @Component({
   selector: 'app-book',
   standalone: true,
-  imports: [FaIconComponent, InlineAlertComponent, AccordionComponent, 
+  imports: [FaIconComponent, InlineAlertComponent, AccordionComponent, SelectComponent, 
     AutocompleteComponent,
     ReactiveFormsModule,
     CommonModule,
