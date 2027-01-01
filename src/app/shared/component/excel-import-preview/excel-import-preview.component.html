@@ -12,7 +12,11 @@
     <div class="metric-invalid"><span>نامعتبر</span><strong>{{ number(result.skippedInvalid) }}</strong></div>
   </div>
   @if (result.duplicateRows?.length) {
-    <p class="preview-note">ردیف‌های تکراری: {{ result.duplicateRows?.map(number).join('، ') }}</p>
+    <p class="preview-note">ردیف‌های تکراری:
+      @for (row of result.duplicateRows; track row; let last = $last) {
+        {{ number(row) }}@if (!last) {، }
+      }
+    </p>
   }
   @if (result.invalidRows?.length) {
     <details class="preview-issues">
