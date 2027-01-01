@@ -48,6 +48,7 @@ import { FaIconComponent } from '../../ui/icon/icon.component';
 import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
 import { ScannerInputComponent } from '../../shared/component/scanner-input/scanner-input.component';
 import { StepperComponent, StepperStep } from '../../shared/component/stepper/stepper.component';
+import { ExcelImportPreviewComponent } from '../../shared/component/excel-import-preview/excel-import-preview.component';
 
 type BookFilterKey = 'title' | 'author' | 'subject' | 'isbn10' | 'isbn13' | 'translator' | 'publisher' | 'language' | 'deweyDecimal' | 'congressClassification' | 'librarySection' | 'shelfCode' | 'active' | 'publicationDate' | 'pageCount' | 'copyCount';
 interface BookFilterChip { key: BookFilterKey; label: string; value: string; }
@@ -87,6 +88,7 @@ const BOOK_LANGUAGES = ['فارسی', 'انگلیسی', 'عربی', 'فرانس�
     FilePickerComponent,
     ScannerInputComponent,
     StepperComponent,
+    ExcelImportPreviewComponent,
   ],
   templateUrl: './book.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -1323,6 +1325,13 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     excelFile: [null as File | null],
   });
 
+  get excelPreviewExpired(): boolean {
+    const expiresAt = this.importPreview?.expiresAt;
+    if (!expiresAt) return false;
+    const timestamp = new Date(expiresAt).getTime();
+    return Number.isFinite(timestamp) && timestamp <= Date.now();
+  }
+
   get hasExcelImportFile(): boolean {
     return this.excelImportForm.controls.excelFile.value instanceof File;
   }
@@ -1367,6 +1376,12 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     }
 
     const confirming = this.importPreview !== null && this.previewedImportFile === excelFile;
+    if (confirming && this.excelPreviewExpired) {
+      this.importError = 'مهلت پیش‌نمایش تمام شده است؛ فایل را دوباره پیش‌نمایش کنید.';
+      this.importPreview = null;
+      this.previewedImportFile = null;
+      return;
+    }
     const requestVersion = ++this.importRequestVersion;
     this.isImporting = true;
     this.importError = null;
