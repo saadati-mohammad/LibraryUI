@@ -1,5 +1,5 @@
 <main class="items-page" dir="rtl">
-  <a class="back" routerLink="/book">بازگشت به کتاب‌ها</a>
+  <app-breadcrumbs [items]="breadcrumbItems" />
   <h1>نسخه‌های فیزیکی کتاب</h1>
   @if (loading) { <app-loading-state message="در حال دریافت اطلاعات کتاب و نسخه‌ها…" /> }
   @if (error) {
