@@ -14,7 +14,6 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatSelectModule } from '@angular/material/select';
 import { ToastService } from '../../core/service/toast.service';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { catchError, finalize, firstValueFrom, of, debounceTime, forkJoin, Observable, Subject, Subscription, switchMap } from 'rxjs';
@@ -70,8 +69,7 @@ const SEARCH_DEBOUNCE_MS = 300;
     FormsModule,
     MatAutocompleteModule,
     MatFormFieldModule,
-    MatSelectModule,
-    MatInputModule,
+      MatInputModule,
     MatButtonModule,
     MatTooltipModule,
     MatMenuModule,
