@@ -5,6 +5,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
 import { isValidJalaaliDate, jalaaliMonthLength, toGregorian, toJalaali, toGregorian as jalaliToGregorian } from 'jalaali-js';
 import { FaIconComponent } from '../../../ui/icon/icon.component';
+import { SelectComponent } from '../../../ui/select/select.component';
 
 /**
  * Row 107: one date component for the whole app.
@@ -48,7 +49,7 @@ const tehranJalaaliDate = (): { jy: number; jm: number; jd: number } => {
 const MASKABLE = /^[\d۰-۹٠-٩/.\-\s]*$/;
 
 @Component({
-  selector: 'app-date-input', standalone: true, imports: [A11yModule, FaIconComponent, MatTooltipModule, OverlayModule],
+  selector: 'app-date-input', standalone: true, imports: [A11yModule, FaIconComponent, MatTooltipModule, OverlayModule, SelectComponent],
   templateUrl: './date-input.component.html', styleUrl: './date-input.component.css', changeDetection: ChangeDetectionStrategy.Eager,
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => DateInputComponent), multi: true },
     { provide: NG_VALIDATORS, useExisting: forwardRef(() => DateInputComponent), multi: true }],
@@ -222,13 +223,13 @@ export class DateInputComponent implements ControlValueAccessor, Validator {
     if (jm > 12) { jy++; jm = 1; }
     this.view.set({ jy, jm, jd: 1 });
   }
-  protected onJumpMonth(event: Event): void {
-    const jm = Number((event.target as HTMLSelectElement).value);
-    if (jm >= 1 && jm <= 12) this.view.set({ jy: this.view().jy, jm, jd: 1 });
+  protected onJumpMonth(value: string): void {
+    const jm = Number(value);
+    if (Number.isInteger(jm) && jm >= 1 && jm <= 12) this.view.set({ jy: this.view().jy, jm, jd: 1 });
   }
-  protected onJumpYear(event: Event): void {
-    const jy = Number((event.target as HTMLSelectElement).value);
-    if (jy > 0) this.view.set({ jy, jm: this.view().jm, jd: 1 });
+  protected onJumpYear(value: string): void {
+    const jy = Number(value);
+    if (Number.isInteger(jy) && jy > 0) this.view.set({ jy, jm: this.view().jm, jd: 1 });
   }
   protected selectDay(day: { iso: string | null; disabled: boolean }): void {
     if (!day.iso || day.disabled || !this.interactive()) return;
