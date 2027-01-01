@@ -5,6 +5,10 @@ import { FormsModule } from '@angular/forms';
 import { environment } from '../../../environments/environment';
 import { PaginatedResponse } from '../../core/model/paginated-response.model';
 import { apiErrorMessage } from '../../core/util/api-error.util';
+import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
+import { EmptyStateComponent } from '../../shared/component/empty-state/empty-state.component';
+import { LoadingStateComponent } from '../../shared/component/loading-state/loading-state.component';
+import { PaginationComponent } from '../../shared/component/pagination/pagination.component';
 
 interface AuditEvent {
   id: number;
@@ -18,7 +22,7 @@ interface AuditEvent {
 
 @Component({
   selector: 'app-audit',
-  imports: [FormsModule],
+  imports: [FormsModule, InlineAlertComponent, EmptyStateComponent, LoadingStateComponent, PaginationComponent],
   changeDetection: ChangeDetectionStrategy.Default,
   templateUrl: './audit.component.html',
   styleUrl: '../admin/admin-page.css',
@@ -86,6 +90,14 @@ export class AuditComponent implements OnInit {
         },
       });
   }
+
+  goToPage(page: number): void {
+    if (!Number.isSafeInteger(page) || page < 0 || page >= this.pages || this.loading) return;
+    this.load(page);
+  }
+
+  dismissError(): void { this.error = ''; }
+  dismissExportError(): void { this.exportError = ''; }
 
   exportCsv(): void {
     if (this.exporting) return;
