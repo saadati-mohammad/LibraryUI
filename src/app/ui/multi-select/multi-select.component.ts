@@ -115,8 +115,18 @@ export class MultiSelectComponent implements ControlValueAccessor {
     }
   }
   private focusOption(index: number): void {
-    if (!Number.isSafeInteger(index) || index < 0 || index >= this.visibleOptions.length) return;
-    this.host.nativeElement.querySelector<HTMLElement>(`[data-option-index="${index}"]`)?.focus();
+    const options = this.visibleOptions;
+    if (!options.length || !Number.isSafeInteger(index)) return;
+    const start = Math.max(0, Math.min(index, options.length - 1));
+    for (let offset = 0; offset < options.length; offset += 1) {
+      const candidate = (start + offset) % options.length;
+      if (options[candidate].disabled) continue;
+      const button = this.host.nativeElement.querySelector<HTMLElement>(`[data-option-index="${candidate}"]`);
+      if (button && !button.hasAttribute('disabled')) {
+        button.focus();
+        return;
+      }
+    }
   }
   onFocusout(event: FocusEvent): void {
     const next = event.relatedTarget as Node | null;
