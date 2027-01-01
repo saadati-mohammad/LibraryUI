@@ -8,6 +8,11 @@
         [dismissible]="true" (dismissed)="error.set(null)" />
     }
     <section class="panel profile" aria-labelledby="profile-title"><div><h2 id="profile-title">اطلاعات عضویت</h2>@if(profile()){<p>{{profile()!.firstName}} {{profile()!.lastName}} · {{profile()!.email}}</p><p class="muted">وضعیت: {{profile()!.active?'فعال':'غیرفعال'}} · عضویت {{profile()!.membershipType||'استاندارد'}}</p>@if(profile()!.membershipPlanName){<p class="muted">طرح: {{profile()!.membershipPlanName}} · مدت امانت: {{profile()!.loanDays}} روز · سقف امانت: {{profile()!.maxLoans}} · تمدید: {{profile()!.maxRenewals}} · رزرو: {{profile()!.maxReservations}} · جریمه روزانه: {{formatFineAmount(profile()!.finePerDay || 0)}} ریال</p>}@else{<p class="muted">طرح اختصاصی ندارید؛ قواعد پیش‌فرض کتابخانه اعمال می‌شود.</p>}}</div><form (ngSubmit)="savePhone()"><label for="phone">شمارهٔ همراه</label><div><input id="phone" name="phone" [(ngModel)]="phoneDraft" type="tel" autocomplete="tel" maxlength="30" dir="ltr" [disabled]="saving()"><button [disabled]="saving()">{{ saving() ? 'در حال ذخیره…' : 'ذخیره' }}</button></div></form></section>
+    <app-tabs [tabs]="accountTabs" [activeTab]="activeAccountTab()"
+      label="بخش‌های حساب عضو" (tabChange)="selectAccountTab($event)" />
+    @if (activeAccountTab() === 'preferences') {
+    <div id="app-tab-panel-preferences" class="member-account-tabpanel"
+      role="tabpanel" aria-labelledby="app-tab-preferences" tabindex="0">
     <section class="panel" aria-labelledby="notification-preferences-title">
     <div class="section-title"><h2 id="notification-preferences-title">ترجیحات اعلان</h2>
       <button class="action" type="button" [disabled]="preferencesLoading || preferencesSaving" (click)="loadNotificationPreferences()">بازخوانی</button>
@@ -47,11 +52,21 @@
       </button>
     </form>
   </section>
+    </div>
+    }
+    @if (activeAccountTab() === 'loans') {
+    <div id="app-tab-panel-loans" class="member-account-tabpanel"
+      role="tabpanel" aria-labelledby="app-tab-loans" tabindex="0">
   <section class="panel" aria-labelledby="loans-title"><div class="section-title"><h2 id="loans-title">امانت‌های من</h2>@if(!loading()&&!loanError()){<span>تعداد کل: {{loanTotal()}}</span>}</div>@if(loading()){<app-loading-state message="در حال دریافت امانت‌ها…" />}@else if(loanError()){
       <app-inline-alert kind="error" title="دریافت امانت‌ها ناموفق بود" [message]="loanError() || ''"
         actionLabel="تلاش دوباره" [dismissible]="true"
         (actionRequested)="loadLoans(loanRequestPage())" (dismissed)="loanError.set(null)" />
     }@else if(!loans().length){<app-empty-state title="هنوز امانتی ندارید" message="پس از ثبت نخستین امانت، وضعیت کتاب و موعد بازگشت آن در این بخش نمایش داده می‌شود." symbol="📚" compact />}@else{<div class="record-list">@for(loan of loans();track loan.id){<article class="record"><div><h3>{{loan.title}}</h3><p>{{loan.author}}</p></div><dl><div><dt>تاریخ امانت</dt><dd>{{loan.loanDate}}</dd></div><div><dt>موعد بازگشت</dt><dd>{{loan.dueDate}} @if(loan.status === 'ON_LOAN' || loan.status === 'OVERDUE'){<small> · {{dueLabel(loan.dueDate)}}</small>}</dd></div></dl><span class="status" [class.overdue]="loan.status==='OVERDUE'" [class.unresolved]="loan.status==='LOST' || loan.status==='CLAIMED_RETURNED' || loan.status==='DAMAGED'">{{loanStatusLabel(loan.status)}}</span>@if(loan.status==='ON_LOAN' || loan.status==='OVERDUE'){<button class="action" type="button" [disabled]="renewingId() !== null" (click)="renew(loan)">{{renewingId()===loan.id?'در حال تمدید…':'تمدید'}}</button>}</article>}</div>@if(loanPages()>1){<app-pagination [currentPage]="loanPage()" [totalPages]="loanPages()" label="صفحه‌بندی امانت‌ها" [disabled]="loading()" (pageChange)="loadLoans($event)" />}}</section>
+    </div>
+    }
+    @if (activeAccountTab() === 'fines') {
+    <div id="app-tab-panel-fines" class="member-account-tabpanel"
+      role="tabpanel" aria-labelledby="app-tab-fines" tabindex="0">
     <section class="panel" aria-labelledby="fines-title">
       <div class="section-title"><h2 id="fines-title">جریمه‌ها و ماندهٔ بدهی</h2>
         <span>ماندهٔ قابل وصول: {{ formatFineAmount(totalOutstandingFines()) }} ریال</span>
@@ -94,6 +109,11 @@
         }
       }
     </section>
+    </div>
+    }
+    @if (activeAccountTab() === 'reservations') {
+    <div id="app-tab-panel-reservations" class="member-account-tabpanel"
+      role="tabpanel" aria-labelledby="app-tab-reservations" tabindex="0">
     <section class="panel" aria-labelledby="reservations-title"><p class="muted">حداکثر ۵۰ رزرو اخیر از سرور دریافت می‌شود؛ هر صفحه ۱۰ مورد را نشان می‌دهد.</p><div class="section-title"><h2 id="reservations-title">رزروهای من</h2>@if(!reservationsLoading()&&!reservationsError()){<span>{{reservations().length}} مورد اخیر</span>}</div>@if(reservationsLoading()){<app-loading-state message="در حال دریافت رزروها…" />}@else if(reservationsError()){
       <app-inline-alert kind="error" title="دریافت رزروها ناموفق بود" [message]="reservationsError() || ''"
         actionLabel="تلاش دوباره" [dismissible]="true"
@@ -105,4 +125,6 @@
           (pageChange)="setReservationPage($event)" />
       }
     }</section>
+    </div>
+    }
   </main>
