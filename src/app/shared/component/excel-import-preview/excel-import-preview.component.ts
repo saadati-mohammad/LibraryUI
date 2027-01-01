@@ -12,6 +12,7 @@ import { ExcelImportResult } from '../../../core/model/paginated-response.model'
 export class ExcelImportPreviewComponent {
   @Input({ required: true }) result!: ExcelImportResult;
   @Input() entityLabel = 'رکورد';
+  @Input() testId = '';
 
   number(value: number | null | undefined): string {
     return new Intl.NumberFormat('fa-IR').format(value ?? 0);
