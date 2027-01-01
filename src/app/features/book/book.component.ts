@@ -46,6 +46,7 @@ import type { InputDeviceRuntimeProfile, InputFormPolicy } from '../../core/mode
 import { isKeyboardWedgeAllowed, keyboardWedgeProfileFor } from '../../core/util/input-device-policy.util';
 import { FaIconComponent } from '../../ui/icon/icon.component';
 import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
+import { AccordionComponent } from '../../shared/component/accordion/accordion.component';
 import { ScannerInputComponent } from '../../shared/component/scanner-input/scanner-input.component';
 import { StepperComponent, StepperStep } from '../../shared/component/stepper/stepper.component';
 import { ExcelImportPreviewComponent } from '../../shared/component/excel-import-preview/excel-import-preview.component';
@@ -65,7 +66,7 @@ const BOOK_LANGUAGES = ['فارسی', 'انگلیسی', 'عربی', 'فرانس�
 @Component({
   selector: 'app-book',
   standalone: true,
-  imports: [FaIconComponent, InlineAlertComponent, 
+  imports: [FaIconComponent, InlineAlertComponent, AccordionComponent, 
     AutocompleteComponent,
     ReactiveFormsModule,
     CommonModule,
