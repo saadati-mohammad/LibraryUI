@@ -1,10 +1,10 @@
 @if (validPages > 1) {
   <nav class="pagination" [class.pagination-compact]="compact" [attr.aria-label]="label">
-    <app-button variant="secondary" size="small" [disabled]="!canGoPrevious"
+    <app-button variant="secondary" size="small" [block]="true" [disabled]="!canGoPrevious"
       [ariaLabel]="canGoPrevious ? 'صفحهٔ قبلی' : 'صفحهٔ قبلی (در اولین صفحه)'"
       (pressed)="previous()">قبلی</app-button>
     <span class="pagination-summary" aria-live="polite" aria-atomic="true">{{ pageSummary }}</span>
-    <app-button variant="secondary" size="small" [disabled]="!canGoNext"
+    <app-button variant="secondary" size="small" [block]="true" [disabled]="!canGoNext"
       [ariaLabel]="canGoNext ? 'صفحهٔ بعدی' : 'صفحهٔ بعدی (در آخرین صفحه)'"
       (pressed)="next()">بعدی</app-button>
   </nav>
