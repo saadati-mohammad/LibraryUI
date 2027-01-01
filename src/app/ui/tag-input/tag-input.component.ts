@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, forwardRef, Input } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, forwardRef, Input, inject } from '@angular/core';
 import { ControlValueAccessor, FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 /** Free-form tag editor. Enter/comma commits, Backspace removes the last tag. */
@@ -28,15 +28,17 @@ export class TagInputComponent implements ControlValueAccessor {
   disabled = false;
   error = '';
 
+  private readonly changeDetector = inject(ChangeDetectorRef);
   private onChange: (value: string[]) => void = () => undefined;
   private onTouched: () => void = () => undefined;
 
   writeValue(value: string[] | null): void {
     this.tags = Array.isArray(value) ? this.normalizeList(value) : [];
+    this.changeDetector.markForCheck();
   }
   registerOnChange(fn: (value: string[]) => void): void { this.onChange = fn; }
   registerOnTouched(fn: () => void): void { this.onTouched = fn; }
-  setDisabledState(disabled: boolean): void { this.disabled = disabled; }
+  setDisabledState(disabled: boolean): void { this.disabled = disabled; this.changeDetector.markForCheck(); }
 
   commit(): void {
     if (this.disabled) return;
