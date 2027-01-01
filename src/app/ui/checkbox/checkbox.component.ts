@@ -40,4 +40,6 @@ export class CheckboxComponent implements ControlValueAccessor {
     this.onChange(this.checked);
     this.onTouched();
   }
+
+  markTouched(): void { this.onTouched(); }
 }
