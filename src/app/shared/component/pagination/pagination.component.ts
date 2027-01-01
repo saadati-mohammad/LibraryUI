@@ -1,9 +1,11 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { ButtonComponent } from '../../../ui/button/button.component';
 
 /** Small accessible pagination control shared by public and member lists. */
 @Component({
   selector: 'app-pagination',
   standalone: true,
+  imports: [ButtonComponent],
   templateUrl: './pagination.component.html',
   styleUrl: './pagination.component.css',
 })
