@@ -1,0 +1,19 @@
+<button
+  class="app-button"
+  [attr.type]="type"
+  [class.app-button-primary]="variant === 'primary'"
+  [class.app-button-secondary]="variant === 'secondary'"
+  [class.app-button-danger]="variant === 'danger'"
+  [class.app-button-ghost]="variant === 'ghost'"
+  [class.app-button-link]="variant === 'link'"
+  [class.app-button-small]="size === 'small'"
+  [class.app-button-large]="size === 'large'"
+  [class.app-button-block]="block"
+  [disabled]="isDisabled"
+  [attr.aria-label]="ariaLabel"
+  [attr.aria-busy]="loading ? 'true' : null"
+  (click)="onPressed($event)"
+>
+  @if (loading) { <span class="app-button-spinner" aria-hidden="true"></span> }
+  <ng-content />
+</button>
