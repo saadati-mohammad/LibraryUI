@@ -1,0 +1,21 @@
+<div class="app-tag-input">
+  @if (label) { <label class="app-tag-input-label" [attr.for]="inputId">{{ label }}</label> }
+  <div class="app-tag-input-shell" [class.invalid]="!!error">
+    <ul class="app-tag-input-tags" aria-label="برچسب‌های افزوده‌شده">
+      @for (tag of tags; track $index) {
+        <li><span>{{ tag }}</span><button type="button" [disabled]="disabled"
+          [attr.aria-label]="'حذف برچسب ' + tag" (click)="remove($index)">×</button></li>
+      }
+      <li class="app-tag-input-entry">
+        <input [id]="inputId" type="text" [(ngModel)]="draft" [ngModelOptions]="{standalone:true}"
+          [placeholder]="placeholder" [disabled]="disabled" [maxlength]="maxLength"
+          [attr.aria-invalid]="error ? 'true' : null"
+          [attr.aria-describedby]="error ? inputId + '-error' : inputId + '-hint'"
+          (keydown)="onKeydown($event)" (paste)="onPaste($event)" (blur)="markTouched()" />
+        <button type="button" [disabled]="disabled || !draft.trim()" (click)="commit()">افزودن</button>
+      </li>
+    </ul>
+  </div>
+  @if (error) { <small class="app-tag-input-error" [id]="inputId + '-error'" role="alert">{{ error }}</small> }
+  @else { <small class="app-tag-input-hint" [id]="inputId + '-hint'">برای ثبت هر برچسب Enter یا ویرگول را بزنید؛ حداکثر {{ maxTags }} برچسب.</small> }
+</div>
