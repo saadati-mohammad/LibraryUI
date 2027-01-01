@@ -10,7 +10,7 @@
     [attr.aria-label]="ariaLabel || null"
     [attr.aria-describedby]="description ? inputId + '-description' : null"
     (change)="toggle($event)"
-    (blur)="onTouched()"
+    (blur)="markTouched()"
   />
   <span class="app-checkbox-indicator" aria-hidden="true">
     @if (appearance === 'checkbox' && checked) { <span class="app-checkbox-check">✓</span> }
