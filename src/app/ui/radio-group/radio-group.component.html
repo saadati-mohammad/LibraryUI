@@ -1,0 +1,18 @@
+<fieldset class="app-radio-group" [class.app-radio-group-row]="direction === 'row'"
+  [disabled]="disabled" [attr.aria-required]="required ? 'true' : null">
+  @if (label) { <legend>{{ label }}@if (required) { <span aria-hidden="true"> *</span> }</legend> }
+  <div class="app-radio-options">
+    @for (option of options; track option.value; let i = $index) {
+      <label class="app-radio-option" [class.app-radio-option-disabled]="disabled || option.disabled"
+        [attr.for]="optionId(i)">
+        <input type="radio" [id]="optionId(i)" [name]="groupId" [value]="option.value"
+          [checked]="value === option.value" [disabled]="disabled || !!option.disabled"
+          [required]="required" (change)="select(option.value)" (blur)="markTouched()" />
+        <span class="app-radio-indicator" aria-hidden="true"></span>
+        <span class="app-radio-copy"><strong>{{ option.label }}</strong>
+          @if (option.description) { <small>{{ option.description }}</small> }
+        </span>
+      </label>
+    }
+  </div>
+</fieldset>
