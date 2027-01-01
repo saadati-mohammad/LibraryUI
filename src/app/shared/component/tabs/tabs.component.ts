@@ -44,12 +44,6 @@ export class TabsComponent {
       case 'ArrowLeft':
         next = (current + (rtl ? 1 : -1) + enabled.length) % enabled.length;
         break;
-      case 'ArrowDown':
-        next = (current + 1) % enabled.length;
-        break;
-      case 'ArrowUp':
-        next = (current - 1 + enabled.length) % enabled.length;
-        break;
       case 'Home':
         next = 0;
         break;
