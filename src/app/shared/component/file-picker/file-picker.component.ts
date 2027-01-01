@@ -15,6 +15,7 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { FaIconComponent } from '../../../ui/icon/icon.component';
+import { SelectComponent } from '../../../ui/select/select.component';
 import {
   FileValidationRules,
   clampNumber,
@@ -46,7 +47,7 @@ import {
 @Component({
   selector: 'app-file-picker',
   standalone: true,
-  imports: [FaIconComponent, MatButtonModule, MatTooltipModule],
+  imports: [FaIconComponent, MatButtonModule, MatTooltipModule, SelectComponent],
   templateUrl: './file-picker.component.html',
   styleUrl: './file-picker.component.css',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -280,8 +281,9 @@ export class FilePickerComponent implements ControlValueAccessor, OnDestroy {
     }
   }
 
-  protected onCropAspectChange(event: Event): void {
-    this.cropAspect.set((event.target as HTMLSelectElement).value as 'free' | '1:1' | '4:3' | '16:9');
+  protected onCropAspectChange(value: string): void {
+    if (value !== 'free' && value !== '1:1' && value !== '4:3' && value !== '16:9') return;
+    this.cropAspect.set(value);
     setTimeout(() => this.measureFrame(), 0);
   }
 
