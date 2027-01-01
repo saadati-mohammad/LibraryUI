@@ -1,0 +1,29 @@
+:host { display: block; min-width: 0; width: 100%; }
+.app-multi-select { position: relative; display: grid; gap: .45rem; min-width: 0; color: var(--app-light-text-primary); }
+.app-multi-select-label { font-size: .9rem; font-weight: 700; }
+.app-multi-select-control { display: flex; align-items: center; min-height: 44px; border: 1px solid var(--app-light-border-color-stronger); border-radius: .65rem; background: var(--app-light-bg-secondary); }
+.app-multi-select-control:focus-within { outline: 3px solid color-mix(in srgb,var(--app-brand-primary) 22%,transparent); outline-offset: 1px; border-color: var(--app-brand-primary); }
+.app-multi-select-control input { flex: 1; width: 100%; min-width: 0; min-height: 42px; padding: .5rem .75rem; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; }
+.app-multi-select-toggle { align-self: stretch; min-width: 44px; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.app-multi-select-chips { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+.app-multi-select-chips li { display: inline-flex; align-items: center; gap: .35rem; max-width: 100%; min-height: 34px; padding-inline: .65rem .3rem; border: 1px solid var(--app-brand-300); border-radius: 999px; background: var(--app-brand-50); color: var(--app-brand-text); font-size: .8rem; }
+.app-multi-select-chips li span { overflow-wrap: anywhere; }
+.app-multi-select-chips button { display: grid; width: 28px; height: 28px; place-items: center; border: 0; border-radius: 50%; background: transparent; color: inherit; font-size: 1.15rem; cursor: pointer; }
+.app-multi-select-options { position: absolute; z-index: 80; inset-inline: 0; top: calc(100% - 1.6rem); max-height: 15rem; overflow: auto; margin: 0; padding: .35rem; border: 1px solid var(--app-light-border-color-stronger); border-radius: .7rem; background: var(--app-surface); box-shadow: var(--app-shadow-3,0 10px 24px rgb(0 0 0 / .18)); list-style: none; }
+.app-multi-select-options button { display: flex; align-items: center; width: 100%; min-height: 44px; gap: .6rem; padding: .5rem .6rem; border: 0; border-radius: .4rem; background: transparent; color: inherit; text-align: start; font: inherit; cursor: pointer; }
+.app-multi-select-options button:hover, .app-multi-select-options button.selected { background: var(--app-light-bg-tertiary); }
+.app-multi-select-options button:focus-visible, .app-multi-select-toggle:focus-visible, .app-multi-select-chips button:focus-visible { outline: 3px solid var(--app-brand-link); outline-offset: 2px; }
+.app-multi-select-options button:disabled { opacity: .5; cursor: not-allowed; }
+.app-multi-select-mark { display: grid; flex: 0 0 1.1rem; width: 1.1rem; height: 1.1rem; place-items: center; border: 1px solid var(--app-light-border-color-stronger); border-radius: .25rem; font-size: .8rem; }
+.app-multi-select-options button.selected .app-multi-select-mark { border-color: var(--app-brand-primary); background: var(--app-brand-primary); color: var(--app-on-brand); }
+.app-multi-select-empty { padding: .75rem; color: var(--app-light-text-secondary); }
+.app-multi-select-hint { color: var(--app-light-text-secondary); font-size: .75rem; }
+.app-multi-select-disabled { opacity: .58; }
+[data-theme='dark'] .app-multi-select { color: var(--app-dark-text-primary); }
+[data-theme='dark'] .app-multi-select-control { border-color: var(--app-dark-border-color-stronger); background: var(--app-dark-bg-tertiary); }
+[data-theme='dark'] .app-multi-select-chips li { border-color: var(--app-dark-border-color-stronger); background: var(--app-dark-bg-secondary); color: var(--app-dark-text-primary); }
+[data-theme='dark'] .app-multi-select-options { border-color: var(--app-dark-border-color-stronger); background: var(--app-dark-bg-secondary); }
+[data-theme='dark'] .app-multi-select-options button:hover, [data-theme='dark'] .app-multi-select-options button.selected { background: var(--app-dark-bg-tertiary); }
+[data-theme='dark'] .app-multi-select-mark { border-color: var(--app-dark-border-color-stronger); }
+[data-theme='dark'] .app-multi-select-empty, [data-theme='dark'] .app-multi-select-hint { color: var(--app-dark-text-secondary); }
+@media (forced-colors: active) { .app-multi-select-control, .app-multi-select-options, .app-multi-select-chips li { border: 1px solid CanvasText; } }
