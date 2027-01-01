@@ -95,7 +95,7 @@ import { ScannerInputComponent } from '../../shared/component/scanner-input/scan
 })
 export class PhoneScannerComponent implements OnInit, OnDestroy {
   @ViewChild('video') private video?: ElementRef<HTMLVideoElement>;
-  @ViewChild('barcodeInput') private barcodeInput?: ElementRef<HTMLInputElement>;
+  @ViewChild(ScannerInputComponent) private scannerInput?: ScannerInputComponent;
 
   private readonly platformId = inject(PLATFORM_ID);
   private readonly zone = inject(NgZone);
@@ -378,7 +378,7 @@ export class PhoneScannerComponent implements OnInit, OnDestroy {
           this.sending = false;
           try { navigator.vibrate?.(45); } catch { /* Haptics are optional on unsupported devices. */ }
           this.changeDetector.detectChanges();
-          if (refocusInput) setTimeout(() => this.barcodeInput?.nativeElement.focus(), 0);
+          if (refocusInput) setTimeout(() => this.scannerInput?.focus(), 0);
           if (this.pendingBarcodes.length) setTimeout(() => this.submitBarcode('', false), 0);
         }),
       error: (error: { status?: number }) => this.zone.run(() => {
