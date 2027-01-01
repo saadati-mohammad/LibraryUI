@@ -59,6 +59,7 @@ export class PublicCatalogComponent implements OnInit {
     this.meta.updateTag({ name: 'description', content: description });
     this.meta.updateTag({ property: 'og:title', content: 'فهرست کتاب‌ها | کتابخانه' });
     this.meta.updateTag({ property: 'og:description', content: description });
+    this.meta.updateTag({ name: 'robots', content: 'index,follow' });
     this.recentSearches.set(this.readRecentSearches());
     this.suggestTerms.pipe(
       debounceTime(250),
