@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, forwardRef, Input } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, forwardRef, Input, inject } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 export interface RadioOption {
@@ -31,13 +31,14 @@ export class RadioGroupComponent implements ControlValueAccessor {
   value: string | null = null;
   disabled = false;
 
+  private readonly changeDetector = inject(ChangeDetectorRef);
   private onChange: (value: string | null) => void = () => undefined;
   private onTouched: () => void = () => undefined;
 
-  writeValue(value: string | null): void { this.value = value ?? null; }
+  writeValue(value: string | null): void { this.value = value ?? null; this.changeDetector.markForCheck(); }
   registerOnChange(fn: (value: string | null) => void): void { this.onChange = fn; }
   registerOnTouched(fn: () => void): void { this.onTouched = fn; }
-  setDisabledState(disabled: boolean): void { this.disabled = disabled; }
+  setDisabledState(disabled: boolean): void { this.disabled = disabled; this.changeDetector.markForCheck(); }
 
   select(value: string): void {
     if (this.disabled || !this.options.some(option => option.value === value && !option.disabled)) return;
