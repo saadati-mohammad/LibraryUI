@@ -3,6 +3,7 @@
     <label class="scanner-label" [for]="inputId">{{ label }}</label>
   }
   <input
+    #inputElement
     [id]="inputId"
     [attr.name]="name || null"
     type="text"
