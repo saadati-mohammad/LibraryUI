@@ -6,6 +6,7 @@ import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { PublicBook } from '../../core/model/public-catalog.model';
 import { PublicCatalogService } from '../../core/service/public-catalog.service';
+import { CanonicalUrlService } from '../../core/service/canonical-url.service';
 import { PublicNavComponent } from '../../shared/component/public-nav/public-nav.component';
 import { AuthService } from '../../core/service/auth.service';
 import { MemberAccountService } from '../../core/service/member-account.service';
@@ -41,7 +42,7 @@ export class PublicBookDetailComponent implements OnInit {
  @ViewChild('zoomCloseButton') private zoomCloseButton?: ElementRef<HTMLButtonElement>;
  private zoomReturnFocus: HTMLElement | null = null;
  private readonly injector = inject(Injector);
- private readonly destroyRef=inject(DestroyRef);private readonly route=inject(ActivatedRoute);private readonly service=inject(PublicCatalogService);private readonly title=inject(Title);private readonly meta=inject(Meta);private readonly auth=inject(AuthService);private readonly memberApi=inject(MemberAccountService);
+ private readonly destroyRef=inject(DestroyRef);private readonly route=inject(ActivatedRoute);private readonly service=inject(PublicCatalogService);private readonly title=inject(Title);private readonly meta=inject(Meta);private readonly canonical=inject(CanonicalUrlService);private readonly auth=inject(AuthService);private readonly memberApi=inject(MemberAccountService);
  private readonly retryRequests = new Subject<void>();
  private relatedRequests = new Subscription();
  private relatedRequestId = 0;
@@ -67,8 +68,22 @@ export class PublicBookDetailComponent implements OnInit {
     }));
   }))), takeUntilDestroyed(this.destroyRef)).subscribe(item => {
     this.book.set(item); this.setJsonLd(item); this.loading.set(false); if (item) this.loadRelated(item);
-    if (item) { this.title.setTitle(`${item.title} | فهرست کتابخانه`); this.meta.updateTag({property:'og:title',content:`${item.title} | فهرست کتابخانه`}); this.meta.updateTag({name:'description',content:item.summary||item.description||`${item.title}، نوشتهٔ ${item.author}`}); }
-    else { const fallback = this.error() ? 'خطا در دریافت کتاب | کتابخانه' : 'کتاب پیدا نشد | کتابخانه'; this.title.setTitle(fallback); this.meta.updateTag({property:'og:title',content:fallback}); }
+    if (item) {
+      const pageTitle = `${item.title} | فهرست کتابخانه`;
+      const description = item.summary || item.description || `${item.title}، نوشتهٔ ${item.author}`;
+      this.title.setTitle(pageTitle);
+      this.canonical.set(`/books/${item.id}`);
+      this.meta.updateTag({ property: 'og:title', content: pageTitle });
+      this.meta.updateTag({ name: 'description', content: description });
+      this.meta.updateTag({ property: 'og:description', content: description });
+      this.meta.updateTag({ property: 'og:type', content: 'book' });
+      this.meta.updateTag({ name: 'robots', content: 'index,follow' });
+    } else {
+      const fallback = this.error() ? 'خطا در دریافت کتاب | کتابخانه' : 'کتاب پیدا نشد | کتابخانه';
+      this.title.setTitle(fallback);
+      this.meta.updateTag({ property: 'og:title', content: fallback });
+      this.meta.updateTag({ name: 'robots', content: 'noindex,follow' });
+    }
   });
  }
 
