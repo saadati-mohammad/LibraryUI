@@ -1,0 +1,34 @@
+@if (items.length) {
+  <ol class="timeline" [attr.aria-label]="ariaLabel">
+    @for (item of items; track item.id; let last = $last) {
+      <li class="timeline-item" [class.timeline-item-last]="last">
+        <span class="timeline-track" aria-hidden="true">
+          <span class="timeline-dot"
+            [class.timeline-dot-success]="item.state === 'success'"
+            [class.timeline-dot-warning]="item.state === 'warning'"
+            [class.timeline-dot-danger]="item.state === 'danger'"></span>
+          @if (!last) { <span class="timeline-line"></span> }
+        </span>
+        <article class="timeline-card">
+          <header class="timeline-heading">
+            <h3>{{ item.title }}</h3>
+            @if (item.meta) { <time>{{ item.meta }}</time> }
+          </header>
+          @if (item.description) { <p class="timeline-description">{{ item.description }}</p> }
+          @if (item.fields?.length) {
+            <dl class="timeline-fields">
+              @for (field of item.fields; track field.label) {
+                <div><dt>{{ field.label }}</dt><dd>{{ field.value }}</dd></div>
+              }
+            </dl>
+          }
+        </article>
+      </li>
+    }
+  </ol>
+} @else if (emptyTitle) {
+  <section class="timeline-empty" role="status">
+    <strong>{{ emptyTitle }}</strong>
+    @if (emptyMessage) { <p>{{ emptyMessage }}</p> }
+  </section>
+}
