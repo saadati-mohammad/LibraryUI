@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, forwardRef, Input } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, forwardRef, Input, inject } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 /** Accessible boolean form control; use appearance="switch" for a toggle presentation. */
@@ -25,13 +25,15 @@ export class CheckboxComponent implements ControlValueAccessor {
   checked = false;
   disabled = false;
 
+  private readonly changeDetector = inject(ChangeDetectorRef);
+
   private onChange: (value: boolean) => void = () => undefined;
   private onTouched: () => void = () => undefined;
 
-  writeValue(value: boolean | null): void { this.checked = value === true; }
+  writeValue(value: boolean | null): void { this.checked = value === true; this.changeDetector.markForCheck(); }
   registerOnChange(fn: (value: boolean) => void): void { this.onChange = fn; }
   registerOnTouched(fn: () => void): void { this.onTouched = fn; }
-  setDisabledState(disabled: boolean): void { this.disabled = disabled; }
+  setDisabledState(disabled: boolean): void { this.disabled = disabled; this.changeDetector.markForCheck(); }
 
   toggle(event: Event): void {
     const input = event.target;
