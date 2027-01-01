@@ -4,7 +4,6 @@ import { AuthService } from '../../../core/service/auth.service';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ThemeChoice, ThemeService } from '../../../core/service/theme.service';
 import { SelectComponent } from '../../../ui/select/select.component';
-import { ButtonComponent } from '../../../ui/button/button.component';
 
 @Component({
   selector: 'app-public-nav',
