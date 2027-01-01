@@ -1,0 +1,22 @@
+<label class="app-checkbox" [class.app-checkbox-switch]="appearance === 'switch'"
+  [class.app-checkbox-disabled]="disabled" [attr.for]="inputId || null">
+  <input
+    type="checkbox"
+    class="app-checkbox-input"
+    [id]="inputId || null"
+    [checked]="checked"
+    [disabled]="disabled"
+    [required]="required"
+    [attr.aria-label]="ariaLabel || null"
+    [attr.aria-describedby]="description ? inputId + '-description' : null"
+    (change)="toggle($event)"
+    (blur)="onTouched()"
+  />
+  <span class="app-checkbox-indicator" aria-hidden="true">
+    @if (appearance === 'checkbox' && checked) { <span class="app-checkbox-check">✓</span> }
+  </span>
+  <span class="app-checkbox-copy">
+    <strong>{{ label }}</strong>
+    @if (description) { <small [id]="inputId ? inputId + '-description' : null">{{ description }}</small> }
+  </span>
+</label>
