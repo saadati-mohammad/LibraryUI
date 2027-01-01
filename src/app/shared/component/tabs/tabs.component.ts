@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, EventEmitter, Input, Output, inject } from '@angular/core';
 
 export interface TabItem {
   id: string;
@@ -22,6 +22,7 @@ export class TabsComponent {
   @Input() disabled = false;
 
   @Output() readonly tabChange = new EventEmitter<string>();
+  private readonly host = inject(ElementRef<HTMLElement>);
 
   select(tab: TabItem): void {
     if (this.disabled || tab.disabled || !this.tabs.some(item => item.id === tab.id)) return;
@@ -33,12 +34,19 @@ export class TabsComponent {
     if (!enabled.length || this.disabled) return;
     const current = Math.max(0, enabled.findIndex(tab => tab.id === this.activeTab));
     let next = current;
+    const direction = this.host.nativeElement.closest('[dir]')?.getAttribute('dir')
+      ?? this.host.nativeElement.ownerDocument.documentElement.dir;
+    const rtl = direction.toLowerCase() === 'rtl';
     switch (event.key) {
       case 'ArrowRight':
+        next = (current + (rtl ? -1 : 1) + enabled.length) % enabled.length;
+        break;
+      case 'ArrowLeft':
+        next = (current + (rtl ? 1 : -1) + enabled.length) % enabled.length;
+        break;
       case 'ArrowDown':
         next = (current + 1) % enabled.length;
         break;
-      case 'ArrowLeft':
       case 'ArrowUp':
         next = (current - 1 + enabled.length) % enabled.length;
         break;
@@ -53,7 +61,7 @@ export class TabsComponent {
     }
     event.preventDefault();
     this.select(enabled[next]);
-    const target = document.getElementById(this.tabId(enabled[next].id));
+    const target = this.host.nativeElement.querySelector<HTMLElement>(`#${this.tabId(enabled[next].id)}`);
     target?.focus();
   }
 
