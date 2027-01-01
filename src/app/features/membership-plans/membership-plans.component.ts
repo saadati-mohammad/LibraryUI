@@ -8,11 +8,12 @@ import { ConfirmationService } from '../../shared/service/confirmation.service';
 import { PersonService } from '../../core/service/person.service';
 import { PersonModel } from '../../core/model/personModel';
 import { PendingMutationKeyService } from '../../core/service/pending-mutation-key.service';
+import { SelectComponent } from '../../ui/select/select.component';
 
 interface Plan { id: number; code: string; name: string; description: string | null; loanDays: number; maxLoans: number; maxRenewals: number; maxReservations: number; finePerDay: number; active: boolean; }
 interface PlanDraft { code: string; name: string; description: string; loanDays: number | null; maxLoans: number | null; maxRenewals: number | null; maxReservations: number | null; finePerDay: number | null; active: boolean; }
 const emptyDraft = (): PlanDraft => ({code:'', name:'', description:'', loanDays:14, maxLoans:5, maxRenewals:2, maxReservations:3, finePerDay:0, active:true});
-@Component({selector:'app-membership-plans',imports:[FormsModule],changeDetection:ChangeDetectionStrategy.Eager,templateUrl:'./membership-plans.component.html',styleUrl:'../admin/admin-page.css'})
+@Component({selector:'app-membership-plans',imports:[FormsModule, SelectComponent],changeDetection:ChangeDetectionStrategy.Eager,templateUrl:'./membership-plans.component.html',styleUrl:'../admin/admin-page.css'})
 export class MembershipPlansComponent implements OnInit {
   private readonly http=inject(HttpClient); private readonly destroy=inject(DestroyRef); private readonly confirm=inject(ConfirmationService);
   private readonly people=inject(PersonService);
