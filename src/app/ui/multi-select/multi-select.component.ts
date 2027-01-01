@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, forwardRef, Input, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, forwardRef, Input, inject } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 export interface MultiSelectOption {
@@ -34,6 +34,7 @@ export class MultiSelectComponent implements ControlValueAccessor {
   disabled = false;
 
   private readonly changeDetector = inject(ChangeDetectorRef);
+  private readonly host = inject(ElementRef<HTMLElement>);
   private onChange: (value: string[]) => void = () => undefined;
   private onTouched: () => void = () => undefined;
 
@@ -79,11 +80,45 @@ export class MultiSelectComponent implements ControlValueAccessor {
   }
   onQuery(value: string): void { this.query = value; }
   onKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Escape') { this.open = false; this.onTouched(); }
-    if (event.key === 'Enter' && this.open) {
-      const first = this.visibleOptions.find(option => !option.disabled && !this.selected.includes(option.value));
-      if (first) { event.preventDefault(); this.choose(first); }
+    if (event.key === 'Escape') {
+      this.open = false;
+      this.query = '';
+      this.onTouched();
+      return;
     }
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (!this.open) { this.open = true; return; }
+      const option = this.visibleOptions.find(item => !item.disabled
+        && (event.key === 'ArrowDown' ? !this.selected.includes(item.value) : this.selected.includes(item.value)));
+      if (option) this.host.nativeElement.querySelector<HTMLElement>(`[data-option-value="${CSS.escape(option.value)}"]`)?.focus();
+      return;
+    }
+    if (event.key === 'Enter' && this.open) {
+      const focused = this.host.nativeElement.ownerDocument.activeElement as HTMLElement | null;
+      const value = focused?.getAttribute('data-option-value');
+      const option = value ? this.visibleOptions.find(item => item.value === value) : null;
+      const first = option ?? this.visibleOptions.find(item => !item.disabled && !this.selected.includes(item.value));
+      if (first && !first.disabled) { event.preventDefault(); this.choose(first); }
+    }
+  }
+  onOptionKeydown(event: KeyboardEvent, option: MultiSelectOption): void {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const available = this.visibleOptions.filter(item => !item.disabled);
+      const index = available.findIndex(item => item.value === option.value);
+      const next = available[index + (event.key === 'ArrowDown' ? 1 : -1)];
+      if (next) this.host.nativeElement.querySelector<HTMLElement>(`[data-option-value="${CSS.escape(next.value)}"]`)?.focus();
+    } else if (event.key === 'Escape') {
+      this.open = false;
+      this.onTouched();
+    }
+  }
+  onFocusout(event: FocusEvent): void {
+    const next = event.relatedTarget as Node | null;
+    if (next && this.host.nativeElement.contains(next)) return;
+    this.open = false;
+    this.onTouched();
   }
   markTouched(): void { this.onTouched(); }
 }
