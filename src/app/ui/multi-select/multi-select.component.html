@@ -24,7 +24,7 @@
         <li><button type="button" role="option" [attr.aria-selected]="selected.includes(option.value)"
           [disabled]="option.disabled || (!selected.includes(option.value) && !canSelectMore)"
           [class.selected]="selected.includes(option.value)" [attr.data-option-value]="option.value"
-          (keydown)="onOptionKeydown($event, option)" (click)="choose(option)">
+          [attr.data-option-index]="$index" (keydown)="onOptionKeydown($event, option)" (click)="choose(option)">
           <span class="app-multi-select-mark" aria-hidden="true">{{ selected.includes(option.value) ? '✓' : '' }}</span>
           <span>{{ option.label }}</span>
         </button></li>
