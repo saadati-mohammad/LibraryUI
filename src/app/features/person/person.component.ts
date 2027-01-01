@@ -40,6 +40,7 @@ import { PagedFilterPage } from '../../shared/component/paged-filter-page';
 import { PersonFormFactory } from './person-form.factory';
 import { FaIconComponent } from '../../ui/icon/icon.component';
 import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
+import { SelectComponent } from '../../ui/select/select.component';
 import { ScannerInputComponent } from '../../shared/component/scanner-input/scanner-input.component';
 import { LoadingStateComponent } from '../../shared/component/loading-state/loading-state.component';
 import { ExcelImportPreviewComponent } from '../../shared/component/excel-import-preview/excel-import-preview.component';
@@ -61,7 +62,7 @@ export enum FormOperation {
   selector: 'app-person',
   standalone: true,
   imports: [FaIconComponent, InlineAlertComponent, 
-    ReactiveFormsModule, CommonModule, MatFormFieldModule, MatSelectModule,
+    ReactiveFormsModule, CommonModule, MatFormFieldModule, SelectComponent,
     MatInputModule, MatButtonModule, MatTooltipModule,
     MatMenuModule, MatProgressSpinnerModule, MatExpansionModule, MatCheckboxModule,
     MatSlideToggleModule, MatCardModule, ListComponent, ModalComponent,
