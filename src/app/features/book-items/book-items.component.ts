@@ -14,11 +14,12 @@ import { BatchOperationsService } from '../../core/service/batch-operations.serv
 import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
 import { EmptyStateComponent } from '../../shared/component/empty-state/empty-state.component';
 import { LoadingStateComponent } from '../../shared/component/loading-state/loading-state.component';
+import { BreadcrumbItem, BreadcrumbsComponent } from '../../shared/component/breadcrumbs/breadcrumbs.component';
 
 @Component({
   selector: 'app-book-items',
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [FormsModule, RouterLink, PrintLabelsComponent, InlineAlertComponent, EmptyStateComponent, LoadingStateComponent],
+  imports: [FormsModule, RouterLink, PrintLabelsComponent, InlineAlertComponent, EmptyStateComponent, LoadingStateComponent, BreadcrumbsComponent],
   templateUrl: './book-items.component.html',
   styles: [`
     .items-page { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
@@ -49,6 +50,10 @@ export class BookItemsComponent implements OnInit {
   readonly editableStatuses: BookItemStatus[] = ['AVAILABLE', 'ON_HOLD_SHELF', 'IN_REPAIR', 'LOST'];
   readonly batchStatuses: BookItemStatus[] = [...this.editableStatuses, 'WITHDRAWN'];
   readonly drafts: Record<number, BookItemStatus> = {};
+  readonly breadcrumbItems: BreadcrumbItem[] = [
+    { label: 'کتاب‌ها', url: '/book' },
+    { label: 'نسخه‌های فیزیکی' },
+  ];
   bookId = 0;
   book: BookModel | null = null;
   items: BookItem[] = [];
