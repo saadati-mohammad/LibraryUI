@@ -214,12 +214,13 @@
         </div>
         <div class="crop-controls">
           <label>قاب
-            <select [value]="cropAspect()" (change)="onCropAspectChange($event)" aria-label="نسبت قاب برش">
+            <app-select [selectId]="inputId() + '-crop-aspect'" ariaLabel="نسبت قاب برش"
+              [value]="cropAspect()" (valueChange)="onCropAspectChange($event)">
               <option value="free">آزاد (ابعاد اصلی)</option>
               <option value="1:1">مربع</option>
               <option value="4:3">۴:۳</option>
               <option value="16:9">۱۶:۹</option>
-            </select>
+            </app-select>
           </label>
           <label>بزرگ‌نمایی
             <input
