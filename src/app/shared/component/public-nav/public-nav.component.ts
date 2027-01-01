@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, HostListener, inject, signal } from
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../../core/service/auth.service';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ThemeChoice, ThemeService } from '../../../core/service/theme.service';
+import { ThemeService } from '../../../core/service/theme.service';
 import { SelectComponent } from '../../../ui/select/select.component';
 
 @Component({
@@ -132,7 +132,7 @@ export class PublicNavComponent {
     void this.router.navigate(['/']);
   }
 
-  setTheme(choice: ThemeChoice): void {
+  setTheme(choice: string): void {
     if (choice !== 'light' && choice !== 'dark' && choice !== 'system') return;
     this.themeService.setTheme(choice);
   }
