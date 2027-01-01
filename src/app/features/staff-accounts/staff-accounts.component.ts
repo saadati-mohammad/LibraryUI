@@ -14,6 +14,7 @@ import { PaginationComponent } from '../../shared/component/pagination/paginatio
 import { ButtonComponent } from '../../ui/button/button.component';
 import { RadioGroupComponent, RadioOption } from '../../ui/radio-group/radio-group.component';
 import { SelectComponent } from '../../ui/select/select.component';
+import { ConfirmationService } from '../../shared/service/confirmation.service';
 
 @Component({
   selector: 'app-staff-accounts',
@@ -222,6 +223,7 @@ export class StaffAccountsComponent implements OnInit {
   private loadRequestId = 0;
   private readonly service = inject(StaffAccountService);
   private readonly auth = inject(AuthService);
+  private readonly confirmation = inject(ConfirmationService);
   readonly accounts = signal<StaffAccount[]>([]);
   readonly query = signal('');
   readonly stateFilter = signal<'all' | 'active' | 'inactive'>('active');
@@ -372,12 +374,31 @@ export class StaffAccountsComponent implements OnInit {
 
   cancelEdit(): void { this.editing.set(null); this.draft = this.emptyDraft(); this.draftRole.set(this.draft.role); }
 
-  deactivate(account: StaffAccount): void {
+  async deactivate(account: StaffAccount): Promise<void> {
     if (this.accountBusyId() !== null || !account.active) return;
-    if (typeof window !== 'undefined' && !window.confirm(`دسترسی «${account.displayName}» غیرفعال شود؟`)) return;
     this.accountBusyId.set(account.id);
     this.error.set(null);
-    this.service.deactivate(account.id).pipe(finalize(() => this.accountBusyId.set(null)), takeUntilDestroyed(this.destroyRef)).subscribe({
+    let accepted = false;
+    try {
+      accepted = await this.confirmation.confirm({
+        title: 'غیرفعال‌سازی حساب کارکنان',
+        message: `دسترسی «${account.displayName}» غیرفعال شود؟ سوابق و اطلاعات حساب حذف نمی‌شوند.`,
+        confirmLabel: 'غیرفعال‌سازی',
+        cancelLabel: 'انصراف',
+      });
+    } catch {
+      this.accountBusyId.set(null);
+      this.error.set('نمایش پنجرهٔ تأیید غیرفعال‌سازی ممکن نشد.');
+      return;
+    }
+    if (!accepted || this.destroyRef.destroyed) {
+      this.accountBusyId.set(null);
+      return;
+    }
+    this.service.deactivate(account.id).pipe(
+      finalize(() => this.accountBusyId.set(null)),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
       next: () => {
         this.notice.set('حساب غیرفعال شد؛ سوابق آن حفظ شده است.');
         this.load();
