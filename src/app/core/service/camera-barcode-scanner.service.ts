@@ -8,6 +8,10 @@ export const NATIVE_BARCODE_FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'cod
 
 export interface DetectedBarcodeLike { rawValue: string; format: string; }
 interface NativeBarcodeDetectorLike { detect(source: HTMLCanvasElement): Promise<DetectedBarcodeLike[]>; }
+interface NativeBarcodeDetectorConstructor {
+  new (options: { formats: readonly string[] }): NativeBarcodeDetectorLike;
+  getSupportedFormats?: () => Promise<string[]>;
+}
 export interface GuideRect { x: number; y: number; w: number; h: number }
 
 /** Square-ish guide for QR/DataMatrix pairing screens (row 158); keep in sync with `.vf-mask`. */
@@ -76,35 +80,76 @@ export class CameraBarcodeScannerService {
 
     // Row 158: prefer the native BarcodeDetector when the browser offers it
     // (fast, covers QR/DataMatrix); ZXing remains the fallback everywhere else.
-    const DetectorCtor = (globalThis as unknown as { BarcodeDetector?: new (o: { formats: readonly string[] }) => NativeBarcodeDetectorLike }).BarcodeDetector;
-    const nativeDetector = DetectorCtor ? new DetectorCtor({ formats: NATIVE_BARCODE_FORMATS }) : null;
+    const DetectorCtor = (globalThis as unknown as { BarcodeDetector?: NativeBarcodeDetectorConstructor }).BarcodeDetector;
+    const nativeDetector = await createNativeDetector(DetectorCtor);
     const canvas = document.createElement('canvas');
     const context = canvas.getContext('2d', { willReadFrequently: true });
     let lastDecodeAt = 0;
+    // BarcodeDetector.detect() is asynchronous. Never mutate the shared canvas
+    // while a previous detection is reading it, otherwise results can be stale.
+    let nativeDecodeInFlight = false;
+    let nativeDetectorDisabled = false;
+    let nativeEmptyFrames = 0;
     this.paused = false;
+
+    const decodeWithZxing = (): void => {
+      try {
+        const result = reader.decodeFromCanvas(canvas);
+        if (generation !== this.generation) return;
+        const text = result?.getText() ?? null;
+        const formatName = result ? BarcodeFormat[result.getBarcodeFormat()] : null;
+        onFrame(text ? acceptDecodedScan(text, formatName) : null);
+      } catch {
+        if (generation === this.generation) onFrame(null);
+      }
+    };
+
     const decodeLoop = (now: number): void => {
       if (generation !== this.generation || this.paused) return;
       this.frameRequest = requestAnimationFrame(decodeLoop);
       if (now - lastDecodeAt < DECODE_INTERVAL_MS) return;
+      if (nativeDetector && !nativeDetectorDisabled && nativeDecodeInFlight) return;
       lastDecodeAt = now;
       if (!context || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !video.videoWidth) return;
       const crop = computeGuideCropRect(video.videoWidth, video.videoHeight, options?.guide ?? GUIDE_VIEWFINDER);
       if (canvas.width !== crop.w || canvas.height !== crop.h) { canvas.width = crop.w; canvas.height = crop.h; }
       try {
         context.drawImage(video, crop.x, crop.y, crop.w, crop.h, 0, 0, crop.w, crop.h);
-        if (nativeDetector) {
+        if (nativeDetector && !nativeDetectorDisabled) {
+          nativeDecodeInFlight = true;
           void nativeDetector.detect(canvas).then(results => {
             if (generation !== this.generation) return;
-            const hit = results?.[0];
-            onFrame(hit ? acceptDecodedScan(hit.rawValue, hit.format) : null);
-          }).catch(() => { if (generation === this.generation) onFrame(null); });
+            const accepted = (results ?? [])
+              .map(hit => acceptDecodedScan(hit.rawValue, hit.format))
+              .find((value): value is string => value !== null) ?? null;
+            if (accepted) {
+              nativeEmptyFrames = 0;
+              onFrame(accepted);
+              return;
+            }
+
+            // BarcodeDetector implementations rarely support every symbology.
+            // Periodically let ZXing inspect empty/unsupported native frames so
+            // Code39, ITF, QR and DataMatrix remain usable without doubling CPU
+            // work on every camera frame.
+            nativeEmptyFrames++;
+            if (nativeEmptyFrames >= NATIVE_FALLBACK_EVERY_EMPTY_FRAMES) {
+              nativeEmptyFrames = 0;
+              decodeWithZxing();
+            } else {
+              onFrame(null);
+            }
+          }).catch(() => {
+            if (generation !== this.generation) return;
+            // Some browsers expose BarcodeDetector but reject real camera frames.
+            // Fall back to the full ZXing format set rather than silently disabling scans.
+            nativeDetectorDisabled = true;
+            decodeWithZxing();
+          }).finally(() => {
+            nativeDecodeInFlight = false;
+          });
         } else {
-          const result = reader.decodeFromCanvas(canvas);
-          if (generation === this.generation) {
-            const text = result?.getText() ?? null;
-            const formatName = result ? BarcodeFormat[result.getBarcodeFormat()] : null;
-            onFrame(text ? acceptDecodedScan(text, formatName) : null);
-          }
+          decodeWithZxing();
         }
       } catch {
         if (generation === this.generation) onFrame(null);
@@ -207,8 +252,33 @@ export function waitForFirstFrame(
   });
 }
 
-/** Minimum gap between decode attempts — zxing is CPU-bound on low-end phones. */
-const DECODE_INTERVAL_MS = 90;
+/** Minimum gap between decode attempts — keep camera work bounded on low-end phones. */
+const DECODE_INTERVAL_MS = 75;
+/** Check less common formats with ZXing at least several times per second. */
+const NATIVE_FALLBACK_EVERY_EMPTY_FRAMES = 4;
+
+/**
+ * BarcodeDetector is still unevenly implemented across browsers. Use it only
+ * when the core library formats are supported and fall back to ZXing if setup
+ * or runtime decoding fails.
+ */
+async function createNativeDetector(
+  DetectorCtor?: NativeBarcodeDetectorConstructor,
+): Promise<NativeBarcodeDetectorLike | null> {
+  if (!DetectorCtor) return null;
+  try {
+    const supported = typeof DetectorCtor.getSupportedFormats === 'function'
+      ? await DetectorCtor.getSupportedFormats()
+      : [...NATIVE_BARCODE_FORMATS];
+    const supportedSet = new Set(supported);
+    const required = ['ean_13', 'ean_8', 'code_128'];
+    if (!required.every(format => supportedSet.has(format))) return null;
+    const formats = NATIVE_BARCODE_FORMATS.filter(format => supportedSet.has(format));
+    return formats.length ? new DetectorCtor({ formats }) : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * The on-screen guide rectangle as fractions of the displayed (object-fit: cover)

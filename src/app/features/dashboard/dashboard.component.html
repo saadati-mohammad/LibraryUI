@@ -39,19 +39,9 @@
 
   <!-- حالت خطا با تلاش مجدد -->
   @if (!isLoading() && error(); as message) {
-    <div
-      class="rounded-2xl border border-red-300 bg-red-50 p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
-      role="alert"
-    >
-      <p class="text-red-800">
-        <app-fa-icon class="align-middle text-red-700" aria-hidden="true" name="error_outline"></app-fa-icon>
-        {{ message }}
-      </p>
-      <button type="button" mat-flat-button color="primary" (click)="loadSummary()">
-        <app-fa-icon aria-hidden="true" name="refresh"></app-fa-icon>
-        تلاش مجدد
-      </button>
-    </div>
+    <app-inline-alert kind="error" title="دریافت داشبورد ناموفق بود"
+      [message]="message" actionLabel="تلاش مجدد" [dismissible]="true"
+      (actionRequested)="loadSummary()" (dismissed)="error.set('')" />
   }
 
   <!-- محتوا -->
@@ -118,9 +108,17 @@
 
     <!-- نمودار ماهانه امانت‌ها + جدول جایگزین دسترس‌پذیر -->
     <section class="mt-8 bg-white p-6 shadow-lg rounded-2xl" aria-labelledby="monthlyLoansHeading">
-      <h2 id="monthlyLoansHeading" class="text-xl font-semibold text-gray-800 mb-4">
-        روند امانت‌های ماهانه
-      </h2>
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 id="monthlyLoansHeading" class="text-xl font-semibold text-gray-800">
+          روند امانت‌های ماهانه
+        </h2>
+        @if (monthlyRows().length) {
+          <button type="button" class="table-toggle" [attr.aria-expanded]="showMonthlyTable()"
+            aria-controls="monthly-loans-data" (click)="showMonthlyTable.update(value => !value)">
+            {{ showMonthlyTable() ? 'پنهان کردن جدول داده‌ها' : 'نمایش جدول داده‌ها' }}
+          </button>
+        }
+      </div>
 
       @if (monthlyRows().length > 0) {
         <div class="h-80">
@@ -153,11 +151,23 @@
             }
           </tbody>
         </table>
+        @if (showMonthlyTable()) {
+          <div id="monthly-loans-data" class="monthly-table-wrap mt-4" tabindex="0" aria-label="جدول تعداد امانت‌ها به تفکیک ماه">
+            <table class="recent-table">
+              <caption>تعداد امانت‌ها به تفکیک ماه</caption>
+              <thead><tr><th scope="col">ماه</th><th scope="col">تعداد امانت</th></tr></thead>
+              <tbody>
+                @for (row of monthlyRows(); track row.label) {
+                  <tr><th scope="row">{{ row.label }}</th><td>{{ toPersian(row.count) }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
       } @else {
-        <div class="empty-chart" role="status">
-          <app-fa-icon aria-hidden="true" name="insights"></app-fa-icon>
-          <p>داده‌ای برای رسم نمودار امانت‌های ماهانه ثبت نشده است.</p>
-        </div>
+        <app-empty-state title="داده‌ای برای رسم نمودار وجود ندارد"
+          message="هنوز آمار ماهانهٔ قابل‌نمایشی از امانت‌ها دریافت نشده است."
+          symbol="▤" compact />
       }
     </section>
 
@@ -198,11 +208,10 @@
           </table>
         </div>
       } @else {
-        <div class="empty-chart" role="status">
-          <app-fa-icon aria-hidden="true" name="history_toggle_off"></app-fa-icon>
-          <p>امانتی ثبت نشده است.</p>
-        </div>
-      )}
+        <app-empty-state title="امانتی ثبت نشده است"
+          message="با ثبت نخستین امانت، سوابق اخیر در این بخش نمایش داده می‌شوند."
+          symbol="📚" compact />
+      }
     </section>
   }
 </div>

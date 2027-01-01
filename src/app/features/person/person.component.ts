@@ -17,23 +17,38 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ToastService } from '../../core/service/toast.service';
 import { FormDraftService } from '../../core/service/form-draft.service';
 import { focusFirstInvalid } from '../../core/util/form-focus.util';
+import { apiErrorMessage, applyApiFieldErrors } from '../../core/util/api-error.util';
 import { type UnsavedChangesAware } from '../../core/guard/unsaved-changes.guard';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Subscription, debounceTime } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PersonModel, PersonFilterModel } from '../../core/model/personModel';
 import { PersonService } from '../../core/service/person.service';
+import { MembershipPlanService, MembershipPlanOption } from '../../core/service/membership-plan.service';
 import { ImageLoaderService } from '../../core/service/image-loader.service';
+import { InputDeviceService } from '../../core/service/input-device.service';
+import type { InputDeviceRuntimeProfile, InputFormPolicy } from '../../core/model/input-device.model';
+import { isKeyboardWedgeAllowed, keyboardWedgeProfileFor } from '../../core/util/input-device-policy.util';
 import { PaginatedResponse } from '../../core/model/paginated-response.model';
 import { downloadUrl, EXCEL_FILE_RULES, IMAGE_FILE_RULES, storedImageToFile } from '../../shared/util/file.util';
-import { KeyboardWedgeScannerDirective } from '../../shared/directive/keyboard-wedge-scanner.directive';
-import { normalizeFaInput, normalizePhone, toEnglishDigits } from '../../core/util/persian-text.util';
+import { formatFaNumber, normalizeFaInput, normalizePhone, toEnglishDigits } from '../../core/util/persian-text.util';
 import { ConfirmationService } from '../../shared/service/confirmation.service';
 import { DateInputComponent } from '../../shared/component/date-input/date-input.component';
+import { currentTehranDateIso } from '../../core/util/date.util';
 import { FilePickerComponent } from '../../shared/component/file-picker/file-picker.component';
 import { PagedFilterPage } from '../../shared/component/paged-filter-page';
 import { PersonFormFactory } from './person-form.factory';
 import { FaIconComponent } from '../../ui/icon/icon.component';
+import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
+import { ScannerInputComponent } from '../../shared/component/scanner-input/scanner-input.component';
+import { LoadingStateComponent } from '../../shared/component/loading-state/loading-state.component';
+
+type PersonFilterKey = keyof PersonFilterModel;
+interface PersonFilterChip {
+  key: PersonFilterKey;
+  label: string;
+  value: string;
+}
 
 export enum FormOperation {
   ADD = 'ADD',
@@ -44,12 +59,12 @@ export enum FormOperation {
 @Component({
   selector: 'app-person',
   standalone: true,
-  imports: [FaIconComponent, 
+  imports: [FaIconComponent, InlineAlertComponent, 
     ReactiveFormsModule, CommonModule, MatFormFieldModule, MatSelectModule,
     MatInputModule, MatButtonModule, MatTooltipModule,
     MatMenuModule, MatProgressSpinnerModule, MatExpansionModule, MatCheckboxModule,
     MatSlideToggleModule, MatCardModule, ListComponent, ModalComponent,
-    DateInputComponent, FilePickerComponent, RouterLink, FormsModule, KeyboardWedgeScannerDirective,
+    DateInputComponent, FilePickerComponent, RouterLink, FormsModule, ScannerInputComponent, LoadingStateComponent,
   ],
   templateUrl: './person.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -64,15 +79,16 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
   isPersonModalVisible = false;
   personForm: FormGroup;
   isSubmitting = false;
+  personListError = '';
   /** Persian message emitted by the picture picker (type/size rejection). */
   fileError: string | null = null;
   currentPictureUrl: string | null = null;
+  membershipPlans: MembershipPlanOption[] = [];
+  membershipPlansLoading = false;
+  membershipPlansError = '';
 
   /** Upper bound for the birth-date control. */
-  readonly today = (() => {
-    const now = new Date();
-    return `${now.getFullYear()}-${`${now.getMonth() + 1}`.padStart(2, '0')}-${`${now.getDate()}`.padStart(2, '0')}`;
-  })();
+  readonly today = currentTehranDateIso();
   readonly imageRules = IMAGE_FILE_RULES;
   readonly excelRules = EXCEL_FILE_RULES;
 
@@ -83,6 +99,10 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
   /** Set only when the operator cleared the picker of a member who had a picture. */
   private pictureRemovalArmed = false;
   private pictureRemovalSubscription?: Subscription;
+  private personListSubscription?: Subscription;
+  private personListRequestId = 0;
+  private memberCardLookupSubscription?: Subscription;
+  private memberCardLookupRequestId = 0;
 
   override pageSizeOptions: number[] = [5, 10, 25, 50, 100];
   /** Server sort from the list headers (rows 31/119); '' restores the id default. */
@@ -110,6 +130,18 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
 
   private personFormFactory = inject(PersonFormFactory);
   private personService = inject(PersonService);
+  private readonly membershipPlanService = inject(MembershipPlanService);
+  private readonly inputDevices = inject(InputDeviceService);
+  memberCardInputPolicy: InputFormPolicy | null = null;
+
+  get memberCardWedgeProfile(): InputDeviceRuntimeProfile | null {
+    return keyboardWedgeProfileFor(this.memberCardInputPolicy);
+  }
+
+  get memberCardScannerAllowed(): boolean {
+    const policy = this.memberCardInputPolicy;
+    return isKeyboardWedgeAllowed(policy);
+  }
   private imageLoader = inject(ImageLoaderService);
   private toast = inject(ToastService);
   private readonly formDrafts = inject(FormDraftService);
@@ -132,16 +164,35 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
   ngOnInit(): void {
     this.setupTableColumns();
     this.loadPersons();
+    this.loadMembershipPlans();
+    // Row 160: use the effective station/device profile for member-card HID scans.
+    this.inputDevices.effectivePolicy('member-lookup')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: policy => { this.memberCardInputPolicy = policy; },
+        error: () => { this.memberCardInputPolicy = null; },
+      });
 
-    // ردیف ۶۲ — «ساخت عضو جدید» از جستجوی امانت/رزرو با این پارامتر مودال را باز می‌کند.
-    if (this.route.snapshot.queryParamMap.get('create') === 'member') {
+    // Row 62 and the command palette use the same one-shot create-member route contract.
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      if (params.get('create') !== 'member' || this.isPersonModalVisible) return;
       this.openPersonModal(FormOperation.ADD);
-    }
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { create: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    });
 
     this.watchFilters(this.personFiltersForm);
   }
 
   ngOnDestroy(): void {
+    this.personListRequestId++;
+    this.memberCardLookupRequestId++;
+    this.personListSubscription?.unsubscribe();
+    this.memberCardLookupSubscription?.unsubscribe();
     this.pictureRemovalSubscription?.unsubscribe();
     // Release the object URLs for every picture this page loaded.
     [...this.imageLoader.pictures.keys()].forEach((id) => this.imageLoader.forget('picture', id));
@@ -168,11 +219,40 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
       { columnDef: 'email', header: 'ایمیل', cell: (el: PersonModel) => el.email || '---' },
       { columnDef: 'phone', header: 'تلفن', cell: (el: PersonModel) => el.phone || '---' },
       { columnDef: 'membershipType', header: 'نوع عضویت', cell: (el: PersonModel) => el.membershipType || '---' },
+      { columnDef: 'membershipPlanName', header: 'طرح عضویت', cell: (el: PersonModel) => el.membershipPlanName || 'بدون طرح اختصاصی' },
       { columnDef: 'active', header: 'وضعیت', cell: (el: PersonModel) => el.active ? 'فعال' : 'غیرفعال', badgeClass: (el: PersonModel) => el.active ? 'status-badge status-active' : 'status-badge status-inactive' }
     ];
   }
 
+  formatPlanNumber(value: number): string { return formatFaNumber(value); }
+
+  get selectedMembershipPlan(): MembershipPlanOption | null {
+    if (this.membershipPlansLoading || this.membershipPlansError) return null;
+    const currentId = this.personForm?.get('membershipPlanId')?.value as number | null | undefined;
+    if (currentId == null) return null;
+    return this.membershipPlans.find(plan => plan.id === currentId) ?? null;
+  }
+
+  get currentPlanIsUnlisted(): boolean {
+    if (this.membershipPlansLoading || this.membershipPlansError) return false;
+    const currentId = this.personForm?.get('membershipPlanId')?.value as number | null | undefined;
+    return currentId != null && !this.membershipPlans.some(plan => plan.id === currentId);
+  }
+
+  loadMembershipPlans(): void {
+    if (this.membershipPlansLoading) return;
+    this.membershipPlansLoading = true;
+    this.membershipPlansError = '';
+    this.membershipPlanService.listForAssignment().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: plans => { this.membershipPlans = plans; this.membershipPlansLoading = false; },
+      error: error => { this.membershipPlansLoading = false; this.membershipPlansError = 'فهرست طرح‌های عضویت دریافت نشد؛ اتصال یا دسترسی را بررسی کنید.'; console.error('Membership plan lookup failed:', error); },
+    });
+  }
+
   loadPersons(): void {
+    const requestId = ++this.personListRequestId;
+    this.personListSubscription?.unsubscribe();
+    this.personListError = '';
     this.isLoadingTable = true;
     const filters: PersonFilterModel = { ...this.personFiltersForm.value };
     // Row 125: Arabic-script variants and Persian digits never reach the API.
@@ -181,11 +261,15 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
     if (filters.email) filters.email = normalizeFaInput(filters.email).toLowerCase();
     if (filters.phone) filters.phone = normalizePhone(filters.phone);
     if (filters.nationalId) filters.nationalId = toEnglishDigits(filters.nationalId).replace(/\D/g, '');
+    if (filters.address) filters.address = normalizeFaInput(filters.address);
 
-    this.personService.getPersonList(filters, this.currentPage, this.pageSize, this.sortParam())
+    this.personListSubscription = this.personService.getPersonList(filters, this.currentPage, this.pageSize, this.sortParam())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (response: PaginatedResponse<PersonModel>) => {
+          if (requestId !== this.personListRequestId) return;
+          this.personListSubscription = undefined;
+          this.personListError = '';
           this.data = response.content;
           this.totalElements = response.totalElements;
           this.isLoadingTable = false;
@@ -195,14 +279,16 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
           );
         },
         error: (err) => {
+          if (requestId !== this.personListRequestId) return;
+          this.personListSubscription = undefined;
           console.error('Error loading persons:', err);
-          if (isPlatformBrowser(this.platformId)) {
-            this.toast.show('خطا در بارگذاری لیست اعضا.', { duration: 5000 });
-          }
+          this.personListError = apiErrorMessage(err, 'فهرست اعضا دریافت نشد؛ اتصال یا دسترسی را بررسی کنید.');
           this.isLoadingTable = false;
         }
       });
   }
+
+  dismissPersonListError(): void { this.personListError = ''; }
 
   protected override reloadPage(): void { this.loadPersons(); }
 
@@ -216,26 +302,75 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
   }
 
   scanMemberCard(code: string = this.memberCardScanValue): void {
+    const requestId = ++this.memberCardLookupRequestId;
+    this.memberCardLookupSubscription?.unsubscribe();
+    this.memberCardLookupSubscription = undefined;
     const nationalId = toEnglishDigits(code).replace(/\D/g, '');
     if (!/^\d{10}$/.test(nationalId)) {
       this.memberCardScanMessage = 'کد ملی روی کارت باید ۱۰ رقم باشد.';
       return;
     }
     this.memberCardScanMessage = '';
-    this.personService.getPersonList({ active: true, nationalId }, 0, 5).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.memberCardLookupSubscription = this.personService.getPersonList({ active: true, nationalId }, 0, 5)
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: result => {
-        const matches = (result.content ?? []).filter(person => person.nationalId === nationalId);
+        if (requestId !== this.memberCardLookupRequestId) return;
+        this.memberCardLookupSubscription = undefined;
+        const matches = (result.content ?? []).filter(person => toEnglishDigits(person.nationalId ?? '').replace(/\D/g, '') === nationalId);
         if (matches.length === 1 && matches[0].id != null) {
           void this.router.navigate(['/person', matches[0].id, 'summary']);
         } else {
           this.memberCardScanMessage = matches.length > 1 ? 'چند عضو با این کد ملی پیدا شد؛ از فهرست انتخاب کنید.' : 'عضوی با این کد ملی پیدا نشد.';
         }
       },
-      error: () => { this.memberCardScanMessage = 'جست‌وجوی کارت عضو انجام نشد. دوباره تلاش کنید.'; },
+      error: () => {
+        if (requestId !== this.memberCardLookupRequestId) return;
+        this.memberCardLookupSubscription = undefined;
+        this.memberCardScanMessage = 'جست‌وجوی کارت عضو انجام نشد. دوباره تلاش کنید.';
+      },
     });
   }
 
+  /** Active server filters remain visible even when the advanced panel is collapsed. */
+  get activeFilterChips(): PersonFilterChip[] {
+    const values = this.personFiltersForm.getRawValue() as PersonFilterModel;
+    const definitions: Array<{ key: PersonFilterKey; label: string }> = [
+      { key: 'firstName', label: 'نام' },
+      { key: 'lastName', label: 'نام خانوادگی' },
+      { key: 'nationalId', label: 'کد ملی' },
+      { key: 'email', label: 'ایمیل' },
+      { key: 'phone', label: 'تلفن' },
+      { key: 'membershipType', label: 'نوع عضویت' },
+      { key: 'address', label: 'نشانی' },
+      { key: 'membershipDateFrom', label: 'عضویت از' },
+      { key: 'membershipDateTo', label: 'عضویت تا' },
+    ];
+    const chips = definitions.flatMap(({ key, label }) => {
+      const raw = values[key];
+      const value = typeof raw === 'string' ? raw.trim() : '';
+      return value ? [{ key, label, value }] : [];
+    });
+
+    if (values.active === false) chips.push({ key: 'active', label: 'وضعیت', value: 'غیرفعال' });
+    else if (values.active === null) chips.push({ key: 'active', label: 'وضعیت', value: 'همه' });
+    return chips;
+  }
+
+  removeFilter(key: PersonFilterKey): void {
+    const control = this.personFiltersForm.get(key);
+    if (!control) return;
+    control.setValue(key === 'active' ? true : '', { emitEvent: false });
+    control.markAsPristine();
+    control.markAsUntouched();
+    this.personFiltersForm.updateValueAndValidity({ emitEvent: false });
+    this.applyFilters();
+  }
+
   applyFilters(): void {
+    if (this.personFiltersForm.invalid) {
+      this.personFiltersForm.markAllAsTouched();
+      return;
+    }
     this.resetPageAndReload();
     this.filterPanelOpenState = false;
   }
@@ -374,8 +509,14 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
     const { profilePicture, ...personFields } = rawFormValue;
     const personData: PersonModel = {
       ...personFields,
+      firstName: normalizeFaInput(personFields.firstName ?? '').trim(),
+      lastName: normalizeFaInput(personFields.lastName ?? '').trim(),
+      nationalId: toEnglishDigits(personFields.nationalId ?? '').replace(/\D/g, ''),
+      phone: personFields.phone ? normalizePhone(personFields.phone) : personFields.phone,
+      address: personFields.address ? normalizeFaInput(personFields.address).trim() : personFields.address,
       // `''` is not a valid LocalDate; the API expects null/absent for "no date".
       birthDate: personFields.birthDate || null,
+      membershipPlanSpecified: true,
     };
 
     let pictureToSend: File | null | undefined = undefined;
@@ -406,7 +547,11 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
       },
       error: (error) => {
         console.error('Error submitting person:', error);
-        const backendError = error?.error?.message || error?.error?.title || error?.message || 'خطا در ثبت اطلاعات.';
+        const hasFieldErrors = applyApiFieldErrors(this.personForm, error);
+        if (hasFieldErrors && isPlatformBrowser(this.platformId)) {
+          focusFirstInvalid(document.querySelector('app-modal') ?? document);
+        }
+        const backendError = apiErrorMessage(error, 'ثبت اطلاعات عضو انجام نشد.');
         if (isPlatformBrowser(this.platformId)) {
           this.toast.show(`خطا: ${backendError} لطفاً دوباره تلاش کنید.`, { duration: 5000 });
         }
@@ -463,7 +608,7 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
         this.loadPersons();
       },
       error: (err) => {
-        const backendError = err?.error?.message || 'خطا در غیرفعال سازی عضو.';
+        const backendError = apiErrorMessage(err, 'غیرفعال‌سازی عضو انجام نشد.');
         this.toast.show(backendError, { duration: 5000 });
         console.error(err);
       }
@@ -507,8 +652,16 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
     if (!confirming) { this.importPreview = null; this.previewedFile = null; }
     const requestVersion = ++this.importRequestVersion;
     this.isImporting = true;
+    const previewToken = confirming ? this.importPreview?.previewToken : null;
+    if (confirming && !previewToken) {
+      this.isImporting = false;
+      this.importError = 'پیش‌نمایش معتبر نیست؛ دوباره فایل را پیش‌نمایش کنید.';
+      this.importPreview = null;
+      this.previewedFile = null;
+      return;
+    }
     const request = confirming
-      ? this.personService.importPersonsFromExcel(excelFile)
+      ? this.personService.importPersonsFromExcel(previewToken!)
       : this.personService.previewPersonsFromExcel(excelFile);
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (result) => {
@@ -532,7 +685,7 @@ export class PersonComponent extends PagedFilterPage<PersonModel> implements OnI
       error: (err) => {
         if (requestVersion !== this.importRequestVersion) return;
         this.isImporting = false;
-        const message = err.error?.message || 'پیش‌نمایش یا بارگذاری فایل ناموفق بود.';
+        const message = apiErrorMessage(err, 'پیش‌نمایش یا بارگذاری فایل ناموفق بود.');
         this.toast.show(message, { duration: 5000 });
         this.importError = message;
         console.error(err);

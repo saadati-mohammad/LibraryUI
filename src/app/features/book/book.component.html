@@ -152,8 +152,28 @@
                 <app-date-input inputId="publicationDate" formControlName="publicationDate" [max]="today"
                   placeholder="تاریخ شمسی (اختیاری)"></app-date-input>
               </div>
-              <div></div>
-              <div></div>
+              <div>
+                <label for="pageCountFilter" class="block text-sm font-medium text-gray-700 mb-1">تعداد صفحات</label>
+                <input id="pageCountFilter" type="number" min="1" max="100000" step="1"
+                  formControlName="pageCount" inputmode="numeric" placeholder="حداقل تعداد صفحات"
+                  class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+                  [attr.aria-invalid]="bookFiltersForm.get('pageCount')?.invalid && bookFiltersForm.get('pageCount')?.touched ? 'true' : null"
+                  [attr.aria-describedby]="bookFiltersForm.get('pageCount')?.invalid && bookFiltersForm.get('pageCount')?.touched ? 'bookPageCountFilterError' : null" />
+                @if (bookFiltersForm.get('pageCount')?.invalid && bookFiltersForm.get('pageCount')?.touched) {
+                  <small id="bookPageCountFilterError" class="mt-1 block text-xs text-red-700" role="alert">تعداد صفحات باید حداقل ۱ باشد.</small>
+                }
+              </div>
+              <div>
+                <label for="copyCountFilter" class="block text-sm font-medium text-gray-700 mb-1">تعداد نسخه</label>
+                <input id="copyCountFilter" type="number" min="0" max="100000" step="1"
+                  formControlName="copyCount" inputmode="numeric" placeholder="تعداد نسخه"
+                  class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+                  [attr.aria-invalid]="bookFiltersForm.get('copyCount')?.invalid && bookFiltersForm.get('copyCount')?.touched ? 'true' : null"
+                  [attr.aria-describedby]="bookFiltersForm.get('copyCount')?.invalid && bookFiltersForm.get('copyCount')?.touched ? 'bookCopyCountFilterError' : null" />
+                @if (bookFiltersForm.get('copyCount')?.invalid && bookFiltersForm.get('copyCount')?.touched) {
+                  <small id="bookCopyCountFilterError" class="mt-1 block text-xs text-red-700" role="alert">تعداد نسخه باید صفر یا بیشتر باشد.</small>
+                }
+              </div>
             </div>
             <!-- دکمه اعمال فیلترها -->
             <div class="mt-6 flex justify-end gap-4">
@@ -172,9 +192,38 @@
             </div>
           </form>
         </details>
+        @if (activeBookFilterChips.length) {
+          <section class="active-book-filter-chips" aria-label="فیلترهای فعال کتاب">
+            <div class="active-book-filter-heading">
+              <strong>فیلترهای اعمال‌شده</strong>
+              <button type="button" class="clear-book-filters" (click)="resetFilters()">پاک‌کردن همه</button>
+            </div>
+            <div class="active-book-filter-list">
+              @for (chip of activeBookFilterChips; track chip.key) {
+                <button type="button" class="active-book-filter-chip"
+                  [attr.aria-label]="'حذف فیلتر ' + chip.label + ': ' + chip.value"
+                  (click)="removeBookFilter(chip.key)">
+                  <span>{{ chip.label }}: {{ chip.value }}</span><span aria-hidden="true">×</span>
+                </button>
+              }
+            </div>
+          </section>
+        }
       </div>
       <!-- بدنه کارت محتوا: لیست کتاب‌ها -->
       <div class="px-6 py-4">
+        @if (bookListError) {
+          <app-inline-alert
+            class="mb-4"
+            kind="error"
+            title="دریافت فهرست کتاب‌ها ناموفق بود"
+            [message]="bookListError"
+            actionLabel="تلاش دوباره"
+            [dismissible]="true"
+            (actionRequested)="loadBooks()"
+            (dismissed)="dismissBookListError()"
+          />
+        }
         <!-- کامپوننت سفارشی app-list بدون تغییر -->
         <app-list [tableTitle]="tableTitle" [columns]="columns" [data]="data" [showPaginator]="true" [rowDetailEnabled]="true"
           [pageSizeOptions]="pageSizeOptions" [actionsTemplate]="bookActionsTemplate" [isLoading]="isLoadingTable"
@@ -211,14 +260,14 @@
 <!-- مودال افزودن/ویرایش کتاب -->
 <app-modal [(isVisible)]="isBookModalVisible"
   [title]="currentFormOperation === FormOperationEnum.ADD ? 'افزودن' : (currentFormOperation === FormOperationEnum.UPDATE ? 'ویرایش' : 'مشاهده')"
-  [hideSubmitButton]="isSlaveMode" [titleAccent]="
+  [hideSubmitButton]="true" [titleAccent]="
     currentFormOperation === FormOperationEnum.ADD
       ? 'کتاب جدید'
       : ('کتاب ' + (bookForm.get('title')?.value || ''))
   " [submitButtonText]="
     currentFormOperation === FormOperationEnum.ADD ? 'ذخیره کتاب' : 'بروزرسانی کتاب'
   " submitButtonIcon="save" (submitted)="onBookSubmit()" (cancelled)="onBookModalClose()"
-  [disableSubmit]="bookForm.invalid || isSubmitting" [isLoading]="isSubmitting" maxWidth="700px">
+  [disableSubmit]="bookForm.invalid || isSubmitting" [isLoading]="isSubmitting" maxWidth="860px">
   <div modal-body>
     @if (currentFormOperation === FormOperationEnum.ADD) {
       <p class="text-gray-700 mb-4">
@@ -232,8 +281,14 @@
     }
 
     <form [formGroup]="bookForm" id="bookFormInternal">
+      @if (currentFormOperation !== FormOperationEnum.VIEW && !isSlaveMode) {
+        <app-stepper [steps]="bookFormSteps" [currentStep]="bookFormStep()"
+          (stepSelected)="goToBookFormStep($event)" />
+      }
+      <div class="book-form-step-panel"
+        [hidden]="currentFormOperation !== FormOperationEnum.VIEW && !isSlaveMode && bookFormStep() !== 0">
       @if (currentFormOperation === FormOperationEnum.ADD) {
-        <section class="mb-5 rounded-lg border border-indigo-200 bg-indigo-50 p-4" aria-label="ورود با بارکد">
+        <section class="book-scan-panel mb-5 rounded-lg border border-indigo-200 bg-indigo-50 p-4" aria-label="ورود با بارکد">
           <label for="bookBarcodeScan" class="mb-1 block text-sm font-semibold text-indigo-950">اسکن بارکد کتاب یا ورود شابک</label>
           <p id="barcodeHelp" class="mb-2 text-sm text-indigo-900">بارکد را با اسکنر USB/بلوتوثی بخوانید، با دوربین گوشی اسکن کنید یا شابک را در همین کادر بنویسید. اسکنرهای لیزری که مانند صفحه‌کلید عمل می‌کنند با انتخاب کادر و فشردن Enter کار می‌کنند. ورود دستی اطلاعات کتاب هم در فیلدهای پایین فرم همیشه در دسترس است.</p>
           <label for="catalogBookSearch" class="mb-1 block text-sm font-semibold text-indigo-950">جست‌وجو در فهرست‌های کتاب ایرانی و جهانی</label>
@@ -246,13 +301,14 @@
               class="rounded-md bg-indigo-700 px-4 py-2 font-semibold text-white disabled:opacity-60">جست‌وجوی عنوان</button>
           </div>
           <p id="catalogSearchHelp" class="mb-3 text-xs text-indigo-900">نتایج از چند فهرست عمومی کتاب دریافت می‌شوند و ممکن است همهٔ کتاب‌های منتشرشده را پوشش ندهند؛ اطلاعات را بررسی کنید یا دستی بنویسید.</p>
-          <div class="flex flex-col gap-2 sm:flex-row">
+          <div class="book-scan-actions">
             @if (isInputSourceAllowed('MANUAL') || isInputSourceAllowed('KEYBOARD_WEDGE')) {
-            <input id="bookBarcodeScan" type="text" [value]="barcodeValue" (input)="barcodeValue = $any($event.target).value"
-              [appKeyboardWedgeScanner]="keyboardWedgeProfile" (enterPressed)="lookupScannedIsbn()"
-              (scanDetected)="handleKeyboardWedgeScan($event)" (scanRejected)="scanStatus = $event" autocomplete="off" inputmode="numeric"
-              aria-describedby="barcodeHelp barcodeStatus" maxlength="24" placeholder="ISBN-10 یا ISBN-13"
-              class="min-w-0 flex-1 rounded-md border border-indigo-300 bg-white px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-700" />
+            <app-scanner-input inputId="bookBarcodeScan" [(value)]="barcodeValue"
+              [profile]="keyboardWedgeProfile" (enterPressed)="lookupScannedIsbn()"
+              (scanDetected)="handleKeyboardWedgeScan($event)" (scanRejected)="scanStatus = $event"
+              inputMode="numeric" direction="ltr" maxLength="24"
+              describedBy="barcodeHelp barcodeStatus" placeholder="ISBN-10 یا ISBN-13"
+              inputClass="min-w-0 flex-1 rounded-md border border-indigo-300 bg-white px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-700" />
             <button type="button" (click)="lookupScannedIsbn()" [disabled]="isLookingUpMetadata"
               class="rounded-md bg-indigo-700 px-4 py-2 font-semibold text-white disabled:opacity-60">جست‌وجوی اطلاعات</button>
             }
@@ -417,11 +473,10 @@
             class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
             [attr.aria-invalid]="bookForm.get('title')?.invalid && bookForm.get('title')?.touched ? 'true' : null"
             [attr.aria-describedby]="bookForm.get('title')?.invalid && bookForm.get('title')?.touched ? 'bookTitleError' : null" />
-          @if (bookForm.get('title')?.invalid && bookForm.get('title')?.touched) {
-            <small id="bookTitleError"
-              class="text-red-700 text-sm mt-1 block" role="alert">
-              عنوان الزامی است.
-            </small>
+          @if (bookForm.get('title')?.hasError('serverValidation') && bookForm.get('title')?.touched) {
+            <small id="bookTitleError" class="text-red-700 text-sm mt-1 block" role="alert">{{ bookForm.get('title')?.getError('serverValidation') }}</small>
+          } @else if (bookForm.get('title')?.hasError('required') && bookForm.get('title')?.touched) {
+            <small id="bookTitleError" class="text-red-700 text-sm mt-1 block" role="alert">عنوان الزامی است.</small>
           }
         </div>
         <div>
@@ -431,11 +486,10 @@
           <app-autocomplete inputId="bookSubjectForm" formControlName="subject" placeholder="موضوع کتاب"
             [required]="true" [allowCreate]="true" [loadSuggestions]="subjectSuggestions"
             describedBy="bookSubjectError" (createRequested)="onAuthorityCreate('subjects', $event)"></app-autocomplete>
-          @if (bookForm.get('subject')?.invalid && bookForm.get('subject')?.touched) {
-            <small id="bookSubjectError"
-              class="text-red-700 text-sm mt-1 block" role="alert">
-              موضوع الزامی است.
-            </small>
+          @if (bookForm.get('subject')?.hasError('serverValidation') && bookForm.get('subject')?.touched) {
+            <small id="bookSubjectError" class="text-red-700 text-sm mt-1 block" role="alert">{{ bookForm.get('subject')?.getError('serverValidation') }}</small>
+          } @else if (bookForm.get('subject')?.hasError('required') && bookForm.get('subject')?.touched) {
+            <small id="bookSubjectError" class="text-red-700 text-sm mt-1 block" role="alert">موضوع الزامی است.</small>
           }
         </div>
       </div>
@@ -448,11 +502,10 @@
           <app-autocomplete inputId="bookAuthorForm" formControlName="author" placeholder="نام پدیدآور"
             [required]="true" [allowCreate]="true" [loadSuggestions]="authorSuggestions"
             describedBy="bookAuthorError" (createRequested)="onAuthorityCreate('authors', $event)"></app-autocomplete>
-          @if (bookForm.get('author')?.invalid && bookForm.get('author')?.touched) {
-            <small id="bookAuthorError"
-              class="text-red-700 text-sm mt-1 block" role="alert">
-              نویسنده الزامی است.
-            </small>
+          @if (bookForm.get('author')?.hasError('serverValidation') && bookForm.get('author')?.touched) {
+            <small id="bookAuthorError" class="text-red-700 text-sm mt-1 block" role="alert">{{ bookForm.get('author')?.getError('serverValidation') }}</small>
+          } @else if (bookForm.get('author')?.hasError('required') && bookForm.get('author')?.touched) {
+            <small id="bookAuthorError" class="text-red-700 text-sm mt-1 block" role="alert">نویسنده الزامی است.</small>
           }
         </div>
         <div>
@@ -473,9 +526,11 @@
           <input type="text" id="bookIsbn10Form" formControlName="isbn10" (blur)="completeEquivalentIsbn('isbn10')" placeholder="شابک ۱۰ رقمی"
             autocomplete="off" inputmode="numeric"
             class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
-            [attr.aria-invalid]="bookForm.get('isbn10')?.hasError('isbnChecksum') || (bookForm.hasError('isbnRequired') && bookForm.touched) ? 'true' : null"
-            [attr.aria-describedby]="bookForm.get('isbn10')?.hasError('isbnChecksum') ? 'bookIsbn10Error' : bookForm.hasError('isbnRequired') && bookForm.touched ? 'bookIsbn10Error' : null" />
-          @if (bookForm.get('isbn10')?.hasError('isbnChecksum') && bookForm.get('isbn10')?.touched) {
+            [attr.aria-invalid]="bookForm.get('isbn10')?.hasError('serverValidation') || bookForm.get('isbn10')?.hasError('isbnChecksum') || (bookForm.hasError('isbnRequired') && bookForm.touched) ? 'true' : null"
+            [attr.aria-describedby]="bookForm.get('isbn10')?.hasError('serverValidation') || bookForm.get('isbn10')?.hasError('isbnChecksum') || (bookForm.hasError('isbnRequired') && bookForm.touched) ? 'bookIsbn10Error' : null" />
+          @if (bookForm.get('isbn10')?.hasError('serverValidation') && bookForm.get('isbn10')?.touched) {
+            <small id="bookIsbn10Error" class="text-red-700 text-sm mt-1 block" role="alert">{{ bookForm.get('isbn10')?.getError('serverValidation') }}</small>
+          } @else if (bookForm.get('isbn10')?.hasError('isbnChecksum') && bookForm.get('isbn10')?.touched) {
             <small id="bookIsbn10Error" class="text-red-700 text-sm mt-1 block" role="alert">شابک ۱۰ رقمی معتبر نیست؛ رقم کنترلی را بررسی کنید.</small>
           }
           @if (bookForm.hasError('isbnRequired') && bookForm.touched) {
@@ -492,9 +547,11 @@
           <input type="text" id="bookIsbn13Form" formControlName="isbn13" (blur)="completeEquivalentIsbn('isbn13')" placeholder="شابک ۱۳ رقمی"
             autocomplete="off" inputmode="numeric"
             class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
-            [attr.aria-invalid]="bookForm.get('isbn13')?.hasError('isbnChecksum') ? 'true' : null"
-            [attr.aria-describedby]="bookForm.get('isbn13')?.hasError('isbnChecksum') ? 'bookIsbn13Error' : null" />
-          @if (bookForm.get('isbn13')?.hasError('isbnChecksum') && bookForm.get('isbn13')?.touched) {
+            [attr.aria-invalid]="bookForm.get('isbn13')?.hasError('serverValidation') || bookForm.get('isbn13')?.hasError('isbnChecksum') ? 'true' : null"
+            [attr.aria-describedby]="bookForm.get('isbn13')?.hasError('serverValidation') || bookForm.get('isbn13')?.hasError('isbnChecksum') ? 'bookIsbn13Error' : null" />
+          @if (bookForm.get('isbn13')?.hasError('serverValidation') && bookForm.get('isbn13')?.touched) {
+            <small id="bookIsbn13Error" class="text-red-700 text-sm mt-1 block" role="alert">{{ bookForm.get('isbn13')?.getError('serverValidation') }}</small>
+          } @else if (bookForm.get('isbn13')?.hasError('isbnChecksum') && bookForm.get('isbn13')?.touched) {
             <small id="bookIsbn13Error" class="text-red-700 text-sm mt-1 block" role="alert">شابک ۱۳ رقمی معتبر نیست؛ رقم کنترلی را بررسی کنید.</small>
           }
           @if (duplicateIsbnBook; as existing) {
@@ -540,6 +597,10 @@
         class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"></textarea>
       </div>
 
+      </div>
+
+      <div class="book-form-step-panel"
+        [hidden]="currentFormOperation !== FormOperationEnum.VIEW && !isSlaveMode && bookFormStep() !== 1">
       <hr class="my-6 border-gray-200" />
       <p class="text-gray-700 font-medium mb-4">اطلاعات تکمیلی:</p>
 
@@ -561,16 +622,15 @@
             inputId="bookPublicationDateForm"
             formControlName="publicationDate"
             [max]="today"
-            describedBy="bookPublicationDateHint"
+            [describedBy]="bookForm.get('publicationDate')?.hasError('serverValidation') ? 'bookPublicationDateHint bookPublicationDateServerError' : 'bookPublicationDateHint'"
           ></app-date-input>
           <small id="bookPublicationDateHint" class="block text-xs text-gray-600 mt-1">
             تاریخ انتشار نمی‌تواند بعد از امروز باشد.
           </small>
-          @if (bookForm.get('publicationDate')?.invalid && bookForm.get('publicationDate')?.touched) {
-            <small
-              class="block text-red-700 text-sm mt-1" role="alert">
-              تاریخ انتشار باید یک تاریخ معتبر و حداکثر تا امروز باشد.
-            </small>
+          @if (bookForm.get('publicationDate')?.hasError('serverValidation') && bookForm.get('publicationDate')?.touched) {
+            <small id="bookPublicationDateServerError" class="block text-red-700 text-sm mt-1" role="alert">{{ bookForm.get('publicationDate')?.getError('serverValidation') }}</small>
+          } @else if (bookForm.get('publicationDate')?.invalid && bookForm.get('publicationDate')?.touched) {
+            <small class="block text-red-700 text-sm mt-1" role="alert">تاریخ انتشار باید یک تاریخ معتبر و حداکثر تا امروز باشد.</small>
           }
         </div>
       </div>
@@ -585,11 +645,10 @@
             class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
             [attr.aria-invalid]="bookForm.get('pageCount')?.invalid && bookForm.get('pageCount')?.touched ? 'true' : null"
             [attr.aria-describedby]="bookForm.get('pageCount')?.invalid && bookForm.get('pageCount')?.touched ? 'bookPageCountError' : null" />
-          @if (bookForm.get('pageCount')?.invalid && bookForm.get('pageCount')?.touched) {
-            <small id="bookPageCountError"
-              class="block text-red-700 text-sm mt-1" role="alert">
-              تعداد صفحات باید عددی بین ۱ و ۱۰۰۰۰۰ باشد.
-            </small>
+          @if (bookForm.get('pageCount')?.hasError('serverValidation') && bookForm.get('pageCount')?.touched) {
+            <small id="bookPageCountError" class="block text-red-700 text-sm mt-1" role="alert">{{ bookForm.get('pageCount')?.getError('serverValidation') }}</small>
+          } @else if (bookForm.get('pageCount')?.invalid && bookForm.get('pageCount')?.touched) {
+            <small id="bookPageCountError" class="block text-red-700 text-sm mt-1" role="alert">تعداد صفحات باید عددی بین ۱ و ۱۰۰۰۰۰ باشد.</small>
           }
         </div>
         <div>
@@ -618,11 +677,10 @@
             class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
             [attr.aria-invalid]="bookForm.get('copyCount')?.invalid && bookForm.get('copyCount')?.touched ? 'true' : null"
             [attr.aria-describedby]="bookForm.get('copyCount')?.invalid && bookForm.get('copyCount')?.touched ? 'bookCopyCountError' : null" />
-          @if (bookForm.get('copyCount')?.invalid && bookForm.get('copyCount')?.touched) {
-            <small id="bookCopyCountError"
-              class="block text-red-700 text-sm mt-1" role="alert">
-              تعداد نسخه باید عددی بین ۰ و ۱۰۰۰۰۰ باشد.
-            </small>
+          @if (bookForm.get('copyCount')?.hasError('serverValidation') && bookForm.get('copyCount')?.touched) {
+            <small id="bookCopyCountError" class="block text-red-700 text-sm mt-1" role="alert">{{ bookForm.get('copyCount')?.getError('serverValidation') }}</small>
+          } @else if (bookForm.get('copyCount')?.invalid && bookForm.get('copyCount')?.touched) {
+            <small id="bookCopyCountError" class="block text-red-700 text-sm mt-1" role="alert">تعداد نسخه باید عددی بین ۰ و ۱۰۰۰۰۰ باشد.</small>
           }
         </div>
       </div>
@@ -710,7 +768,26 @@
           }
         </div>
       </div>
+      </div>
 
+      @if (currentFormOperation !== FormOperationEnum.VIEW && !isSlaveMode) {
+        <div class="book-form-wizard-footer">
+          @if (bookFormStep() === 0) {
+            <p>اطلاعات اصلی را کامل کنید؛ می‌توانید جزئیات چاپ و محل نگهداری را در مرحلهٔ بعد وارد کنید.</p>
+            <button type="button" class="book-wizard-primary" (click)="goToBookFormStep(1)">
+              ادامه به مشخصات چاپ و نگهداری
+              <span aria-hidden="true">←</span>
+            </button>
+          } @else {
+            <button type="button" class="book-wizard-secondary" (click)="goToBookFormStep(0)">
+              بازگشت به اطلاعات پایه
+            </button>
+            <button type="button" class="book-wizard-primary" (click)="onBookSubmit()" [disabled]="isSubmitting">
+              {{ isSubmitting ? 'در حال ذخیره…' : (currentFormOperation === FormOperationEnum.ADD ? 'ثبت کتاب' : 'ذخیره تغییرات') }}
+            </button>
+          }
+        </div>
+      }
     </form>
   </div>
 </app-modal>

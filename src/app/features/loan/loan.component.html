@@ -50,8 +50,7 @@
                 placeholder="جستجو شابک..." class="w-full border border-gray-300 rounded-md px-3 py-2" />
             </div>
             <div>
-              <!-- سه گزینه قبلی مقدار null را با رشته‌های ساده ترکیب می‌کردند؛ اکنون همه
-              گزینه‌ها با [value] و نوع LoanStatus | null یکدست هستند. -->
+              <!-- وضعیت با مقدار نوع‌دار و گزینهٔ «همه» که واقعاً null است. -->
               <mat-form-field appearance="outline" class="w-full">
                 <mat-label>وضعیت</mat-label>
                 <mat-select id="status" formControlName="status">
@@ -61,32 +60,59 @@
                 </mat-select>
               </mat-form-field>
             </div>
+            <div>
+              <label for="dueDateFrom" class="mb-1 block text-sm font-medium text-gray-700">سررسید از</label>
+              <app-date-input inputId="dueDateFrom" formControlName="dueDateFrom"
+                describedBy="loanDueDateFromHint"></app-date-input>
+              <small id="loanDueDateFromHint" class="mt-1 block text-xs text-gray-600">فقط امانت‌هایی که سررسیدشان از این تاریخ به بعد است.</small>
+            </div>
+            <div>
+              <label for="dueDateTo" class="mb-1 block text-sm font-medium text-gray-700">سررسید تا</label>
+              <app-date-input inputId="dueDateTo" formControlName="dueDateTo"
+                describedBy="loanDueDateFilterHint"></app-date-input>
+              <small id="loanDueDateFilterHint" class="mt-1 block text-xs text-gray-600">تاریخ پایان باید برابر یا بعد از تاریخ شروع باشد.</small>
+            </div>
           </div>
+          @if (filtersForm.hasError('dueDateRange')) {
+            <p class="mt-3 text-sm text-red-700" role="alert">بازهٔ سررسید معتبر نیست؛ تاریخ پایان را اصلاح کنید.</p>
+          }
           <div class="mt-6 flex justify-end gap-4">
             <button type="button" (click)="resetFilters()"
               class="bg-rose-600 hover:bg-rose-700 text-white font-semibold py-2 px-5 rounded-lg">
               پاک کردن
             </button>
-            <button type="submit" [disabled]="isLoadingTable"
+            <button type="submit" [disabled]="isLoadingTable || filtersForm.invalid"
               class="bg-indigo-700 hover:bg-indigo-800 text-white font-semibold py-2 px-5 rounded-lg disabled:opacity-50">
               اعمال فیلترها
             </button>
           </div>
         </form>
       </details>
+      @if (activeLoanFilterChips.length) {
+        <section class="active-loan-filter-chips" aria-label="فیلترهای فعال امانت">
+          <div class="active-loan-filter-heading">
+            <strong>فیلترهای اعمال‌شده</strong>
+            <button type="button" class="clear-loan-filters" (click)="resetFilters()">پاک‌کردن همه</button>
+          </div>
+          <div class="active-loan-filter-list">
+            @for (chip of activeLoanFilterChips; track chip.key) {
+              <button type="button" class="active-loan-filter-chip"
+                [attr.aria-label]="'حذف فیلتر ' + chip.label + ': ' + chip.value"
+                (click)="removeLoanFilter(chip.key)">
+                <span>{{ chip.label }}: {{ chip.value }}</span><span aria-hidden="true">×</span>
+              </button>
+            }
+          </div>
+        </section>
+      }
     </div>
 
     <!-- خطای بارگذاری با تلاش مجدد؛ قبلاً خطا بی‌صدا نادیده گرفته می‌شد. -->
     @if (loadError) {
       <div class="px-6 pt-4">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-lg border border-red-300 bg-red-50 px-4 py-3"
-          role="alert">
-          <p class="text-sm text-red-800">
-            <app-fa-icon class="align-middle text-red-700" aria-hidden="true" name="error_outline"></app-fa-icon>
-            خطا در بارگذاری امانت‌ها: {{ loadError }}
-          </p>
-          <button type="button" mat-stroked-button color="warn" (click)="loadLoans()">تلاش مجدد</button>
-        </div>
+        <app-inline-alert kind="error" title="دریافت فهرست امانت‌ها ناموفق بود"
+          [message]="loadError" actionLabel="تلاش دوباره" [dismissible]="true"
+          (actionRequested)="loadLoans()" (dismissed)="dismissLoanLoadError()" />
       </div>
     }
 
@@ -94,12 +120,11 @@
       @if (returnScannerAllowed) {
         <div class="return-scan-panel mb-4 rounded-lg border border-emerald-200 bg-emerald-50 p-4">
           <label for="loanReturnBarcode" class="return-scan-label mb-1 block text-sm font-semibold">بازگشت با اسکن شابک</label>
-          <input id="loanReturnBarcode" type="text" autocomplete="off" inputmode="none" [value]="returnScanValue"
-            (input)="returnScanValue = $any($event.target).value" [appKeyboardWedgeScanner]="returnWedgeProfile"
+          <app-scanner-input inputId="loanReturnBarcode" [(value)]="returnScanValue" [profile]="returnWedgeProfile"
             (enterPressed)="processReturnScan()" (scanDetected)="handleReturnWedgeScan($event)"
-            (scanRejected)="returnScanStatus = $event"
+            (scanRejected)="returnScanStatus = $event" direction="ltr" inputMode="none"
             placeholder="شابک کتاب را اسکن کنید و Enter بزنید"
-            class="return-scan-input w-full rounded-md border border-emerald-300 bg-white px-3 py-2 placeholder:text-gray-600 focus:outline-none focus:ring-2 focus:ring-emerald-700" />
+            inputClass="return-scan-input w-full rounded-md border border-emerald-300 bg-white px-3 py-2 placeholder:text-gray-600 focus:outline-none focus:ring-2 focus:ring-emerald-700" />
           <p class="return-scan-status mt-2 text-sm" role="status" aria-live="polite">{{returnScanStatus || 'پس از اسکن، سامانه امانت فعال را پیدا می‌کند و برای تأیید بازگشت از شما می‌پرسد.'}}</p>
         </div>
       }
@@ -113,9 +138,144 @@
     </div>
   </div>
 </div>
+
+@if (quickDeskVisible) {
+  <section id="quickDeskPanel" role="dialog" aria-modal="true" aria-labelledby="quickDeskTitle"
+    class="fixed inset-0 z-[100] overflow-y-auto bg-slate-950/85 p-3 sm:p-6">
+    <div class="mx-auto flex min-h-full w-full max-w-5xl flex-col rounded-2xl bg-white text-slate-900 shadow-2xl">
+      <header class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-4 sm:px-6">
+        <div><h2 id="quickDeskTitle" class="text-xl font-bold text-indigo-900">میز امانت سریع</h2>
+          <p class="text-sm text-slate-600">ابتدا عضو، سپس شابک کتاب‌ها را اسکن کنید؛ نسخهٔ فیزیکی موجود توسط سرور تخصیص می‌یابد.</p></div>
+        <button type="button" class="rounded-lg border border-slate-300 px-4 py-2 hover:bg-slate-100" (click)="closeQuickDesk()">بستن میز <span aria-hidden="true">×</span></button>
+      </header>
+      <div class="grid flex-1 gap-4 p-4 sm:grid-cols-2 sm:p-6">
+        <section class="space-y-4">
+          <div class="rounded-xl border border-slate-200 p-4">
+            <h3 class="mb-3 font-semibold">۱. شناسایی عضو</h3>
+            <form (ngSubmit)="quickScanMember()" class="flex gap-2">
+              <label class="sr-only" for="quickMemberScan">کد ملی عضو</label>
+              <app-scanner-input inputId="quickMemberScan" name="quickMemberScan" [(value)]="quickMemberScan"
+                [profile]="quickMemberScannerAllowed ? quickMemberWedgeProfile : false" maxLength="10" inputMode="numeric" direction="ltr"
+                placeholder="اسکن کد ملی ۱۰ رقمی"
+                inputClass="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                (enterPressed)="quickScanMember()" (scanDetected)="quickMemberScan=$event;quickScanMember()" />
+              <button type="submit" class="rounded-lg bg-indigo-700 px-4 py-2 font-semibold text-white">جست‌وجو</button>
+            </form>
+            @if (!quickPolicyReady) { <p class="mt-2 text-sm text-slate-600" role="status">در حال دریافت سیاست اسکنر…</p> }
+            @else if (!quickMemberScannerAllowed) { <p class="mt-2 text-sm text-slate-600" role="status">اسکنر صفحه‌کلید برای شناسایی عضو غیرفعال است؛ کد ملی را دستی وارد کنید.</p> }
+            @if (quickMember; as member) { <div class="mt-3 rounded-lg bg-indigo-50 p-3"><p class="font-semibold">{{ member.firstName }} {{ member.lastName }}</p></div> }
+          </div>
+          <div class="rounded-xl border border-slate-200 p-4">
+            <h3 class="mb-3 font-semibold">۲. اسکن کتاب‌ها</h3>
+            <form (ngSubmit)="quickScanBook()" class="flex gap-2">
+              <label class="sr-only" for="quickBookScan">شابک کتاب</label>
+              <app-scanner-input inputId="quickBookScan" name="quickBookScan" [(value)]="quickBookScan"
+                [profile]="quickBookScannerAllowed ? quickBookWedgeProfile : false" [disabled]="!quickMember || quickBusy"
+                inputMode="none" direction="ltr" placeholder="اسکن شابک کتاب"
+                inputClass="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                (enterPressed)="quickScanBook()" (scanDetected)="quickBookScan=$event;quickScanBook()" />
+              <button type="submit" [disabled]="!quickMember || quickBusy" class="rounded-lg bg-indigo-700 px-4 py-2 font-semibold text-white disabled:opacity-50">افزودن</button>
+            </form>
+            @if (quickPolicyReady && !quickBookScannerAllowed) { <p class="mt-2 text-sm text-slate-600" role="status">اسکنر صفحه‌کلید برای ثبت امانت غیرفعال است؛ شابک را دستی وارد کنید.</p> }
+            <p class="mt-3 text-sm text-slate-600">{{ quickItems.length }} کتاب برای ثبت آماده است</p>
+            @if (quickItems.length) {
+              <ol class="mt-3 space-y-2">
+                @for (item of quickItems; track item.bookId; let index = $index) {
+                  <li class="flex items-center justify-between gap-2 rounded-lg bg-slate-50 p-3">
+                    <span class="min-w-0">{{ index + 1 }}. {{ item.title }}</span>
+                    <button type="button" class="rounded border border-rose-200 px-3 py-1 text-sm text-rose-700" (click)="removeQuickItem(index)">حذف</button>
+                  </li>
+                }
+              </ol>
+            }
+            <button type="button" [disabled]="!quickMember || !quickItems.length || quickBusy"
+              class="mt-4 w-full rounded-lg bg-emerald-700 px-4 py-3 font-bold text-white disabled:opacity-50"
+              (click)="submitQuickLoans()">{{ quickBusy ? 'در حال ثبت…' : 'ثبت امانت‌های انتخاب‌شده' }}</button>
+          </div>
+        </section>
+        <section class="space-y-4">
+          <div class="rounded-xl border border-slate-200 p-4">
+            <h3 class="mb-3 font-semibold">۳. بازگشت سریع</h3>
+            <form (ngSubmit)="quickScanReturn()" class="flex gap-2">
+              <label class="sr-only" for="quickReturnValue">بارکد برای بازگشت</label>
+              <app-scanner-input inputId="quickReturnValue" name="quickReturnValue" [(value)]="quickReturnValue"
+                [profile]="returnWedgeProfile" inputMode="none" direction="ltr" placeholder="اسکن بارکد نسخه"
+                inputClass="min-w-0 flex-1 rounded-lg border border-emerald-300 px-3 py-3 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                (enterPressed)="quickScanReturn()" (scanDetected)="quickReturnValue=$event;quickScanReturn()" />
+              <button type="submit" class="rounded-lg bg-emerald-700 px-4 py-2 font-semibold text-white">بازگشت</button>
+            </form>
+            <p class="mt-2 text-sm text-slate-600">پس از اسکن، امانت فعال پیدا می‌شود و برای تأیید بازگشت از شما پرسیده می‌شود.</p>
+          </div>
+          <div class="rounded-xl border border-slate-200 p-4">
+            <h3 class="font-semibold">صف ثبت امانت</h3>
+            <p class="mt-2 text-2xl font-bold tabular-nums">{{ quickQueue.length }}</p>
+            <p class="text-sm text-slate-600">درخواست ذخیره‌شده برای ارسال یا تعیین تکلیف</p>
+            @if (quickQueueNeedsReconciliationCount > 0) {
+              <div class="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" role="alert">
+                {{ quickQueueNeedsReconciliationCount }} درخواست قدیمی کلید یکتا ندارد و خودکار ارسال نمی‌شود. ابتدا آن‌ها را با سوابق سرور تطبیق دهید.
+                <button type="button" class="mt-2 block font-semibold underline" (click)="discardReconciledLegacyQueue()">حذف پس از تطبیق دستی</button>
+              </div>
+            }
+            @if (quickQueue.length && quickQueueNeedsReconciliationCount === 0) {
+              <button type="button" [disabled]="quickBusy" class="mt-3 rounded-lg border border-indigo-300 px-3 py-2 text-indigo-800" (click)="retryQuickQueue()">تلاش دوباره با همان کلیدها</button>
+            }
+          </div>
+        </section>
+      </div>
+      @if (quickNotice) { <p class="border-t border-slate-200 px-4 py-3 text-sm text-slate-700" role="status" aria-live="polite">{{ quickNotice }}</p> }
+    </div>
+  </section>
+}
 </main>
 
 @if(receiptFields;as fields){<app-print-receipt title="رسید امانت" [fields]="fields"></app-print-receipt>}
+
+
+<app-modal [(isVisible)]="isOpsVisible" title="عملیات تکمیلی امانت" titleAccent="و تعیین وضعیت"
+  submitButtonText="ثبت وضعیت" submitButtonIcon="save"
+  [disableSubmit]="!opsLoan || !opsStatus || !opsReason.trim() || opsBusy || availableOperationalStatusOptions.length === 0"
+  [isLoading]="opsBusy" (submitted)="saveOpsStatus()" (cancelled)="closeLoanOps()" maxWidth="680px">
+  <div modal-body>
+    @if (opsLoan; as loan) {
+      <p class="mb-3">امانت {{ loan.id }} · {{ loan.bookTitle }} · {{ loan.personFirstName }} {{ loan.personLastName }}</p>
+      @if (availableOperationalStatusOptions.length) {
+        <label for="loanOpsStatus" class="mb-1 block text-sm font-medium">وضعیت / نتیجهٔ عملیات</label>
+        <select id="loanOpsStatus" name="opsStatus" [(ngModel)]="opsStatus"
+          class="mb-3 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-950">
+          <option value="">انتخاب کنید…</option>
+          @for (option of availableOperationalStatusOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+        <p class="mb-3 text-sm text-gray-600">
+          «گم‌شده» و «ادعای بازگشت» تا زمان تحویل واقعی در شمار امانت‌های حل‌نشده باقی می‌مانند.
+          «آسیب‌دیده» یعنی نسخه تحویل شده و به وضعیت تعمیر می‌رود.
+        </p>
+      } @else {
+        <p role="status" class="mb-3">این امانت در وضعیت {{ loanStatusLabel(loan) }} است و تغییر مستقیم وضعیت برای آن مجاز نیست.</p>
+      }
+
+      @if (canEditDueDate) {
+        <fieldset class="mt-4 border-t border-gray-200 pt-4">
+          <legend class="mb-2 font-semibold">تغییر سررسید</legend>
+          <label for="loanOpsDueDate" class="mb-1 block text-sm font-medium">تاریخ جدید</label>
+          <input id="loanOpsDueDate" name="opsDueDate" type="date" [(ngModel)]="opsDueDate"
+            class="mb-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-950">
+          <button type="button" [disabled]="opsBusy || !opsDueDate || !opsReason.trim()"
+            (click)="saveOpsDueDate()"
+            class="rounded-md border border-indigo-700 px-4 py-2 text-indigo-800 disabled:opacity-50">
+            ثبت تغییر سررسید
+          </button>
+        </fieldset>
+      }
+
+      <label for="loanOpsReason" class="mb-1 mt-4 block text-sm font-medium">دلیل عملیات (الزامی)</label>
+      <textarea id="loanOpsReason" name="opsReason" rows="3" maxlength="500" [(ngModel)]="opsReason"
+        class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-950"></textarea>
+      @if (opsError) { <p role="alert" class="mt-2 text-sm text-red-700">{{ opsError }}</p> }
+    }
+  </div>
+</app-modal>
 
 <!-- قالب ستون عملیات -->
 <ng-template #loanActionsTemplate let-loanRow>
@@ -149,12 +309,13 @@
               <option value="member">کد ملی عضو</option>
             </select>
             <label for="loanBarcodeInput" class="mb-1 block text-sm font-semibold text-indigo-950">اسکن با بارکدخوان</label>
-            <input id="loanBarcodeInput" type="text" autocomplete="off" inputmode="none" [value]="scanValue"
-              (input)="scanValue = $any($event.target).value" [appKeyboardWedgeScanner]="checkoutWedgeProfile"
+            <app-scanner-input inputId="loanBarcodeInput" [(value)]="scanValue"
+              [profile]="checkoutWedgeProfile" inputMode="none" direction="ltr"
               (enterPressed)="processLoanScan()" (scanDetected)="handleCheckoutWedgeScan($event)"
               (scanRejected)="scanStatus = $event"
               placeholder="با اسکنر متصل اسکن کنید و Enter بزنید"
-              class="w-full rounded-md border border-indigo-300 bg-white px-3 py-2 text-gray-950 placeholder:text-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-600" />
+              describedBy="loanScanStatus"
+              inputClass="w-full rounded-md border border-indigo-300 bg-white px-3 py-2 text-gray-950 placeholder:text-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-600" />
             <p id="loanScanStatus" class="mt-2 text-sm text-gray-800" role="status" aria-live="polite">{{scanStatus || 'ورود دستی هم از فهرست‌های زیر در دسترس است.'}}</p>
           </div>
         }
@@ -169,7 +330,11 @@
             @if (isSearchingPersons()) {
               <mat-hint>در حال جستجو…</mat-hint>
             }
-            <mat-error>انتخاب یک عضو از فهرست الزامی است.</mat-error>
+            @if (loanForm.get('personId')?.hasError('serverValidation')) {
+              <mat-error>{{ loanForm.get('personId')?.getError('serverValidation') }}</mat-error>
+            } @else {
+              <mat-error>انتخاب یک عضو از فهرست الزامی است.</mat-error>
+            }
           </mat-form-field>
           <mat-autocomplete #personAuto="matAutocomplete" [displayWith]="formatPerson">
             @for (person of personOptions(); track person.id) {
@@ -197,7 +362,11 @@
             @if (isSearchingBooks()) {
               <mat-hint>در حال جستجو…</mat-hint>
             }
-            <mat-error>انتخاب یک کتاب از فهرست الزامی است.</mat-error>
+            @if (loanForm.get('bookId')?.hasError('serverValidation')) {
+              <mat-error>{{ loanForm.get('bookId')?.getError('serverValidation') }}</mat-error>
+            } @else {
+              <mat-error>انتخاب یک کتاب از فهرست الزامی است.</mat-error>
+            }
           </mat-form-field>
           <mat-autocomplete #bookAuto="matAutocomplete" [displayWith]="formatBook">
             @for (book of bookOptions(); track book.id) {
@@ -224,7 +393,10 @@
                   <mat-option [value]="item.id">{{ item.barcode }} · شناسه {{ item.id }}{{ item.locationCode ? ' · ' + item.locationCode : '' }}</mat-option>
                 }
               </mat-select>
-              <mat-hint>فقط نسخه‌های فعال و موجود نشان داده می‌شوند. امانت‌های قدیمی به نسخه‌ای وصل نیستند؛ پیش از انتخاب، وضعیت امانت‌های سطح عنوان را بررسی کنید.</mat-hint>
+              <mat-hint>فقط نسخه‌های فعال و موجود نشان داده می‌شوند. اگر کتاب نسخهٔ فیزیکی داشته باشد و نسخه‌ای انتخاب نکنید، سرور نخستین نسخهٔ موجود را به‌صورت خودکار تخصیص می‌دهد؛ امانت سطح عنوان فقط برای کتاب‌های قدیمیِ بدون ردیف نسخه قابل استفاده است.</mat-hint>
+              @if (loanForm.get('bookItemId')?.hasError('serverValidation')) {
+                <mat-error>{{ loanForm.get('bookItemId')?.getError('serverValidation') }}</mat-error>
+              }
             </mat-form-field>
             @if (isLoadingItems()) { <p role="status">در حال دریافت نسخه‌ها…</p> }
             @else if (itemLoadError()) { <p class="field-error" role="alert">دریافت نسخه‌ها ناموفق بود؛ ثبت سطح عنوان همچنان در دسترس است. <button type="button" mat-button (click)="retryItemLoad()">تلاش دوباره</button></p> }
@@ -235,7 +407,12 @@
         <div>
           <label for="loanNotes" class="block text-sm font-medium text-gray-700 mb-1">یادداشت</label>
           <textarea id="loanNotes" formControlName="notes" rows="3" placeholder="یادداشت‌های مربوط به این امانت..."
-          class="w-full border border-gray-300 rounded-md px-3 py-2"></textarea>
+            class="w-full border border-gray-300 rounded-md px-3 py-2"
+            [attr.aria-invalid]="loanForm.get('notes')?.hasError('serverValidation') ? 'true' : null"
+            [attr.aria-describedby]="loanForm.get('notes')?.hasError('serverValidation') ? 'loanNotesServerError' : null"></textarea>
+          @if (loanForm.get('notes')?.hasError('serverValidation')) {
+            <small id="loanNotesServerError" class="mt-1 block text-sm text-red-700" role="alert">{{ loanForm.get('notes')?.getError('serverValidation') }}</small>
+          }
         </div>
       </div>
     </form>

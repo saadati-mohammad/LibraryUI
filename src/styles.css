@@ -757,6 +757,18 @@ small {
   }
 }
 
+/* Keyboard focus remains visible even when individual controls have no component-specific focus rule. */
+:where(a, button, input, select, textarea, summary, [role='button'], [tabindex]):focus-visible {
+  outline: 3px solid var(--app-brand-link);
+  outline-offset: 3px;
+  border-radius: max(2px, var(--app-radius-xs));
+}
+
+/* Invalid controls use the semantic danger token without relying on color alone. */
+:where(input, select, textarea):is([aria-invalid='true'], .ng-invalid.ng-touched) {
+  border-color: var(--app-danger-text);
+}
+
 /* Row 123: routed content fades in on navigation (transform/opacity only;
    the prefers-reduced-motion block above neutralizes it). */
 @keyframes app-route-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

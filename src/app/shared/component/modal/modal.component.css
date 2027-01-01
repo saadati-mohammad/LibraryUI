@@ -23,6 +23,8 @@
   border-radius: var(--app-border-radius-main, 8px); /* Uses your global variable */
   box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15); /* Slightly enhanced shadow */
   width: 100%; /* Default for small screens */
+  max-height: calc(100vh - 30px);
+  max-height: calc(100dvh - 30px);
   /* max-width is set by @Input() maxWidth in the template */
   display: flex;
   flex-direction: column;
@@ -129,8 +131,10 @@
 
 /* Responsive Adjustments */
 @media (max-width: 768px) {
+  .modal-overlay { padding: 0; align-items: stretch; }
+  .modal { width: 100%; max-width: none !important; height: 100vh; height: 100dvh; max-height: none; border-radius: 0; }
   .modal-title { font-size: 1.2rem; }
-  .modal-body { padding: calc(var(--app-card-padding, 20px) * 0.8); max-height: 60vh; }
+  .modal-body { padding: calc(var(--app-card-padding, 20px) * 0.8); max-height: none; min-height: 0; }
   .modal-footer {
     flex-direction: column-reverse;
     gap: 10px;

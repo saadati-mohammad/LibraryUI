@@ -10,6 +10,10 @@ export interface PersonModel {
   birthDate?: string | null; // تاریخ به صورت رشته YYYY-MM-DD
   membershipDate?: string | null;
   membershipType?: string | null;
+  membershipPlanId?: number | null;
+  membershipPlanCode?: string | null;
+  membershipPlanName?: string | null;
+  membershipPlanSpecified?: boolean;
   address?: string | null;
   notes?: string | null;
   // File while editing in the form, or a string (URL / binary text) from the API.

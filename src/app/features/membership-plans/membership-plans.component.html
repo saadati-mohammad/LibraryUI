@@ -1,5 +1,5 @@
 <main class="admin-page" dir="rtl" lang="fa">
-  <h1>طرح‌های عضویت</h1><p class="intro">مدت و سقف‌های طرح را مدیریت کنید. این صفحه حذف طرح یا تخصیص آن به عضو را ارائه نمی‌کند؛ اعمال سیاست‌ها به بک‌اند بستگی دارد. نرخ جریمه در این نسخه از بک‌اند صرفاً در طرح ثبت می‌شود و اعمال خودکار آن تأیید نشده است؛ تطبیق کد نوع عضویت برای امانت لزوماً به معنی اعمال سقف رزرو نیست.</p>
+  <h1>طرح‌های عضویت</h1><p class="intro">مدت و سقف‌های طرح را مدیریت کنید. اعمال سیاست‌ها به بک‌اند بستگی دارد. نرخ جریمه در این نسخه از بک‌اند صرفاً در طرح ثبت می‌شود و اعمال خودکار آن تأیید نشده است؛ تطبیق کد نوع عضویت برای امانت لزوماً به معنی اعمال سقف رزرو نیست.</p>
   @if(error){<p class="error" role="alert">{{error}}</p>}@if(message){<p class="notice" role="status">{{message}}</p>}
   <section class="panel" aria-labelledby="plan-form-title"><h2 id="plan-form-title">{{editingId===null?'طرح جدید':'ویرایش طرح'}}</h2>
     <form (ngSubmit)="save()" #form="ngForm"><div class="grid">
@@ -14,8 +14,45 @@
       <label class="checkbox"><input name="active" type="checkbox" [(ngModel)]="draft.active" [disabled]="saving"> طرح فعال باشد</label>
     </div><div class="row"><button type="submit" [disabled]="saving || form.invalid">{{saving?'در حال ذخیره…':'ذخیره طرح'}}</button><button class="secondary" type="button" [disabled]="saving" (click)="reset()">فرم جدید</button></div></form>
   </section>
+  <section class="panel" aria-labelledby="bulk-assignment-title">
+    <h2 id="bulk-assignment-title">تخصیص گروهی طرح به اعضا</h2>
+    <p class="intro">اعضا را با کد ملی جست‌وجو و به فهرست اضافه کنید؛ سپس یک طرح فعال انتخاب کنید. گزینهٔ «بدون طرح» تخصیص فعلی را پاک می‌کند. حداکثر ۵۰۰ عضو در هر عملیات.</p>
+    @if(assignmentError){<p class="error" role="alert">{{assignmentError}}</p>}
+    <form class="row" (ngSubmit)="findMember()">
+      <label>کد ملی عضو
+        <input name="memberLookupNationalId" [(ngModel)]="memberLookupNationalId" maxlength="30" autocomplete="off" dir="ltr">
+      </label>
+      <button type="submit" class="secondary" [disabled]="memberLookupLoading || assigning">{{memberLookupLoading?'در حال جست‌وجو…':'جست‌وجوی عضو'}}</button>
+    </form>
+    @if(memberLookupError){<p class="error" role="alert">{{memberLookupError}}</p>}
+    @if(memberLookupResult){
+      <article class="record">
+        <span>{{memberLookupResult.firstName}} {{memberLookupResult.lastName}} · <bdi>{{memberLookupResult.nationalId}}</bdi></span>
+        <button type="button" class="secondary" [disabled]="assigning" (click)="addMember()">افزودن به فهرست</button>
+      </article>
+    }
+    @if(selectedMembers.length){
+      <h3>اعضای انتخاب‌شده ({{selectedMembers.length}})</h3>
+      @for(member of selectedMembers;track member.id){
+        <article class="record">
+          <span>{{member.firstName}} {{member.lastName}} · <bdi>{{member.nationalId}}</bdi></span>
+          <button type="button" class="secondary" [disabled]="assigning" (click)="removeMember(member.id)">حذف از فهرست</button>
+        </article>
+      }
+      <div class="row">
+        <label>طرح مقصد
+          <select name="assignmentPlanId" [(ngModel)]="assignmentPlanId" [disabled]="assigning">
+            <option [ngValue]="null">بدون طرح عضویت</option>
+            @for(plan of plans;track plan.id){@if(plan.active){<option [ngValue]="plan.id">{{plan.name}} · {{plan.code}}</option>}}
+          </select>
+        </label>
+        <button type="button" [disabled]="assigning" (click)="assignPlanToSelected()">{{assigning?'در حال اعمال…':'اعمال برای اعضای انتخاب‌شده'}}</button>
+      </div>
+    }
+  </section>
   <section class="panel" aria-labelledby="plans-title"><div class="row"><h2 id="plans-title">طرح‌ها</h2><button class="secondary" type="button" [disabled]="loading || saving" (click)="load()">بازخوانی</button></div>
     @if(loading){<p role="status">در حال دریافت طرح‌ها…</p>}@else if(!plans.length && !error){<p>طرحی وجود ندارد.</p>}
-    @for(plan of plans;track plan.id){<article class="record"><h3>{{plan.name}} · <bdi>{{plan.code}}</bdi></h3><p>{{plan.active?'فعال':'غیرفعال'}} · {{plan.loanDays}} روز · سقف امانت {{plan.maxLoans}} · تمدید {{plan.maxRenewals}} · رزرو {{plan.maxReservations}} · جریمه روزانه {{plan.finePerDay}} ریال</p><p>{{plan.description}}</p><button type="button" class="secondary" [disabled]="saving" (click)="edit(plan)">ویرایش</button></article>}
+    @for(plan of plans;track plan.id){<article class="record"><h3>{{plan.name}} · <bdi>{{plan.code}}</bdi></h3><p>{{plan.active?'فعال':'غیرفعال'}} · {{plan.loanDays}} روز · سقف امانت {{plan.maxLoans}} · تمدید {{plan.maxRenewals}} · رزرو {{plan.maxReservations}} · جریمه روزانه {{plan.finePerDay}} ریال</p><p>{{plan.description}}</p><button type="button" class="secondary" [disabled]="saving || assigning" (click)="edit(plan)">ویرایش</button>
+      <button type="button" class="danger" [disabled]="saving || assigning" (click)="deletePlan(plan)">حذف</button></article>}
   </section>
 </main>

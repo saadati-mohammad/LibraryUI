@@ -24,3 +24,64 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;direction:ltr;text-align:start}
 .holiday-cal th,.holiday-cal td{border:1px solid var(--app-light-border-color);padding:.35rem .6rem;text-align:center;min-width:2.4rem}
 .holiday-cal td.outside{color:var(--app-text-muted)}
 .holiday-cal td.holiday{background:var(--app-brand-primary);color:var(--app-on-brand);font-weight:700}
+
+
+/* Member summary KPI layout; shared admin-page typography and tokens stay intact. */
+.summary-member-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.summary-member-heading h2 { margin: 0 0 .35rem; }
+.summary-member-heading p { margin: 0; color: var(--app-light-text-secondary); line-height: 1.7; }
+.summary-member-heading a { align-self: center; }
+.summary-metrics { margin-block: 1.25rem; }
+.summary-metric {
+  display: grid;
+  align-content: space-between;
+  gap: .55rem;
+  min-height: 6rem;
+  padding: .9rem 1rem;
+  border: 1px solid var(--app-light-border-color);
+  border-radius: 12px;
+  background: var(--app-light-bg-primary, #fff);
+}
+.summary-metric span { color: var(--app-light-text-secondary); font-size: .88rem; }
+.summary-metric strong { font-size: clamp(1.3rem, 3vw, 1.75rem); line-height: 1.2; font-variant-numeric: tabular-nums; }
+.summary-metric-warning { border-color: var(--app-danger-text); }
+.member-summary .record h3 { margin-block: .2rem .45rem; }
+@media (max-width: 560px) {
+  .summary-member-heading { display: grid; }
+  .summary-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 360px) {
+  .summary-metrics { grid-template-columns: 1fr; }
+}
+
+
+.history-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: .6rem;
+  margin: 0;
+}
+.history-fields > div {
+  min-width: 0;
+  padding: .8rem .9rem;
+  border: 1px solid var(--app-light-border-color);
+  border-radius: 10px;
+  background: var(--app-light-bg-primary, #fff);
+}
+.history-fields dt {
+  margin-bottom: .35rem;
+  color: var(--app-light-text-secondary);
+  font-size: .85rem;
+}
+.history-fields dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-weight: 650;
+  line-height: 1.65;
+}

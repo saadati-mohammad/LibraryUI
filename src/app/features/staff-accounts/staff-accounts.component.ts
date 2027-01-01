@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '../../core/service/auth.service';
 import { StaffAccountService } from '../../core/service/staff-account.service';
-import { StaffAccount, StaffInvitation, StaffRole } from '../../core/model/staff-account.model';
+import { StaffAccount, StaffRole } from '../../core/model/staff-account.model';
 import { Permission, permissionLabel as labelForPermission, permissionsForRole } from '../../core/security/permissions';
 
 @Component({
@@ -47,20 +47,16 @@ import { Permission, permissionLabel as labelForPermission, permissionsForRole }
       </section>
       <section class="panel" aria-labelledby="inviteTitle">
         <h2 id="inviteTitle">دعوت کارمند جدید</h2>
-        <p class="help">ایمیل و نقش را وارد کنید؛ لینک پذیرش دعوت ساخته و نمایش داده می‌شود تا برای کارمند ارسال کنید.</p>
+        <p class="help">ایمیل و نقش را وارد کنید؛ پیوند یک‌بارمصرف پذیرش مستقیماً به ایمیل کارمند ارسال می‌شود. حساب و رمز فقط پس از تکمیل فرم پذیرش توسط خود کارمند ساخته می‌شوند.</p>
         <form (ngSubmit)="invite()" #inviteForm="ngForm" class="account-form">
           <label>ایمیل کارمند<input name="inviteEmail" [(ngModel)]="inviteDraft.email" type="email" required email maxlength="254" autocomplete="email" dir="ltr"></label>
           <label>نقش دسترسی<select name="inviteRole" [(ngModel)]="inviteDraft.role" required>
             <option value="LIBRARIAN">کتابدار</option><option value="ADMIN">مدیر سیستم</option>
           </select></label>
-          <div class="form-actions"><button class="primary" [disabled]="inviting() || inviteForm.invalid">{{inviting() ? 'در حال ساخت…' : 'ساخت دعوت'}}</button></div>
+          <div class="form-actions"><button class="primary" [disabled]="inviting() || inviteForm.invalid">{{inviting() ? 'در حال ارسال…' : 'ارسال دعوت ایمیلی'}}</button></div>
         </form>
-        @if (invitation()) {
-          <div class="invite-result" role="status">
-            <p>دعوت <b dir="ltr">{{invitation()!.email}}</b> تا <b>{{invitation()!.expiresAt}}</b> معتبر است. کد دعوت را در اختیار کارمند قرار دهید:</p>
-            <code dir="ltr">{{invitation()!.token}}</code>
-            <p class="help">پس از پذیرش دعوت در سرور، حساب کارمند با رمز انتخابی خودش ساخته می‌شود؛ رمز عبور را به‌جای کارمند وارد نکنید.</p>
-          </div>
+        @if (invitationSent()) {
+          <p class="notice invite-result" role="status">{{invitationSent()}}</p>
         }
       </section>
       <section class="panel" aria-labelledby="listTitle"><div class="section-heading"><h2 id="listTitle">فهرست حساب‌ها</h2>
@@ -159,16 +155,31 @@ export class StaffAccountsComponent implements OnInit {
     });
   }
 
-  /** Row 86: create an invitation and expose the accept link (backend mails nothing today). */
+  /** Row 86: send a short-lived, one-time invitation link through the configured mail provider. */
   readonly inviteDraft = { email: '', role: 'LIBRARIAN' as StaffRole };
   readonly inviting = signal(false);
-  readonly invitation = signal<StaffInvitation | null>(null);
+  readonly invitationSent = signal<string | null>(null);
   invite(): void {
     if (this.inviting()) return;
-    this.inviting.set(true); this.error.set(null); this.notice.set(null);
+    this.inviting.set(true); this.error.set(null); this.notice.set(null); this.invitationSent.set(null);
     this.service.invite(this.inviteDraft.email.trim(), this.inviteDraft.role).subscribe({
-      next: inv => { this.inviting.set(false); this.invitation.set(inv); this.load(); },
-      error: () => { this.inviting.set(false); this.error.set('ساخت دعوت انجام نشد؛ ایمیل را بررسی و دوباره تلاش کنید.'); },
+      next: response => {
+        this.inviting.set(false);
+        if (response.success !== true) {
+          this.error.set(response.message ?? 'ارسال دعوت تأیید نشد؛ وضعیت را بررسی کنید.');
+          return;
+        }
+        this.invitationSent.set(response.message ?? 'در صورت معتبر بودن نشانی، دعوت‌نامه به ایمیل کارمند ارسال شد.');
+        this.inviteDraft.email = '';
+      },
+      error: (failure: unknown) => {
+        this.inviting.set(false);
+        this.error.set(failure instanceof HttpErrorResponse && failure.status === 503
+          ? 'ارسال دعوت ممکن نیست؛ سرویس ایمیل هنوز پیکربندی نشده است.'
+          : failure instanceof HttpErrorResponse && failure.status === 429
+            ? 'برای این ایمیل به‌تازگی دعوت ارسال شده است؛ کمی بعد دوباره تلاش کنید.'
+            : 'ارسال دعوت انجام نشد؛ نشانی ایمیل و اتصال را بررسی کنید.');
+      },
     });
   }
 

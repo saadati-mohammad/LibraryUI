@@ -1,0 +1,25 @@
+<nav class="stepper" [attr.aria-label]="label" [attr.aria-disabled]="disabled ? 'true' : null">
+  @for (step of steps; track $index) {
+    @if ($index > 0) {
+      <span class="stepper-connector" [class.stepper-connector-complete]="$index <= currentStep" aria-hidden="true"></span>
+    }
+    <button
+      type="button"
+      class="stepper-step"
+      [class.stepper-step-active]="$index === currentStep"
+      [class.stepper-step-complete]="$index < currentStep"
+      [attr.aria-current]="$index === currentStep ? 'step' : null"
+      [attr.aria-label]="'مرحله ' + ($index + 1) + ': ' + step.label"
+      [disabled]="disabled"
+      (click)="select($index)"
+    >
+      <span class="stepper-number" aria-hidden="true">{{ $index + 1 }}</span>
+      <span class="stepper-copy">
+        <strong>{{ step.label }}</strong>
+        @if (step.description) {
+          <small>{{ step.description }}</small>
+        }
+      </span>
+    </button>
+  }
+</nav>

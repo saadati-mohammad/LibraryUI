@@ -54,7 +54,11 @@
           </summary>
           <form class="member-card-scan" (ngSubmit)="scanMemberCard()">
             <label>اسکن کارت عضو (کد ملی روی کارت)
-              <input name="memberCardScan" [(ngModel)]="memberCardScanValue" dir="ltr" autocomplete="off" [appKeyboardWedgeScanner]="null" (scanDetected)="onMemberCardScan($event)" (scanRejected)="memberCardScanMessage = $event">
+              <app-scanner-input inputId="memberCardScan" name="memberCardScan" [(value)]="memberCardScanValue"
+                direction="ltr" inputMode="numeric" maxLength="10"
+                [profile]="memberCardScannerAllowed ? memberCardWedgeProfile : false"
+                (scanDetected)="onMemberCardScan($event)" (scanRejected)="memberCardScanMessage = $event" />
+              @if (!memberCardScannerAllowed) { <small class="block text-gray-600 mt-1">اسکنر صفحه‌کلید برای این فرم غیرفعال است؛ می‌توانید کد را دستی وارد کنید.</small> }
             </label>
             <button type="submit">یافتن عضو</button>
             @if (memberCardScanMessage) { <p role="status">{{ memberCardScanMessage }}</p> }
@@ -109,13 +113,34 @@
                   </mat-select>
                 </mat-form-field>
               </div>
+              <div>
+                <label for="filterAddress" class="block text-sm font-medium text-gray-700 mb-1">نشانی</label>
+                <input id="filterAddress" type="search" formControlName="address" autocomplete="off"
+                  placeholder="بخشی از نشانی..."
+                  class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400" />
+              </div>
+              <div>
+                <label for="membershipDateFrom" class="block text-sm font-medium text-gray-700 mb-1">عضویت از تاریخ</label>
+                <app-date-input inputId="membershipDateFrom" formControlName="membershipDateFrom"
+                  describedBy="membershipDateFromHint"></app-date-input>
+                <small id="membershipDateFromHint" class="mt-1 block text-xs text-gray-600">فقط اعضای ثبت‌شده از این تاریخ به بعد.</small>
+              </div>
+              <div>
+                <label for="membershipDateTo" class="block text-sm font-medium text-gray-700 mb-1">عضویت تا تاریخ</label>
+                <app-date-input inputId="membershipDateTo" formControlName="membershipDateTo"
+                  describedBy="membershipDateFilterHint"></app-date-input>
+                <small id="membershipDateFilterHint" class="mt-1 block text-xs text-gray-600">تاریخ پایان نباید پیش از تاریخ شروع باشد.</small>
+              </div>
             </div>
+            @if (personFiltersForm.hasError('membershipDateRange')) {
+              <p class="mt-3 text-sm text-red-700" role="alert">بازهٔ تاریخ عضویت معتبر نیست؛ تاریخ پایان را برابر یا بعد از تاریخ شروع انتخاب کنید.</p>
+            }
             <div class="mt-6 flex justify-end gap-4">
               <button type="button" (click)="resetFilters()"
                 class="flex items-center bg-rose-600 hover:bg-rose-700 text-white font-semibold py-2 px-5 rounded-lg shadow-md hover:shadow-lg transition-all duration-300 ease-in-out">
                 پاک کردن فیلترها
               </button>
-              <button type="submit" [disabled]="isLoadingTable"
+              <button type="submit" [disabled]="isLoadingTable || personFiltersForm.invalid"
                 class="flex items-center bg-indigo-700 hover:bg-indigo-800 text-white font-semibold py-2 px-5 rounded-lg shadow-md hover:shadow-lg transition-all duration-300 ease-in-out disabled:opacity-50 disabled:cursor-not-allowed">
                 <app-fa-icon name="search" class="text-xl ml-2" aria-hidden="true"></app-fa-icon>
                 اعمال فیلترها
@@ -123,6 +148,36 @@
             </div>
           </form>
         </details>
+        @if (personListError) {
+          <app-inline-alert
+            class="mt-3"
+            kind="error"
+            title="دریافت فهرست اعضا ناموفق بود"
+            [message]="personListError"
+            actionLabel="تلاش دوباره"
+            [dismissible]="true"
+            (actionRequested)="loadPersons()"
+            (dismissed)="dismissPersonListError()"
+          />
+        }
+        @if (activeFilterChips.length) {
+          <section class="active-filter-chips" aria-label="فیلترهای فعال">
+            <div class="active-filter-heading">
+              <strong>فیلترهای اعمال‌شده</strong>
+              <button type="button" class="clear-active-filters" (click)="resetFilters()">پاک‌کردن همه</button>
+            </div>
+            <div class="active-filter-list">
+              @for (chip of activeFilterChips; track chip.key) {
+                <button type="button" class="active-filter-chip"
+                  [attr.aria-label]="'حذف فیلتر ' + chip.label + ': ' + chip.value"
+                  (click)="removeFilter(chip.key)">
+                  <span>{{ chip.label }}: {{ chip.value }}</span>
+                  <span aria-hidden="true">×</span>
+                </button>
+              }
+            </div>
+          </section>
+        }
       </div>
       <!-- بدنه کارت محتوا: لیست اعضا -->
       <div class="px-6 py-4">
@@ -191,9 +246,10 @@
             class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
             [attr.aria-invalid]="personForm.get('firstName')?.invalid && personForm.get('firstName')?.touched ? 'true' : null"
             [attr.aria-describedby]="personForm.get('firstName')?.invalid && personForm.get('firstName')?.touched ? 'personFirstNameError' : null" />
-          @if (personForm.get('firstName')?.invalid && personForm.get('firstName')?.touched) {
-            <small id="personFirstNameError"
-            class="text-red-700 text-sm mt-1 block" role="alert">نام الزامی است.</small>
+          @if (personForm.get('firstName')?.hasError('serverValidation') && personForm.get('firstName')?.touched) {
+            <small id="personFirstNameError" class="text-red-700 text-sm mt-1 block" role="alert">{{ personForm.get('firstName')?.getError('serverValidation') }}</small>
+          } @else if (personForm.get('firstName')?.hasError('required') && personForm.get('firstName')?.touched) {
+            <small id="personFirstNameError" class="text-red-700 text-sm mt-1 block" role="alert">نام الزامی است.</small>
           }
         </div>
         <div>
@@ -205,9 +261,10 @@
             class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
             [attr.aria-invalid]="personForm.get('lastName')?.invalid && personForm.get('lastName')?.touched ? 'true' : null"
             [attr.aria-describedby]="personForm.get('lastName')?.invalid && personForm.get('lastName')?.touched ? 'personLastNameError' : null" />
-          @if (personForm.get('lastName')?.invalid && personForm.get('lastName')?.touched) {
-            <small id="personLastNameError"
-            class="text-red-700 text-sm mt-1 block" role="alert">نام خانوادگی الزامی است.</small>
+          @if (personForm.get('lastName')?.hasError('serverValidation') && personForm.get('lastName')?.touched) {
+            <small id="personLastNameError" class="text-red-700 text-sm mt-1 block" role="alert">{{ personForm.get('lastName')?.getError('serverValidation') }}</small>
+          } @else if (personForm.get('lastName')?.hasError('required') && personForm.get('lastName')?.touched) {
+            <small id="personLastNameError" class="text-red-700 text-sm mt-1 block" role="alert">نام خانوادگی الزامی است.</small>
           }
         </div>
       </div>
@@ -218,28 +275,32 @@
             کد ملی <span class="text-red-700" aria-hidden="true">*</span>
           </label>
           <!-- کد ملی: فقط عدد، دقیقاً ۱۰ رقم (inputmode + maxlength + pattern). -->
-          <input type="text" id="personNationalId" formControlName="nationalId" inputmode="numeric" maxlength="10"
+          <input type="text" id="personNationalId" formControlName="nationalId" inputmode="numeric" maxlength="10" dir="ltr"
             pattern="[0-9]{10}" placeholder="کد ملی ۱۰ رقمی" required aria-required="true" autocomplete="off"
             class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
             [attr.aria-invalid]="personForm.get('nationalId')?.invalid && personForm.get('nationalId')?.touched ? 'true' : null"
             [attr.aria-describedby]="personForm.get('nationalId')?.invalid && personForm.get('nationalId')?.touched ? 'personNationalIdError' : null" />
-          @if (personForm.get('nationalId')?.invalid && personForm.get('nationalId')?.touched) {
-            <small id="personNationalIdError"
-            class="text-red-700 text-sm mt-1 block" role="alert">کد ملی باید دقیقاً ۱۰ رقم باشد.</small>
+          @if (personForm.get('nationalId')?.hasError('serverValidation') && personForm.get('nationalId')?.touched) {
+            <small id="personNationalIdError" class="text-red-700 text-sm mt-1 block" role="alert">{{ personForm.get('nationalId')?.getError('serverValidation') }}</small>
+          } @else if (personForm.get('nationalId')?.hasError('required') && personForm.get('nationalId')?.touched) {
+            <small id="personNationalIdError" class="text-red-700 text-sm mt-1 block" role="alert">کد ملی الزامی است.</small>
+          } @else if (personForm.get('nationalId')?.hasError('nationalCode') && personForm.get('nationalId')?.touched) {
+            <small id="personNationalIdError" class="text-red-700 text-sm mt-1 block" role="alert">کد ملی معتبر نیست؛ رقم کنترل را بررسی کنید.</small>
           }
         </div>
         <div>
           <label for="personEmail" class="block text-sm font-medium text-gray-700 mb-1">
             ایمیل <span class="text-red-700" aria-hidden="true">*</span>
           </label>
-          <input type="email" id="personEmail" formControlName="email" placeholder="example@domain.com"
+          <input type="email" id="personEmail" formControlName="email" dir="ltr" placeholder="example@domain.com"
             autocomplete="email" required aria-required="true"
             class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
             [attr.aria-invalid]="personForm.get('email')?.invalid && personForm.get('email')?.touched ? 'true' : null"
             [attr.aria-describedby]="personForm.get('email')?.invalid && personForm.get('email')?.touched ? 'personEmailError' : null" />
-          @if (personForm.get('email')?.invalid && personForm.get('email')?.touched) {
-            <small id="personEmailError"
-            class="text-red-700 text-sm mt-1 block" role="alert">ایمیل معتبر الزامی است.</small>
+          @if (personForm.get('email')?.hasError('serverValidation') && personForm.get('email')?.touched) {
+            <small id="personEmailError" class="text-red-700 text-sm mt-1 block" role="alert">{{ personForm.get('email')?.getError('serverValidation') }}</small>
+          } @else if (personForm.get('email')?.invalid && personForm.get('email')?.touched) {
+            <small id="personEmailError" class="text-red-700 text-sm mt-1 block" role="alert">ایمیل معتبر الزامی است.</small>
           }
         </div>
       </div>
@@ -247,24 +308,28 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
         <div>
           <label for="personPhone" class="block text-sm font-medium text-gray-700 mb-1">شماره تلفن</label>
-          <input type="tel" id="personPhone" formControlName="phone" inputmode="tel" autocomplete="tel"
+          <input type="tel" id="personPhone" formControlName="phone" inputmode="tel" autocomplete="tel" dir="ltr"
             placeholder="مثال: 09123456789"
-            class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400" />
+            class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+            [attr.aria-invalid]="personForm.get('phone')?.hasError('serverValidation') ? 'true' : null"
+            [attr.aria-describedby]="personForm.get('phone')?.hasError('serverValidation') ? 'personPhoneError' : null" />
+          @if (personForm.get('phone')?.hasError('serverValidation')) {
+            <small id="personPhoneError" class="block text-red-700 text-sm mt-1" role="alert">{{ personForm.get('phone')?.getError('serverValidation') }}</small>
+          }
         </div>
         <div>
           <label for="personBirthDate" class="block text-sm font-medium text-gray-700 mb-1">تاریخ تولد</label>
           <!-- ورودی متنی با placeholder «YYYY-MM-DD» به کنترل تاریخ بومی با مقدار ISO
           تبدیل شد؛ محدوده مجاز تا امروز است. -->
           <app-date-input inputId="personBirthDate" formControlName="birthDate" [max]="today"
-          describedBy="personBirthDateHint"></app-date-input>
+            [describedBy]="personForm.get('birthDate')?.hasError('serverValidation') ? 'personBirthDateHint personBirthDateServerError' : 'personBirthDateHint'"></app-date-input>
           <small id="personBirthDateHint" class="block text-xs text-gray-600 mt-1">
             تاریخ تولد نمی‌تواند بعد از امروز باشد.
           </small>
-          @if (personForm.get('birthDate')?.invalid && personForm.get('birthDate')?.touched) {
-            <small
-              class="block text-red-700 text-sm mt-1" role="alert">
-              تاریخ تولد باید یک تاریخ معتبر و حداکثر تا امروز باشد.
-            </small>
+          @if (personForm.get('birthDate')?.hasError('serverValidation') && personForm.get('birthDate')?.touched) {
+            <small id="personBirthDateServerError" class="block text-red-700 text-sm mt-1" role="alert">{{ personForm.get('birthDate')?.getError('serverValidation') }}</small>
+          } @else if (personForm.get('birthDate')?.invalid && personForm.get('birthDate')?.touched) {
+            <small class="block text-red-700 text-sm mt-1" role="alert">تاریخ تولد باید یک تاریخ معتبر و حداکثر تا امروز باشد.</small>
           }
         </div>
       </div>
@@ -285,6 +350,56 @@
           <input type="text" id="personMembershipType" formControlName="membershipType"
             placeholder="مثال: استاندارد، ویژه"
             class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400" />
+        </div>
+        <div>
+          <mat-form-field appearance="outline" class="w-full">
+            <mat-label>طرح عضویت</mat-label>
+            <mat-select id="personMembershipPlan" formControlName="membershipPlanId"
+              [disabled]="membershipPlansLoading || !!membershipPlansError"
+              [attr.aria-invalid]="personForm.get('membershipPlanId')?.hasError('serverValidation') ? 'true' : null"
+              [attr.aria-describedby]="personForm.get('membershipPlanId')?.hasError('serverValidation') ? 'personMembershipPlanError' : null">
+              <mat-option [value]="null">بدون طرح اختصاصی (قواعد پیش‌فرض کتابخانه)</mat-option>
+              @for (plan of membershipPlans; track plan.id) {
+                <mat-option [value]="plan.id" [disabled]="!plan.active">
+                  {{ plan.name }} · {{ plan.loanDays }} روز · سقف {{ plan.maxLoans }} امانت · جریمه روزانه {{ plan.finePerDay }}
+                  @if (!plan.active) { (غیرفعال؛ فقط سوابق قبلی) }
+                </mat-option>
+              }
+            </mat-select>
+            <mat-hint>مدت امانت، سقف امانت/تمدید/رزرو و نرخ جریمهٔ دیرکرد از این طرح خوانده می‌شود.</mat-hint>
+          </mat-form-field>
+          @if (personForm.get('membershipPlanId')?.hasError('serverValidation')) {
+            <small id="personMembershipPlanError" class="block text-red-700 text-sm mt-1" role="alert">{{ personForm.get('membershipPlanId')?.getError('serverValidation') }}</small>
+          }
+          @if (membershipPlansLoading) {
+            <app-loading-state message="در حال دریافت طرح‌های عضویت…" size="small" align="start" />
+          }
+          @if (membershipPlansError) {
+            <app-inline-alert kind="error" title="دریافت طرح‌های عضویت ناموفق بود"
+              [message]="membershipPlansError" actionLabel="تلاش دوباره" [dismissible]="true"
+              (actionRequested)="loadMembershipPlans()" (dismissed)="membershipPlansError = ''" />
+          }
+          @if (currentPlanIsUnlisted) {
+            <p class="text-sm text-amber-700">طرح فعلی عضو در فهرست طرح‌های قابل تخصیص نیست؛ در صورت غیرفعال‌شدن طرح، می‌توانید آن را نگه دارید یا «بدون طرح اختصاصی» را انتخاب کنید.</p>
+          }
+          @if (selectedMembershipPlan; as plan) {
+            <section class="membership-plan-summary" aria-label="جزئیات طرح عضویت انتخاب‌شده">
+              <div class="membership-plan-summary-heading">
+                <strong>{{ plan.name }}</strong>
+                <span>قواعد این عضو پس از ذخیره از این طرح خوانده می‌شود.</span>
+              </div>
+              @if (plan.description) {
+                <p class="membership-plan-description">{{ plan.description }}</p>
+              }
+              <dl class="membership-plan-metrics">
+                <div><dt>مدت هر امانت</dt><dd>{{ formatPlanNumber(plan.loanDays) }} روز</dd></div>
+                <div><dt>سقف امانت هم‌زمان</dt><dd>{{ formatPlanNumber(plan.maxLoans) }} عنوان</dd></div>
+                <div><dt>سقف تمدید</dt><dd>{{ formatPlanNumber(plan.maxRenewals) }} بار</dd></div>
+                <div><dt>سقف رزرو فعال</dt><dd>{{ formatPlanNumber(plan.maxReservations) }} مورد</dd></div>
+                <div><dt>جریمهٔ هر روز دیرکرد</dt><dd>{{ formatPlanNumber(plan.finePerDay) }} ریال</dd></div>
+              </dl>
+            </section>
+          }
         </div>
         <div class="flex items-center mt-6">
           <!-- چک‌باکس بومی با mat-slide-toggle جایگزین شد (برچسب صحیح + صفحه‌کلید). -->

@@ -1,6 +1,6 @@
 import { CommonModule, isPlatformBrowser } from "@angular/common";
-import { RouterLink } from "@angular/router";
-import { Component, DestroyRef, inject, Input, OnDestroy, OnInit, PLATFORM_ID, ChangeDetectionStrategy } from "@angular/core";
+import { ActivatedRoute, Router, RouterLink } from "@angular/router";
+import { Component, DestroyRef, inject, Input, OnDestroy, OnInit, PLATFORM_ID, ChangeDetectionStrategy, signal } from "@angular/core";
 import { ReactiveFormsModule, FormGroup, FormBuilder } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
 import { MatFormFieldModule } from "@angular/material/form-field";
@@ -26,6 +26,7 @@ import { CatalogAuthorityService, type AuthorityKind } from '../../core/service/
 import { AutocompleteComponent } from '../../ui/autocomplete/autocomplete.component';
 import { FormDraftService } from '../../core/service/form-draft.service';
 import { focusFirstInvalid } from '../../core/util/form-focus.util';
+import { apiErrorMessage, applyApiFieldErrors } from '../../core/util/api-error.util';
 import { type UnsavedChangesAware } from '../../core/guard/unsaved-changes.guard';
 import { MatCardModule } from "@angular/material/card";
 import { ImageLoaderService } from "../../core/service/image-loader.service";
@@ -36,14 +37,20 @@ import { FilePickerComponent } from "../../shared/component/file-picker/file-pic
 import { BookMetadata, BookMetadataService } from "../../core/service/book-metadata.service";
 import { PhoneBarcodeRelayService, PhoneScannerSession } from "../../core/service/phone-barcode-relay.service";
 import { isValidIsbn, isbn13To10, isbn10To13, normalizeIsbn } from "../../core/util/isbn.util";
-import { normalizeFaInput } from "../../core/util/persian-text.util";
+import { formatFaNumber, normalizeFaInput } from "../../core/util/persian-text.util";
 import { PagedFilterPage } from '../../shared/component/paged-filter-page';
 import { BookFormFactory, todayIso } from './book-form.factory';
 import { InputDeviceService } from '../../core/service/input-device.service';
 import { CameraBarcodeScannerService } from '../../core/service/camera-barcode-scanner.service';
 import type { InputDeviceRuntimeProfile, InputFormPolicy } from '../../core/model/input-device.model';
-import { KeyboardWedgeScannerDirective } from '../../shared/directive/keyboard-wedge-scanner.directive';
+import { isKeyboardWedgeAllowed, keyboardWedgeProfileFor } from '../../core/util/input-device-policy.util';
 import { FaIconComponent } from '../../ui/icon/icon.component';
+import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
+import { ScannerInputComponent } from '../../shared/component/scanner-input/scanner-input.component';
+import { StepperComponent, StepperStep } from '../../shared/component/stepper/stepper.component';
+
+type BookFilterKey = 'title' | 'author' | 'subject' | 'isbn10' | 'isbn13' | 'translator' | 'publisher' | 'language' | 'deweyDecimal' | 'congressClassification' | 'librarySection' | 'shelfCode' | 'active' | 'publicationDate' | 'pageCount' | 'copyCount';
+interface BookFilterChip { key: BookFilterKey; label: string; value: string; }
 
 export enum FormOperation {
   ADD = 'ADD',
@@ -57,7 +64,7 @@ const BOOK_LANGUAGES = ['فارسی', 'انگلیسی', 'عربی', 'فرانس�
 @Component({
   selector: 'app-book',
   standalone: true,
-  imports: [FaIconComponent, 
+  imports: [FaIconComponent, InlineAlertComponent, 
     AutocompleteComponent,
     ReactiveFormsModule,
     CommonModule,
@@ -78,7 +85,8 @@ const BOOK_LANGUAGES = ['فارسی', 'انگلیسی', 'عربی', 'فرانس�
     ModalComponent,
     DateInputComponent,
     FilePickerComponent,
-    KeyboardWedgeScannerDirective,
+    ScannerInputComponent,
+    StepperComponent,
   ],
   templateUrl: './book.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -91,8 +99,14 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
   columns: TableColumn[] = [];
 
   isBookModalVisible = false;
+  readonly bookFormStep = signal<0 | 1>(0);
+  readonly bookFormSteps: StepperStep[] = [
+    { label: 'شناسه و اطلاعات پایه', description: 'بارکد، شابک، عنوان و نویسنده' },
+    { label: 'چاپ و نگهداری', description: 'ناشر، تعداد نسخه، محل و جلد' },
+  ];
   bookForm: FormGroup;
   isSubmitting = false;
+  bookListError = '';
   /** Persian message emitted by the cover picker (type/size rejection). */
   fileError: string | null = null;
   /**
@@ -130,9 +144,13 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
   filterPanelOpenState = false;
 
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly bookForms = inject(BookFormFactory);
   private readonly workService = inject(WorkService);
   private workSearchSubscription?: Subscription;
+  private metadataLookupSubscription?: Subscription;
+  private metadataLookupRequestId = 0;
   originalWorkId: number | null = null;
   workResults: Work[] = [];
   workQuery = '';
@@ -161,6 +179,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
   importError: string | null = null;
   importPreview: ExcelImportResult | null = null;
   private previewedImportFile: File | null = null;
+  private importRequestVersion = 0;
   excelFilePath = 'book-import-template.xlsx'; // مسیر فایل اکسل
 
 
@@ -219,6 +238,8 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
   phoneScannerSession: PhoneScannerSession | null = null;
   phoneScannerUrl = '';
   private phoneScannerPoll?: Subscription;
+  private phoneScannerCreateSubscription?: Subscription;
+  private phoneSessionRequestId = 0;
   private lastPhoneScanSequence = 0;
   private readonly completedScans = new Set<string>();
   private readonly pendingBatchIsbns: string[] = [];
@@ -248,6 +269,18 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
 
     this.watchFilters(this.bookFiltersForm);
     this.watchIsbnDuplicates();
+
+    // Command-palette create action: open the real editor, then consume the one-shot query.
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      if (params.get('create') !== 'book' || this.isBookModalVisible) return;
+      this.openAddBookModal();
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { create: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    });
   }
 
   /** Row 42: debounced duplicate-ISBN lookup for the add-book form. */
@@ -293,12 +326,12 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
   isInputSourceAllowed(source: string): boolean {
     const allowed = this.inputPolicy?.allowedSources;
     if (!allowed) return true;
-    if (allowed.includes(source)) return true;
-    return source === 'KEYBOARD_WEDGE' && !!this.keyboardWedgeProfile;
+    if (source === 'KEYBOARD_WEDGE') return isKeyboardWedgeAllowed(this.inputPolicy);
+    return allowed.includes(source);
   }
 
   get keyboardWedgeProfile(): InputDeviceRuntimeProfile | null {
-    return this.inputPolicy?.deviceProfiles?.find(profile => profile.typeKey === 'KEYBOARD_WEDGE') ?? null;
+    return keyboardWedgeProfileFor(this.inputPolicy);
   }
 
   handleKeyboardWedgeScan(value: string): void {
@@ -350,6 +383,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
 
   loadBooks(): void {
     this.bookListSubscription?.unsubscribe();
+    this.bookListError = '';
     this.isLoadingTable = true;
     const filters: BookFilterModel = { ...this.bookFiltersForm.value };
     // Row 125: normalize Persian/Arabic-script input before it reaches the API.
@@ -370,6 +404,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
       next: (response: PaginatedResponse<BookModel>) => {
+        this.bookListError = '';
         this.data = response.content.map(book => ({
           ...book,
         }));
@@ -384,9 +419,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
       },
       error: (err) => {
         console.error('Error loading books:', err);
-        if (isPlatformBrowser(this.platformId)) { // بررسی پلتفرم
-          this.toast.show('خطا در بارگذاری لیست کتاب‌ها.', { duration: 5000 });
-        }
+        this.bookListError = apiErrorMessage(err, 'فهرست کتاب‌ها دریافت نشد؛ اتصال یا دسترسی را بررسی کنید.');
         this.data = [];
         this.totalElements = 0;
         this.isLoadingTable = false;
@@ -394,9 +427,65 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     });
   }
 
+  dismissBookListError(): void { this.bookListError = ''; }
+
   protected override reloadPage(): void { this.loadBooks(); }
 
+  /** Keep active catalogue filters visible when the advanced panel is collapsed. */
+  get activeBookFilterChips(): BookFilterChip[] {
+    const filters = this.bookFiltersForm.getRawValue() as BookFilterModel;
+    const definitions: Array<{ key: Exclude<BookFilterKey, 'active' | 'pageCount' | 'copyCount'>; label: string }> = [
+      { key: 'title', label: 'عنوان' },
+      { key: 'author', label: 'نویسنده' },
+      { key: 'subject', label: 'موضوع' },
+      { key: 'isbn10', label: 'شابک ۱۰' },
+      { key: 'isbn13', label: 'شابک ۱۳' },
+      { key: 'translator', label: 'مترجم' },
+      { key: 'publisher', label: 'ناشر' },
+      { key: 'language', label: 'زبان' },
+      { key: 'deweyDecimal', label: 'ردهٔ دیویی' },
+      { key: 'congressClassification', label: 'ردهٔ کنگره' },
+      { key: 'librarySection', label: 'بخش کتابخانه' },
+      { key: 'shelfCode', label: 'قفسه' },
+      { key: 'publicationDate', label: 'تاریخ انتشار' },
+    ];
+    const chips: BookFilterChip[] = definitions.flatMap(({ key, label }) => {
+      const raw = filters[key];
+      const value = typeof raw === 'string' ? raw.trim() : '';
+      return value ? [{ key, label, value }] : [];
+    });
+    for (const [key, label] of [['pageCount', 'تعداد صفحه'], ['copyCount', 'تعداد نسخه']] as const) {
+      const raw = filters[key];
+      if (raw !== null && raw !== undefined && raw !== '') {
+        chips.push({ key, label, value: formatFaNumber(Number(raw)) });
+      }
+    }
+    if (filters.active === false) chips.push({ key: 'active', label: 'وضعیت', value: 'غیرفعال' });
+    else if (filters.active === null) chips.push({ key: 'active', label: 'وضعیت', value: 'همه' });
+    return chips;
+  }
+
+  removeBookFilter(key: BookFilterKey): void {
+    const control = this.bookFiltersForm.get(key);
+    if (!control) return;
+    const empty = key === 'active' ? true
+      : key === 'pageCount' || key === 'copyCount' ? null : '';
+    control.setValue(empty, { emitEvent: false });
+    control.markAsPristine();
+    control.markAsUntouched();
+    this.bookFiltersForm.updateValueAndValidity({ emitEvent: false });
+    this.applyFilters();
+  }
+
   applyFilters(): void {
+    if (this.bookFiltersForm.invalid) {
+      this.bookFiltersForm.markAllAsTouched();
+      if (isPlatformBrowser(this.platformId)) {
+        focusFirstInvalid(document.querySelector('main') ?? document);
+      }
+      this.toast.show('تعداد صفحه و تعداد نسخه باید در بازهٔ مجاز باشند.', { duration: 3500 });
+      return;
+    }
     this.resetPageAndReload();
     this.filterPanelOpenState = false;
   }
@@ -413,7 +502,52 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
   }
 
 
+  /**
+   * Row 41: the editor is split into identity/metadata and publication/holding details.
+   * Keep the controls mounted in the DOM (via [hidden]) so reactive validation,
+   * autocomplete state and saved drafts survive moving between steps.
+   */
+  goToBookFormStep(step: number): void {
+    if (step !== 0 && step !== 1) return;
+    if (step === 0) {
+      this.bookFormStep.set(0);
+      return;
+    }
+    if (this.currentFormOperation === FormOperation.VIEW) return;
+
+    const requiredFields = ['title', 'subject', 'author'] as const;
+    for (const name of requiredFields) {
+      const control = this.bookForm.get(name);
+      control?.markAsTouched();
+      control?.updateValueAndValidity();
+    }
+    const isbn10 = this.bookForm.get('isbn10');
+    const isbn13 = this.bookForm.get('isbn13');
+    isbn10?.markAsTouched();
+    isbn13?.markAsTouched();
+    this.bookForm.updateValueAndValidity();
+
+    const missingRequiredField = requiredFields.some(name => this.bookForm.get(name)?.invalid);
+    const invalidIsbn = this.bookForm.hasError('isbnRequired')
+      || isbn10?.hasError('isbnChecksum') === true
+      || isbn13?.hasError('isbnChecksum') === true;
+    if (missingRequiredField || invalidIsbn) {
+      if (isPlatformBrowser(this.platformId)) {
+        focusFirstInvalid(document.querySelector('app-modal') ?? document);
+      }
+      this.toast.show('برای ادامه، عنوان، نویسنده، موضوع و دست‌کم یک شابک معتبر را وارد کنید.', { duration: 3500 });
+      return;
+    }
+
+    // Camera/phone scanner controls belong to the first stage. Release their resources
+    // before hiding the panel so a hidden video cannot keep decoding in the background.
+    this.stopCameraScan();
+    this.closePhoneScannerSession();
+    this.bookFormStep.set(1);
+  }
+
   openBookModal(operation: FormOperation, book?: BookModel): void {
+    this.bookFormStep.set(0);
     this.closePhoneScannerSession();
     this.stopCameraScan();
     this.bookForm.enable();
@@ -574,8 +708,14 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     this.isLookingUpMetadata = true;
     this.metadataSelectionOpen = false;
     this.scanStatus = 'در حال جست‌وجوی اطلاعات کتاب…';
-    this.metadata.lookup(isbn).subscribe({
+    const requestId = ++this.metadataLookupRequestId;
+    this.metadataLookupSubscription?.unsubscribe();
+    this.metadataLookupSubscription = this.metadata.lookup(isbn)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
       next: (candidates) => {
+        if (requestId !== this.metadataLookupRequestId) return;
+        this.metadataLookupSubscription = undefined;
         this.completedScans.add(isbn);
         const reviewedIndex = this.reviewBatchIsbns.indexOf(isbn);
         if (reviewedIndex >= 0) this.reviewBatchIsbns.splice(reviewedIndex, 1);
@@ -593,6 +733,8 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
         this.isLookingUpMetadata = false;
       },
       error: (error: unknown) => {
+        if (requestId !== this.metadataLookupRequestId) return;
+        this.metadataLookupSubscription = undefined;
         if (this.continuousScanMode) {
           this.continuousScanMode = false;
           this.stopCameraScan();
@@ -615,8 +757,17 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     }
     this.isLookingUpMetadata = true;
     this.scanStatus = 'در حال ایجاد اتصال امن و موقت با گوشی…';
-    this.phoneBarcodeRelay.createSession().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    const requestId = ++this.phoneSessionRequestId;
+    this.phoneScannerCreateSubscription?.unsubscribe();
+    this.phoneScannerCreateSubscription = this.phoneBarcodeRelay.createSession()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
       next: async session => {
+        if (requestId !== this.phoneSessionRequestId || !this.isBookModalVisible) {
+          this.phoneBarcodeRelay.closeSession(session.sessionId).subscribe({ error: () => undefined });
+          return;
+        }
+        this.phoneScannerCreateSubscription = undefined;
         this.phoneScannerSession = session;
         this.lastPhoneScanSequence = 0;
         const phoneUrl = new URL('phone-scan', document.baseURI);
@@ -630,6 +781,13 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
         } catch {
           this.scanStatus = 'اتصال ساخته شد؛ لینک امن را با دکمهٔ بازکردن روی گوشی منتقل کنید.';
         }
+        if (requestId !== this.phoneSessionRequestId || !this.isBookModalVisible) {
+          this.phoneBarcodeRelay.closeSession(session.sessionId).subscribe({ error: () => undefined });
+          this.phoneScannerSession = null;
+          this.phoneScannerUrl = '';
+          this.isLookingUpMetadata = false;
+          return;
+        }
         this.phoneScannerPoll = interval(800).pipe(
           switchMap(() => this.phoneBarcodeRelay.poll(session.sessionId, this.lastPhoneScanSequence).pipe(catchError(() => of([])))),
           takeUntilDestroyed(this.destroyRef),
@@ -637,6 +795,8 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
         this.isLookingUpMetadata = false;
       },
       error: () => {
+        if (requestId !== this.phoneSessionRequestId) return;
+        this.phoneScannerCreateSubscription = undefined;
         this.isLookingUpMetadata = false;
         this.scanStatus = 'اتصال گوشی ایجاد نشد؛ شبکه و ورود کاربری را بررسی کنید.';
       },
@@ -644,6 +804,9 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
   }
 
   closePhoneScannerSession(): void {
+    this.phoneSessionRequestId++;
+    this.phoneScannerCreateSubscription?.unsubscribe();
+    this.phoneScannerCreateSubscription = undefined;
     this.phoneScannerPoll?.unsubscribe();
     this.phoneScannerPoll = undefined;
     const sessionId = this.phoneScannerSession?.sessionId;
@@ -679,8 +842,12 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     this.metadataCandidates = [];
     this.metadataSelectionOpen = true;
     this.scanStatus = 'در حال جست‌وجوی فهرست‌های کتاب…';
-    this.metadata.search(query).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    const requestId = ++this.metadataLookupRequestId;
+    this.metadataLookupSubscription?.unsubscribe();
+    this.metadataLookupSubscription = this.metadata.search(query).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (candidates) => {
+        if (requestId !== this.metadataLookupRequestId) return;
+        this.metadataLookupSubscription = undefined;
         this.metadataCandidates = candidates;
         this.scanStatus = candidates.length
           ? `${candidates.length} نتیجه از فهرست‌های کتاب پیدا شد؛ مورد درست را انتخاب کنید.`
@@ -688,6 +855,8 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
         this.isLookingUpMetadata = false;
       },
       error: () => {
+        if (requestId !== this.metadataLookupRequestId) return;
+        this.metadataLookupSubscription = undefined;
         this.scanStatus = 'فهرست‌های برخط در دسترس نیستند؛ اطلاعات را دستی وارد کنید یا دوباره تلاش کنید.';
         this.isLookingUpMetadata = false;
       },
@@ -700,8 +869,12 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     if (!isbn) return;
     this.isLookingUpMetadata = true;
     this.scanStatus = `در حال جست‌وجوی شابک ${isbn}…`;
-    this.metadata.lookup(isbn).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    const requestId = ++this.metadataLookupRequestId;
+    this.metadataLookupSubscription?.unsubscribe();
+    this.metadataLookupSubscription = this.metadata.lookup(isbn).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (candidates) => {
+        if (requestId !== this.metadataLookupRequestId) return;
+        this.metadataLookupSubscription = undefined;
         this.isLookingUpMetadata = false;
         if (candidates.length === 1 && candidates[0]) {
           this.completedScans.add(isbn);
@@ -722,6 +895,8 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
           : 'اطلاعاتی پیدا نشد؛ می‌توانید فیلدها را دستی تکمیل کنید. اسکن پیوسته متوقف شد.';
       },
       error: () => {
+        if (requestId !== this.metadataLookupRequestId) return;
+        this.metadataLookupSubscription = undefined;
         this.isLookingUpMetadata = false;
         this.continuousScanMode = false;
         this.pendingBatchIsbns.length = 0;
@@ -924,6 +1099,7 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
       ...(metadata.language ? { language: metadata.language } : {}),
       ...(metadata.subject ? { subject: metadata.subject } : {}),
     });
+    this.bookForm.markAsDirty();
     this.metadataCandidates = [];
     this.metadataSelectionOpen = false;
     this.scanStatus = this.continuousScanMode
@@ -979,6 +1155,13 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
   }
 
   onBookModalClose(): void {
+    this.metadataLookupRequestId++;
+    this.metadataLookupSubscription?.unsubscribe();
+    this.metadataLookupSubscription = undefined;
+    this.isLookingUpMetadata = false;
+    this.workSearchSubscription?.unsubscribe();
+    this.workSearchSubscription = undefined;
+    this.workLoading = false;
     this.continuousScanMode = false;
     this.closePhoneScannerSession();
     this.pendingBatchIsbns.length = 0;
@@ -1056,7 +1239,12 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
       },
       error: (error) => {
         console.error('Error submitting book:', error);
-        const backendError = error.error?.message || error.error?.title || error.message || 'خطا در ثبت اطلاعات کتاب.';
+        const hasFieldErrors = applyApiFieldErrors(this.bookForm, error);
+        if (hasFieldErrors && isPlatformBrowser(this.platformId)) {
+          const visibleForm = document.getElementById('bookFormInternal');
+          focusFirstInvalid(visibleForm ?? document.querySelector('app-modal') ?? document);
+        }
+        const backendError = apiErrorMessage(error, 'ثبت اطلاعات کتاب انجام نشد.');
         if (isPlatformBrowser(this.platformId)) {
           this.toast.show(`خطا: ${backendError} لطفاً دوباره تلاش کنید.`, { duration: 5000 });
         }
@@ -1140,8 +1328,8 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
   }
 
   openExcelImportModal(): void {
+    this.importRequestVersion++;
     this.isExcelImportModalVisible = true;
-    // Reset state
     this.excelImportForm.reset({ excelFile: null });
     this.importError = null;
     this.isImporting = false;
@@ -1150,12 +1338,16 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
   }
 
   onExcelImportModalClose(): void {
+    this.importRequestVersion++;
     this.isExcelImportModalVisible = false;
     this.importPreview = null;
     this.previewedImportFile = null;
+    this.isImporting = false;
   }
 
   onExcelFileChange(): void {
+    this.importRequestVersion++;
+    this.isImporting = false;
     this.importPreview = null;
     this.previewedImportFile = null;
     this.importError = null;
@@ -1168,48 +1360,72 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
 
   onExcelImportSubmit(): void {
     const excelFile = this.excelImportForm.get('excelFile')?.value as File | null;
+    if (this.isImporting) return;
     if (!excelFile) {
       this.importError = 'لطفاً ابتدا یک فایل را انتخاب کنید.';
       return;
     }
+
+    const confirming = this.importPreview !== null && this.previewedImportFile === excelFile;
+    const requestVersion = ++this.importRequestVersion;
     this.isImporting = true;
     this.importError = null;
 
-    if (!this.importPreview || this.previewedImportFile !== excelFile) {
-      this.bookService.previewBooksFromExcel(excelFile).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: (preview) => {
-          this.isImporting = false;
-          this.importPreview = preview;
-          this.previewedImportFile = excelFile;
-        },
-        error: (err) => this.handleExcelImportError(err),
-      });
+    if (!confirming) {
+      this.importPreview = null;
+      this.previewedImportFile = null;
+      this.bookService.previewBooksFromExcel(excelFile)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: preview => {
+            if (requestVersion !== this.importRequestVersion || !this.isExcelImportModalVisible
+                || this.excelImportForm.get('excelFile')?.value !== excelFile) return;
+            this.isImporting = false;
+            this.importPreview = preview;
+            this.previewedImportFile = excelFile;
+          },
+          error: err => {
+            if (requestVersion === this.importRequestVersion) this.handleExcelImportError(err);
+          },
+        });
       return;
     }
 
-    this.bookService.importBooksFromExcel(excelFile).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (result) => {
-        this.isImporting = false;
-        this.isExcelImportModalVisible = false;
-        this.excelImportForm.reset({ excelFile: null });
-        this.importPreview = null;
-        this.previewedImportFile = null;
-        const skipped = result.skippedDuplicates ?? 0;
-        const duplicateRows = result.duplicateRows?.length
-          ? ` ردیف‌های تکراری: ${result.duplicateRows.join('، ')}.`
-          : '';
-        const message = skipped
-          ? `${result.imported ?? 0} کتاب وارد شد و ${skipped} ردیف تکراری نادیده گرفته شد.${duplicateRows}`
-          : `${result.imported ?? 0} کتاب از فایل اکسل با موفقیت وارد شد.`;
-        if (isPlatformBrowser(this.platformId)) {
-          this.toast.show(message, { duration: 9000 });
-        }
-        this.loadBooks(); // Refresh the book list
-      },
-      error: (err) => {
-        this.handleExcelImportError(err);
-      }
-    });
+    const previewToken = this.importPreview?.previewToken;
+    if (!previewToken) {
+      this.isImporting = false;
+      this.importError = 'پیش‌نمایش معتبر نیست؛ دوباره فایل را پیش‌نمایش کنید.';
+      this.importPreview = null;
+      this.previewedImportFile = null;
+      return;
+    }
+
+    this.bookService.importBooksFromExcel(previewToken)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: result => {
+          if (requestVersion !== this.importRequestVersion || !this.isExcelImportModalVisible) return;
+          this.isImporting = false;
+          this.isExcelImportModalVisible = false;
+          this.excelImportForm.reset({ excelFile: null });
+          this.importPreview = null;
+          this.previewedImportFile = null;
+          const skipped = result.skippedDuplicates ?? 0;
+          const duplicateRows = result.duplicateRows?.length
+            ? ` ردیف‌های تکراری: ${result.duplicateRows.join('، ')}.`
+            : '';
+          const message = skipped
+            ? `${result.imported ?? 0} کتاب وارد شد و ${skipped} ردیف تکراری نادیده گرفته شد.${duplicateRows}`
+            : `${result.imported ?? 0} کتاب از فایل اکسل با موفقیت وارد شد.`;
+          if (isPlatformBrowser(this.platformId)) {
+            this.toast.show(message, { duration: 9000 });
+          }
+          this.loadBooks();
+        },
+        error: err => {
+          if (requestVersion === this.importRequestVersion) this.handleExcelImportError(err);
+        },
+      });
   }
 
   private handleExcelImportError(err: unknown): void {
@@ -1219,7 +1435,8 @@ export class BookComponent extends PagedFilterPage<BookModel> implements OnInit,
     const apiMessage = response.error && typeof response.error === 'object'
       ? (response.error as { message?: string }).message
       : typeof response.error === 'string' ? response.error : undefined;
-    const errorMessage = apiMessage || response.message || 'خطا در پردازش فایل. لطفاً فایل را بررسی کرده و دوباره تلاش کنید.';
+    const errorMessage = apiMessage || response.message
+      || 'خطا در پردازش فایل. لطفاً فایل را بررسی کرده و دوباره تلاش کنید.';
     this.importError = errorMessage;
     if (isPlatformBrowser(this.platformId)) {
       this.toast.show(`خطا: ${errorMessage}`, { duration: 7000 });

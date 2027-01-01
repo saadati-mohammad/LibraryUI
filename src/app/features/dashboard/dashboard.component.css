@@ -162,3 +162,24 @@
   white-space: nowrap;
   border: 0;
 }
+
+.table-toggle {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--app-light-border-color);
+  border-radius: 10px;
+  color: var(--app-light-text-link);
+  background: var(--app-light-bg-surface, white);
+  font-weight: 600;
+}
+.table-toggle:hover { background: var(--app-light-bg-tertiary); }
+.table-toggle:focus-visible { outline: 3px solid var(--app-brand-link); outline-offset: 3px; }
+.monthly-table-wrap { max-height: 24rem; overflow: auto; border: 1px solid var(--app-light-border-color); border-radius: 12px; }
+.monthly-table-wrap table { margin: 0; }
+@media (max-width: 640px) {
+  .monthly-table-wrap { margin-inline: -0.5rem; }
+  .recent-table th, .recent-table td { padding: 0.65rem 0.75rem; white-space: nowrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .recent-table tbody tr { transition: none; }
+}

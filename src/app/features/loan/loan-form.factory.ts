@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { LoanStatus } from '../../core/model/bookLoanModel';
+import { isoDate } from '../../core/util/date.util';
 
 /**
  * Validator for a `<mat-autocomplete>`-backed control.
@@ -34,8 +35,16 @@ export class LoanFormFactory {
       bookIsbn: [''],
       status: [null as LoanStatus | null],
       // Row 69: due-date range bounds forwarded to BookLoanFilterDto.
-      dueDateFrom: [''],
-      dueDateTo: [''],
-    });
+      dueDateFrom: ['', isoDate],
+      dueDateTo: ['', isoDate],
+    }, { validators: dueDateRange });
   }
 }
+
+
+/** Prevent an inverted due-date range from producing a confusing empty result. */
+const dueDateRange: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
+  const from = String(control.get('dueDateFrom')?.value ?? '');
+  const to = String(control.get('dueDateTo')?.value ?? '');
+  return from && to && from > to ? { dueDateRange: true } : null;
+};

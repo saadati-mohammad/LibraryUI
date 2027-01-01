@@ -6,13 +6,9 @@
       <h1>کتاب بعدی‌تان<br><span>منتظر کشف شدن است.</span></h1>
       <p class="intro">در میان عنوان‌های کتابخانه بگردید، موضوع دلخواهتان را پیدا کنید و برای امانت یا رزرو با کتابدار در ارتباط باشید.</p>
       <form class="search-box" (submit)="$event.preventDefault(); search(query.value)">
-        <label class="visually-hidden" for="home-search">جست‌وجوی عنوان، نویسنده یا موضوع</label>
+        <label class="visually-hidden" for="home-search">جست‌وجوی عنوان، نویسنده، ناشر، موضوع یا شابک</label>
         <span aria-hidden="true">⌕</span>
-        <label class="visually-hidden" for="home-scope">محدودهٔ جست‌وجو</label>
-        <select id="home-scope" class="scope-select" [value]="scope()" (change)="scope.set($any($event.target).value)">
-          <option value="all">همه‌چیز</option><option value="title">عنوان</option><option value="author">نویسنده</option><option value="isbn">شابک</option>
-        </select>
-        <input #query id="home-search" type="search" placeholder="عنوان، نویسنده یا موضوع کتاب…" autocomplete="off">
+        <input #query id="home-search" type="search" placeholder="عنوان، نویسنده، ناشر، موضوع یا شابک…" autocomplete="off">
         <button type="submit">جست‌وجو</button>
       </form>
       <div class="hero-actions"><a class="primary-action" routerLink="/catalog">دیدن فهرست کتاب‌ها <span aria-hidden="true">←</span></a><a class="text-action" routerLink="/login">ورود اعضا</a></div>
@@ -32,7 +28,7 @@
 
   <section class="discovery section-wrap" aria-labelledby="new-books-title">
     <div class="section-heading"><div><p class="eyebrow">از قفسه‌های کتابخانه</p><h2 id="new-books-title">تازه در فهرست</h2></div><a routerLink="/catalog">همهٔ کتاب‌ها <span aria-hidden="true">←</span></a></div>
-    @if (loading()) { <p class="status" role="status">در حال دریافت فهرست کتاب‌ها…</p> }
+    @if (loading()) { <app-loading-state message="در حال دریافت فهرست کتاب‌ها…" /> }
     @else if (failed()) { <div class="status" role="alert"><p>فهرست اکنون در دسترس نیست.</p><button type="button" (click)="retryBooks()">تلاش دوباره</button></div> }
     @else if (books().length === 0) {
       <div class="welcome-empty" role="status">
@@ -48,8 +44,8 @@
         @for (book of books(); track book.id) {
           <a class="book-card" [routerLink]="['/books', book.id]">
             <div class="cover" [class.with-image]="book.hasCover">
-              @if (book.hasCover) { <img [src]="cover(book.id)" [alt]="'جلد کتاب ' + book.title" loading="lazy"> }
-              @else { <span class="cover-symbol" aria-hidden="true">❧</span><span class="cover-label">کتابخانه</span> }
+              <app-book-cover [title]="book.title" [src]="book.hasCover ? cover(book.id) : null"
+                [hasImage]="book.hasCover === true" aspectRatio="auto" />
             </div>
             <div class="book-copy"><span class="book-subject">{{ book.subject || 'عنوان منتخب' }}</span><h3>{{ book.title }}</h3><p>{{ book.author }}</p></div>
           </a>
@@ -60,9 +56,38 @@
     }
   </section>
 
+  @if (popularLoading() || popularBooks().length || popularFailed()) {
+    <section class="discovery popular-section section-wrap" aria-labelledby="popular-books-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">بر پایهٔ آمار واقعی</p><h2 id="popular-books-title">پرامانت‌ترین کتاب‌ها</h2></div>
+        <a routerLink="/catalog" [queryParams]="{sort: 'loanCount,desc'}">مرتب‌سازی در فهرست <span aria-hidden="true">←</span></a>
+      </div>
+      @if (popularLoading()) { <app-loading-state message="در حال دریافت آمار امانت…" /> }
+      @else if (popularFailed()) { <div class="status" role="alert"><p>آمار امانت اکنون در دسترس نیست.</p><button type="button" (click)="retryPopularBooks()">تلاش دوباره</button></div> }
+      @else if (popularBooks().length) {
+        <div class="book-grid">
+          @for (book of popularBooks(); track book.id) {
+            <a class="book-card" [routerLink]="['/books', book.id]">
+              <div class="cover" [class.with-image]="book.hasCover">
+                <app-book-cover [title]="book.title" [src]="book.hasCover ? cover(book.id) : null"
+                  [hasImage]="book.hasCover === true" aspectRatio="auto" />
+              </div>
+              <div class="book-copy">
+                <span class="book-subject">{{ book.subject || 'عنوان منتخب' }}</span>
+                <h3>{{ book.title }}</h3>
+                <p>{{ book.author }}</p>
+                <small class="loan-count">{{ formatNumber(book.loanCount ?? 0) }} بار امانت</small>
+              </div>
+            </a>
+          }
+        </div>
+      }
+    </section>
+  }
+
   <section class="categories-section" aria-labelledby="categories-title"><div class="section-wrap">
     <div class="section-heading"><div><p class="eyebrow">از علاقه‌تان شروع کنید</p><h2 id="categories-title">موضوع‌هایی برای گشت‌وگذار</h2></div><a routerLink="/categories">همهٔ موضوع‌ها <span aria-hidden="true">←</span></a></div>
-    @if (categoriesLoading()) { <p class="muted" role="status">در حال دریافت موضوع‌ها…</p> }
+    @if (categoriesLoading()) { <app-loading-state message="در حال دریافت موضوع‌ها…" size="small" align="start" /> }
     @else if (categoriesFailed()) { <div class="status" role="alert"><p>دریافت موضوع‌ها ممکن نشد.</p><button type="button" (click)="retryCategories()">تلاش دوباره</button></div> }
     @else if (categories().length) { <div class="category-grid">
       @for (category of categories(); track category.name) { <a class="category-card" routerLink="/catalog" [queryParams]="{subject: category.name}">@if (categoryCovers()[category.name]?.length) { <span class="collage">@for (coverId of categoryCovers()[category.name]; track coverId) { <img [src]="cover(coverId)" alt="" loading="lazy"> }</span> } @else { <span aria-hidden="true">✳</span> }<span><strong>{{ category.name }}</strong><small>{{ category.titleCount }} عنوان</small></span><b aria-hidden="true">←</b></a> }
@@ -70,7 +95,7 @@
   </div></section>
 
   <section class="how-section section-wrap" id="how-it-works" aria-labelledby="how-title"><div class="how-intro"><p class="eyebrow">شروع ساده است</p><h2 id="how-title">از جست‌وجو تا ورق زدن</h2><p>فهرست را ببینید و عنوان مناسب را پیدا کنید. برای امانت و رزرو، اعضا می‌توانند با کتابخانه وارد ارتباط شوند.</p><a routerLink="/catalog" class="primary-action">شروع جست‌وجو <span aria-hidden="true">←</span></a></div>
-    <ol class="steps"><li><span>۱</span><div><h3>کتاب را پیدا کنید</h3><p>بر اساس عنوان، نویسنده یا موضوع در فهرست جست‌وجو کنید.</p></div></li><li><span>۲</span><div><h3>وضعیت را بررسی کنید</h3><p>اطلاعات کتاب را ببینید و برای راهنمایی امانت با کتابدار در تماس باشید.</p></div></li><li><span>۳</span><div><h3>با خیال آسوده بخوانید</h3><p>اعضا می‌توانند وضعیت امانت‌ها و رزروهای خود را در پنل کتابخانه پیگیری کنند.</p></div></li></ol>
+    <ol class="steps"><li><span>۱</span><div><h3>کتاب را پیدا کنید</h3><p>بر اساس عنوان، نویسنده، ناشر، موضوع یا شابک در فهرست جست‌وجو کنید.</p></div></li><li><span>۲</span><div><h3>وضعیت را بررسی کنید</h3><p>اطلاعات کتاب را ببینید و برای راهنمایی امانت با کتابدار در تماس باشید.</p></div></li><li><span>۳</span><div><h3>با خیال آسوده بخوانید</h3><p>اعضا می‌توانند وضعیت امانت‌ها و رزروهای خود را در پنل کتابخانه پیگیری کنند.</p></div></li></ol>
   </section>
 </main>
 <footer class="site-footer"><div class="section-wrap footer-inner"><a class="brand" routerLink="/"><span class="brand-mark" aria-hidden="true">ک</span><span>کتابخانه</span></a><p>فهرست کتابخانه را بگردید و خواندنی بعدی‌تان را پیدا کنید.</p><nav aria-label="پیوندهای پایانی"><a routerLink="/catalog">فهرست کتاب‌ها</a><a routerLink="/categories">موضوع‌ها</a><a routerLink="/login">ورود اعضا</a></nav></div></footer>

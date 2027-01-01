@@ -1,6 +1,91 @@
-<main class="admin-page" dir="rtl" lang="fa"><p><a routerLink="/person">بازگشت به اعضا</a></p><h1>خلاصه عضو</h1>
-@if(loading){<p role="status">در حال دریافت اطلاعات عضو…</p>}@else if(error){<p class="error" role="alert">{{error}}</p><button type="button" (click)="load()">تلاش دوباره</button>}@else if(summary;as data){
-<section class="panel"><h2>{{data.person.firstName}} {{data.person.lastName}}</h2><p>شناسه {{data.person.id}} · {{data.person.active?'عضویت فعال':'عضویت غیرفعال'}} · {{data.person.membershipType || 'نوع عضویت نامشخص'}}</p><p>امانت فعال: {{data.activeLoans}} · دیرکرد: {{data.overdueLoans}} · رزرو فعال: {{data.activeReservations}}</p><p>تعداد رزرو فعال فقط از میان ۵۰ رزرو اخیر محاسبه شده و ممکن است کمتر از کل باشد.</p><p>جمع ماندهٔ جریمه‌های باز طبق سرور: {{data.outstandingFineAmount}}</p><p>{{data.blocked?'پرچم محدودیت در خلاصه فعال است.':'پرچم محدودیت در خلاصه فعال نیست.'}} تصمیم نهایی مجاز بودن امانت با بک‌اند است.</p><a routerLink="/fines">مدیریت جریمه‌ها</a> · <a [routerLink]="['/history', 'person', data.person.id]">تاریخچه عضو</a></section>
-<section class="panel"><h2>آخرین امانت‌ها</h2><p>حداکثر ۱۰ مورد اخیر از سرور.</p>@if(!data.recentLoans.length){<p>امانتی وجود ندارد.</p>}@for(loan of data.recentLoans;track loan.id){<article class="record"><h3>{{loan.bookTitle}}</h3><p>شناسه {{loan.id}} · {{loan.status}} · سررسید {{loan.dueDate || 'نامشخص'}} · تعداد تمدید {{loan.renewalCount ?? 0}}{{loan.lastRenewedAt ? ' · آخرین تمدید ' + loan.lastRenewedAt : ''}}</p></article>}</section>
-<section class="panel"><h2>جریمه‌های باز</h2><p>حداکثر ۲۰ مورد در این خلاصه نمایش داده می‌شود؛ جمع بالا از همهٔ جریمه‌های باز است.</p>@if(!data.outstandingFines.length){<p>جریمهٔ بازی وجود ندارد.</p>}@for(fine of data.outstandingFines;track fine.id){<article class="record"><h3>جریمه {{fine.id}}</h3><p>مانده {{fine.outstandingAmount}} {{fine.currency}} · {{fine.reason || 'بدون دلیل ثبت‌شده'}} · {{fine.status}}</p></article>}</section>}
+<main class="admin-page member-summary" dir="rtl" lang="fa" [attr.aria-busy]="loading ? 'true' : null">
+  <p><a routerLink="/person">بازگشت به اعضا</a></p>
+  <h1>خلاصه عضو</h1>
+  @if (loading) {
+    <app-loading-state message="در حال دریافت اطلاعات عضو…" />
+  } @else if (error) {
+    <app-inline-alert kind="error" title="دریافت خلاصه عضو ناموفق بود"
+      [message]="error" actionLabel="تلاش دوباره" [dismissible]="true"
+      (actionRequested)="load()" (dismissed)="error = ''" />
+  } @else if (summary; as data) {
+    <section class="panel" aria-labelledby="member-summary-heading">
+      <div class="summary-member-heading">
+        <div>
+          <h2 id="member-summary-heading">{{ data.person.firstName }} {{ data.person.lastName }}</h2>
+          <p>شناسه {{ formatNumber(data.person.id) }} · {{ data.person.active ? 'عضویت فعال' : 'عضویت غیرفعال' }} · {{ data.person.membershipType || 'نوع عضویت نامشخص' }}</p>
+        </div>
+        <a [routerLink]="['/history', 'person', data.person.id]">مشاهدهٔ تاریخچه عضو</a>
+      </div>
+
+      <div class="grid summary-metrics" aria-label="خلاصه وضعیت عضو">
+        <article class="summary-metric">
+          <span>امانت فعال</span>
+          <strong>{{ formatNumber(data.activeLoans) }}</strong>
+        </article>
+        <article class="summary-metric" [class.summary-metric-warning]="data.overdueLoans > 0">
+          <span>امانت دارای دیرکرد</span>
+          <strong>{{ formatNumber(data.overdueLoans) }}</strong>
+        </article>
+        <article class="summary-metric">
+          <span>رزرو فعال</span>
+          <strong>{{ formatNumber(data.activeReservations) }}</strong>
+        </article>
+        <article class="summary-metric">
+          <span>ماندهٔ جریمه‌های باز</span>
+          <strong>{{ formatNumber(data.outstandingFineAmount) }}</strong>
+        </article>
+      </div>
+
+      <p class="intro">تعداد رزرو فعال فقط از میان ۵۰ رزرو اخیر محاسبه شده و ممکن است کمتر از کل باشد.</p>
+      @if (data.blocked) {
+        <p class="error" role="status">پرچم محدودیت در خلاصه عضو فعال است. این نما صرفاً اطلاع‌رسانی می‌کند؛ تصمیم نهایی مجاز بودن امانت در سرور گرفته می‌شود.</p>
+      } @else {
+        <p class="notice" role="status">در خلاصهٔ دریافتی پرچم محدودیت فعال نیست؛ تصمیم نهایی مجاز بودن امانت همچنان با سرور است.</p>
+      }
+      <a routerLink="/fines">مدیریت جریمه‌ها</a>
+    </section>
+
+    <section class="panel" aria-labelledby="member-recent-loans">
+      <h2 id="member-recent-loans">آخرین امانت‌ها</h2>
+      <p class="intro">حداکثر ۱۰ مورد اخیر از سرور.</p>
+      @if (!data.recentLoans.length) {
+        <app-empty-state title="امانتی وجود ندارد"
+          message="پس از ثبت امانت، آخرین سوابق در این بخش نمایش داده می‌شوند."
+          symbol="📚" compact />
+      } @else {
+        @for (loan of data.recentLoans; track loan.id) {
+          <article class="record">
+            <h3>{{ loan.bookTitle }}</h3>
+            <p>
+              شناسه {{ formatNumber(loan.id) }} · {{ loanStatusLabel(loan.status) }}
+              · سررسید {{ dateLabel(loan.dueDate) }}
+              · تعداد تمدید {{ formatNumber(loan.renewalCount ?? 0) }}
+              @if (loan.lastRenewedAt) { · آخرین تمدید {{ dateTimeLabel(loan.lastRenewedAt) }} }
+            </p>
+          </article>
+        }
+      }
+    </section>
+
+    <section class="panel" aria-labelledby="member-open-fines">
+      <h2 id="member-open-fines">جریمه‌های باز</h2>
+      <p class="intro">حداکثر ۲۰ مورد در این خلاصه نمایش داده می‌شود؛ جمع بالا از همهٔ جریمه‌های باز است.</p>
+      @if (!data.outstandingFines.length) {
+        <app-empty-state title="جریمهٔ بازی وجود ندارد"
+          message="در حال حاضر جریمهٔ قابل‌نمایشی برای این عضو ثبت نشده است."
+          symbol="✓" compact />
+      } @else {
+        @for (fine of data.outstandingFines; track fine.id) {
+          <article class="record">
+            <h3>جریمه {{ formatNumber(fine.id) }}</h3>
+            <p>
+              مانده {{ formatNumber(fine.outstandingAmount) }} {{ fine.currency }}
+              · {{ fine.reason || 'بدون دلیل ثبت‌شده' }}
+              · {{ fineStatusLabel(fine.status) }}
+            </p>
+          </article>
+        }
+      }
+    </section>
+  }
 </main>

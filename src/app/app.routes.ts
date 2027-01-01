@@ -96,6 +96,7 @@ export const routes: Routes = [
   {
     path: 'works', title: 'مدیریت آثار — کتابخانه',
     canActivate: [permissionGuard(PERMISSIONS.catalogView)],
+    canDeactivate: [unsavedChangesGuard],
     loadComponent: () => import('./features/works/works.component').then(m => m.WorksComponent),
   },
   {
@@ -123,6 +124,7 @@ export const routes: Routes = [
   {
     path: 'loan', title: 'امانت‌ها — کتابخانه',
     canActivate: [permissionGuard(PERMISSIONS.circulationLoan)],
+    canDeactivate: [unsavedChangesGuard],
     loadComponent: () => import('./features/loan/loan.component').then(m => m.LoanComponent),
   },
   {

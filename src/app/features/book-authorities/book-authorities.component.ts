@@ -7,12 +7,15 @@ import { forkJoin, Subscription } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { apiErrorMessage } from '../../core/util/api-error.util';
 import { normalizePersianSearch } from '../../core/util/persian-text.util';
+import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
+import { EmptyStateComponent } from '../../shared/component/empty-state/empty-state.component';
+import { LoadingStateComponent } from '../../shared/component/loading-state/loading-state.component';
 
 interface Authority { id: number; name: string; }
 interface Contributor { id: number; author: Authority | null; role: string | null; order: number | null; }
 interface BookSubject { id: number; subject: Authority | null; }
 
-@Component({ selector: 'app-book-authorities', imports: [FormsModule, RouterLink], changeDetection: ChangeDetectionStrategy.Eager, templateUrl: './book-authorities.component.html', styleUrl: '../admin/admin-page.css' })
+@Component({ selector: 'app-book-authorities', imports: [FormsModule, RouterLink, InlineAlertComponent, EmptyStateComponent, LoadingStateComponent], changeDetection: ChangeDetectionStrategy.Eager, templateUrl: './book-authorities.component.html', styleUrl: '../admin/admin-page.css' })
 export class BookAuthoritiesComponent implements OnInit {
   private readonly http = inject(HttpClient); private readonly route = inject(ActivatedRoute); private readonly destroy = inject(DestroyRef);
   private readonly base = `${environment.apiUrl}/catalog`; private searchAuthor?: Subscription; private searchSubject?: Subscription;
@@ -45,6 +48,11 @@ export class BookAuthoritiesComponent implements OnInit {
       next: value => { this.subjects = value; this.subjectLoading = false; }, error: error => { this.subjectLoading = false; this.subjectError = apiErrorMessage(error, 'موضوع‌ها دریافت نشدند.'); },
     });
   }
+  dismissError(): void { this.error = ''; }
+  dismissAuthorError(): void { this.authorError = ''; }
+  dismissSubjectError(): void { this.subjectError = ''; }
+  dismissOperationError(): void { this.operationError = ''; }
+
   addContributor(): void {
     if (this.saving || this.loading) return;
     const id = Number(this.authorId);

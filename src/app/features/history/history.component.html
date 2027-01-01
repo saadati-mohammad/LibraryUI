@@ -1,3 +1,38 @@
-<main class="admin-page" dir="rtl" lang="fa"><h1>تاریخچهٔ رکورد</h1><p><a routerLink="/dashboard">بازگشت به داشبورد</a></p><p class="intro">فقط برخی فیلدهای غیرحساس و شمارهٔ نسخه نمایش داده می‌شوند. این فهرست امکان بازگردانی یا مقایسهٔ کامل ندارد و لزوماً همهٔ تغییرات را پوشش نمی‌دهد.</p>
-@if(loading){<p role="status">در حال دریافت تاریخچه…</p>}@else if(error){<p class="error" role="alert">{{error}}</p><button type="button" (click)="load()">تلاش دوباره</button>}@else if(!rows.length){<p>تاریخچه‌ای موجود نیست.</p>}
-@for(row of rows;track $index){<article class="panel"><h2>نسخهٔ {{row.revision}}</h2>@if(!row.fields.length){<p>فیلد قابل نمایشی وجود ندارد.</p>}@for(field of row.fields;track field.label){<p>{{field.label}}: {{field.value}}</p>}</article>}</main>
+<main class="admin-page" dir="rtl" lang="fa" [attr.aria-busy]="loading ? 'true' : null">
+  <h1>تاریخچهٔ {{ recordTypeLabel }}</h1>
+  <p><a [routerLink]="backUrl">بازگشت به {{ recordTypeLabel }}‌ها</a></p>
+  <p class="intro">
+    شناسهٔ رکورد: {{ formatNumber(id) }}. فقط فیلدهای مجاز و غیرحساس نمایش داده می‌شوند.
+    متن پیام‌ها، اطلاعات محرمانه و داده‌های خصوصی در این صفحه ارائه نمی‌شوند.
+    این فهرست امکان بازگردانی یا مقایسهٔ کامل ندارد و لزوماً همهٔ تغییرات را پوشش نمی‌دهد.
+  </p>
+
+  @if (loading) {
+    <p role="status">در حال دریافت تاریخچه…</p>
+  } @else if (error) {
+    <p class="error" role="alert">{{ error }}</p>
+    <button type="button" (click)="load()">تلاش دوباره</button>
+  } @else if (!rows.length) {
+    <section class="panel"><p>تاریخچه‌ای برای این رکورد موجود نیست.</p></section>
+  } @else {
+    <section aria-label="نسخه‌های ثبت‌شده">
+      @for (row of rows; track row.revision) {
+        <article class="panel" [attr.aria-labelledby]="'revision-' + row.revision">
+          <h2 [id]="'revision-' + row.revision">نسخهٔ {{ formatNumber(row.revision) }}</h2>
+          @if (!row.fields.length) {
+            <p class="intro">در این نسخه فیلد قابل‌نمایشی وجود ندارد.</p>
+          } @else {
+            <dl class="history-fields">
+              @for (field of row.fields; track field.label) {
+                <div>
+                  <dt>{{ field.label }}</dt>
+                  <dd>{{ field.value }}</dd>
+                </div>
+              }
+            </dl>
+          }
+        </article>
+      }
+    </section>
+  }
+</main>

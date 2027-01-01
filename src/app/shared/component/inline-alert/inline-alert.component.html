@@ -1,0 +1,31 @@
+<section
+  class="inline-alert"
+  [class.inline-alert-info]="kind === 'info'"
+  [class.inline-alert-success]="kind === 'success'"
+  [class.inline-alert-warning]="kind === 'warning'"
+  [class.inline-alert-error]="kind === 'error'"
+  [attr.role]="kind === 'error' ? 'alert' : 'status'"
+  [attr.aria-live]="kind === 'error' ? 'assertive' : 'polite'"
+  aria-atomic="true"
+>
+  <span class="inline-alert-symbol" aria-hidden="true">{{ symbol }}</span>
+  <div class="inline-alert-content">
+    @if (title) {
+      <strong class="inline-alert-title">{{ title }}</strong>
+    }
+    <p class="inline-alert-message">{{ message }}</p>
+    @if (actionLabel) {
+      <button type="button" class="inline-alert-action" (click)="actionRequested.emit()">
+        {{ actionLabel }}
+      </button>
+    }
+  </div>
+  @if (dismissible) {
+    <button
+      type="button"
+      class="inline-alert-dismiss"
+      (click)="dismissed.emit()"
+      aria-label="بستن پیام"
+    >×</button>
+  }
+</section>

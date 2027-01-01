@@ -1,23 +1,28 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal, DestroyRef } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { ChangeDetectionStrategy, Component, OnInit, PLATFORM_ID, inject, signal, DestroyRef } from '@angular/core';
 import { Subject, Subscription, catchError, of } from 'rxjs';
 import { debounceTime, distinctUntilChanged, map, switchMap } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
 import { formatFaNumber, normalizePersianSearch } from '../../core/util/persian-text.util';
-import { normalizeIsbn } from '../../core/util/isbn.util';
-import { coverColor } from '../../core/util/cover-color.util';
 import { PublicBook, PublicCategory } from '../../core/model/public-catalog.model';
 import { PublicCatalogService } from '../../core/service/public-catalog.service';
 import { PublicNavComponent } from '../../shared/component/public-nav/public-nav.component';
+import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
+import { BookCoverComponent } from '../../shared/component/book-cover/book-cover.component';
+import { EmptyStateComponent } from '../../shared/component/empty-state/empty-state.component';
+import { PaginationComponent } from '../../shared/component/pagination/pagination.component';
+import { LoadingStateComponent } from '../../shared/component/loading-state/loading-state.component';
 
 @Component({
-  selector: 'app-public-catalog', imports: [RouterLink, PublicNavComponent],
+  selector: 'app-public-catalog', imports: [RouterLink, PublicNavComponent, InlineAlertComponent, BookCoverComponent, EmptyStateComponent, PaginationComponent, LoadingStateComponent],
   templateUrl: './public-catalog.component.html', styleUrl: './public-catalog.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PublicCatalogComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private loadSubscription?: Subscription;
   private readonly service = inject(PublicCatalogService);
   private readonly route = inject(ActivatedRoute);
@@ -26,13 +31,10 @@ export class PublicCatalogComponent implements OnInit {
   private readonly meta = inject(Meta);
   readonly books = signal<PublicBook[]>([]);
   readonly view = signal<'grid' | 'list'>('grid');
-  readonly failedCovers = signal<Set<number>>(new Set());
   readonly categories = signal<PublicCategory[]>([]);
   readonly query = signal('');
   readonly subject = signal('');
   readonly sort = signal('id,desc');
-  /** Search scope (row 75): all/title/author funnel into `q`; isbn normalizes separators first. */
-  readonly scope = signal<'all' | 'title' | 'author' | 'isbn'>('all');
   /** True once a response actually carries loan counts, enabling the popularity sort (row 134). */
   readonly popularityAvailable = signal(false);
   readonly page = signal(0);
@@ -63,7 +65,7 @@ export class PublicCatalogComponent implements OnInit {
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(content => this.suggestions.set((content ?? []).slice(0, 5)));
     this.meta.updateTag({ name: 'description', content: 'جست‌وجو و مرور کتاب‌های ثبت‌شده در فهرست کتابخانه.' });
-    this.service.categories().subscribe({ next: items => this.categories.set(items), error: () => undefined });
+    this.service.categories().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: items => this.categories.set(items), error: () => undefined });
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       this.query.set(params.get('q') ?? '');
       this.subject.set(params.get('subject') ?? '');
@@ -71,8 +73,6 @@ export class PublicCatalogComponent implements OnInit {
       this.page.set(Number.isSafeInteger(page) && page >= 0 ? page : 0);
       const sort = params.get('sort') ?? 'id,desc';
       this.sort.set(['relevance', 'id,desc', 'title,asc', 'author,asc', 'publicationDate,desc', 'loanCount,desc'].includes(sort) ? sort : 'id,desc');
-      const scope = params.get('scope') ?? 'all';
-      this.scope.set(scope === 'title' || scope === 'author' || scope === 'isbn' ? scope : 'all');
       this.load();
     });
   }
@@ -81,15 +81,9 @@ export class PublicCatalogComponent implements OnInit {
     this.rememberSearch(query);
     this.showSuggestions.set(false);
     const normalized = normalizePersianSearch(query);
-    // Row 75: an ISBN-scoped search strips separators/Persian digits before it hits the API.
-    const effective = this.scope() === 'isbn' && normalized ? normalizeIsbn(normalized) : normalized;
-    this.navigate({ q: effective || null, scope: this.scope() === 'all' ? null : this.scope(), page: null });
+    // The public API currently searches all public discovery fields as one query.
+    this.navigate({ q: normalized || null, page: null });
   }
-  changeScope(scope: string): void {
-    this.scope.set(scope === 'title' || scope === 'author' || scope === 'isbn' ? scope : 'all');
-    this.navigate({ scope: this.scope() === 'all' ? null : this.scope(), page: null });
-  }
-  clearScope(): void { this.changeScope('all'); }
   /** Row 76: «۲ از ۳ موجود» when the projection sends availability, otherwise the plain copy count. */
   availabilityLabel(book: PublicBook): string {
     if (book.availableCopies != null && book.copyCount != null) {
@@ -110,6 +104,7 @@ export class PublicCatalogComponent implements OnInit {
     setTimeout(() => this.showSuggestions.set(false), 150);
   }
   private rememberSearch(term: string): void {
+    if (!this.isBrowser) return;
     const value = term.trim();
     if (!value) return;
     const next = [value, ...this.recentSearches().filter(item => item !== value)].slice(0, 5);
@@ -117,6 +112,7 @@ export class PublicCatalogComponent implements OnInit {
     try { localStorage.setItem(PublicCatalogComponent.RECENT_KEY, JSON.stringify(next)); } catch { /* storage may be blocked */ }
   }
   private readRecentSearches(): string[] {
+    if (!this.isBrowser) return [];
     try {
       const parsed = JSON.parse(localStorage.getItem(PublicCatalogComponent.RECENT_KEY) ?? '[]') as unknown;
       return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string').slice(0, 5) : [];
@@ -124,12 +120,13 @@ export class PublicCatalogComponent implements OnInit {
   }
   chooseSubject(subject: string): void { this.navigate({ subject: subject || null, page: null }); }
   changeSort(sort: string): void { this.navigate({ sort, page: null }); }
-  go(delta: number): void { this.navigate({ page: Math.max(0, this.page() + delta) }); }
+  go(delta: number): void { this.goToPage(Math.max(0, Math.min(this.totalPages() - 1, this.page() + delta))); }
+  goToPage(page: number): void {
+    if (!Number.isSafeInteger(page) || page < 0 || page >= this.totalPages()) return;
+    this.navigate({ page });
+  }
   retry(): void { this.load(); }
   clearFilters(): void { this.router.navigate([], { relativeTo: this.route, queryParams: { q: null, subject: null, page: null, sort: null, scope: null }, queryParamsHandling: 'merge' }); }
-  markCoverFailed(id: number): void { this.failedCovers.update(ids => new Set([...ids, id])); }
-  readonly coverColor = coverColor;
-  initials(title: string): string { return (title.trim().split(/\s+/u).filter(Boolean).slice(0, 2).map(word => Array.from(word)[0]).join('') || 'ک'); }
   cover(id: number): string { return this.service.coverUrl(id); }
 
   private navigate(queryParams: Record<string, string | number | null>): void {

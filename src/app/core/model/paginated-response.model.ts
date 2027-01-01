@@ -24,6 +24,9 @@ export interface PaginatedResponse<T> {
 export interface ExcelImportResult {
   success: boolean;
   preview?: boolean;
+  previewToken?: string;
+  expiresAt?: string;
+  fileSha256?: string;
   imported?: number;
   eligible?: number;
   totalRows?: number;

@@ -77,6 +77,23 @@ describe('AuthService', () => {
     expect(service.getToken()).toBe(response.token);
   });
 
+  it('requests a one-time email verification link without exposing a token', () => {
+    service.requestEmailVerification('member@example.test').subscribe();
+    const req = httpMock.expectOne(`${environment.apiUrl}/auth/email-verification/request`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ email: 'member@example.test' });
+    req.flush({ success: true, message: 'در صورت معتبر بودن نشانی، پیوند ارسال می‌شود.' });
+  });
+
+  it('submits the email verification capability to the verification endpoint', () => {
+    const token = 'a'.repeat(43);
+    service.verifyEmail(token).subscribe();
+    const req = httpMock.expectOne(`${environment.apiUrl}/auth/email-verification/verify`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ token });
+    req.flush({ success: true, message: 'نشانی ایمیل تأیید شد.' });
+  });
+
   it('updates a previously read authentication signal at token expiry', () => {
     vi.useFakeTimers();
     try {

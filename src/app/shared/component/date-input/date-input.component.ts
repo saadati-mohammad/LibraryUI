@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, forwardRef, HostListener, input, signal, viewChild, effect, untracked } from '@angular/core';
+import { A11yModule } from '@angular/cdk/a11y';
 import { ControlValueAccessor, NG_VALIDATORS, NG_VALUE_ACCESSOR, ValidationErrors, Validator } from '@angular/forms';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
@@ -28,10 +29,26 @@ const WEEKDAYS = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه',
 const latinDigits = (value: string): string => value.replace(/[۰-۹٠-٩]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit) >= 0 ? '۰۱۲۳۴۵۶۷۸۹'.indexOf(digit) : '٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
 const pad = (value: number): string => String(value).padStart(2, '0');
 const isoDate = (year: number, month: number, day: number): string => `${year}-${pad(month)}-${pad(day)}`;
+
+/** The library uses Tehran's calendar day even when a staff device is in another timezone. */
+const tehranGregorianDate = (now: Date = new Date()): { gy: number; gm: number; gd: number } => {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Tehran',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(now);
+  const part = (type: string): number => Number(parts.find(item => item.type === type)?.value);
+  return { gy: part('year'), gm: part('month'), gd: part('day') };
+};
+const tehranJalaaliDate = (): { jy: number; jm: number; jd: number } => {
+  const today = tehranGregorianDate();
+  return toJalaali(today.gy, today.gm, today.gd);
+};
 const MASKABLE = /^[\d۰-۹٠-٩/.\-\s]*$/;
 
 @Component({
-  selector: 'app-date-input', standalone: true, imports: [FaIconComponent, MatTooltipModule, OverlayModule],
+  selector: 'app-date-input', standalone: true, imports: [A11yModule, FaIconComponent, MatTooltipModule, OverlayModule],
   templateUrl: './date-input.component.html', styleUrl: './date-input.component.css', changeDetection: ChangeDetectionStrategy.Eager,
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => DateInputComponent), multi: true },
     { provide: NG_VALIDATORS, useExisting: forwardRef(() => DateInputComponent), multi: true }],
@@ -63,7 +80,7 @@ export class DateInputComponent implements ControlValueAccessor, Validator {
   protected readonly touched = signal(false);
   protected readonly isDisabled = signal(false);
   protected readonly open = signal(false);
-  protected readonly view = signal(toJalaali(new Date()));
+  protected readonly view = signal(tehranJalaaliDate());
   protected readonly months = MONTHS;
   protected readonly weekdays = WEEKDAYS;
   protected readonly hourOptions = Array.from({ length: 24 }, (_, i) => pad(i));
@@ -154,7 +171,7 @@ export class DateInputComponent implements ControlValueAccessor, Validator {
   protected viewMonth(): number { return this.view().jm; }
   protected viewYear(): number { return this.view().jy; }
   protected yearOptions(): number[] {
-    const current = toJalaali(new Date()).jy;
+    const current = tehranJalaaliDate().jy;
     return Array.from({ length: 21 }, (_, i) => current - 10 + i);
   }
   protected formatNumber(value: number): string { return new Intl.NumberFormat('fa-IR', { useGrouping: false }).format(value); }
@@ -175,8 +192,8 @@ export class DateInputComponent implements ControlValueAccessor, Validator {
     const offset = (new Date(start.gy, start.gm - 1, start.gd).getDay() + 1) % 7;
     const length = jalaaliMonthLength(jy, jm);
     const count = Math.ceil((offset + length) / 7) * 7;
-    const now = new Date();
-    const todayIso = isoDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
+    const today = tehranGregorianDate();
+    const todayIso = isoDate(today.gy, today.gm, today.gd);
     const range = this.mode() === 'range';
     const from = this.value();
     const to = this.endValue();
@@ -248,9 +265,9 @@ export class DateInputComponent implements ControlValueAccessor, Validator {
   }
   protected confirmPicker(): void { this.finishPick(); }
   protected selectToday(): void {
-    const now = new Date();
-    const iso = isoDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
-    this.view.set(toJalaali(now.getFullYear(), now.getMonth() + 1, now.getDate()));
+    const today = tehranGregorianDate();
+    const iso = isoDate(today.gy, today.gm, today.gd);
+    this.view.set(toJalaali(today.gy, today.gm, today.gd));
     this.selectDay({ iso, disabled: this.dayDisabled(iso) });
   }
   protected selectionSummary(): string {

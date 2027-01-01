@@ -1,0 +1,30 @@
+<div class="scanner-input">
+  @if (label) {
+    <label class="scanner-label" [for]="inputId">{{ label }}</label>
+  }
+  <input
+    [id]="inputId"
+    [attr.name]="name || null"
+    type="text"
+    [value]="value"
+    [placeholder]="placeholder"
+    [autocomplete]="autocomplete"
+    [attr.inputmode]="inputMode"
+    [attr.dir]="direction"
+    [attr.maxlength]="maxLength"
+    [required]="required"
+    [disabled]="disabled"
+    [attr.aria-label]="label ? null : ariaLabel"
+    [attr.aria-describedby]="ariaDescribedBy"
+    [attr.aria-invalid]="invalid ? 'true' : null"
+    [appKeyboardWedgeScanner]="profile"
+    (input)="onInput($event)"
+    (scanDetected)="onScanDetected($event)"
+    (scanRejected)="scanRejected.emit($event)"
+    (enterPressed)="enterPressed.emit()"
+    [class]="inputClass"
+  />
+  @if (hint) {
+    <small class="scanner-hint" [id]="hintId">{{ hint }}</small>
+  }
+</div>

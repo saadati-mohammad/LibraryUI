@@ -1,0 +1,13 @@
+<div
+  class="loading-state"
+  [class.loading-state-inline]="inline"
+  [class.loading-state-start]="align === 'start'"
+  [class.loading-state-small]="size === 'small'"
+  [class.loading-state-large]="size === 'large'"
+  role="status"
+  aria-live="polite"
+  aria-atomic="true"
+>
+  <span class="loading-spinner" aria-hidden="true"></span>
+  <span class="loading-message">{{ message }}</span>
+</div>

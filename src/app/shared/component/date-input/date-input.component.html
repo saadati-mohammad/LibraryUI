@@ -14,7 +14,7 @@
     [cdkConnectedOverlayViewportMargin]="8" [cdkConnectedOverlayHasBackdrop]="true"
     cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
     (backdropClick)="open.set(false)" cdkConnectedOverlayPanelClass="jalali-date-overlay">
-    <section class="jalali-picker" role="dialog" [attr.aria-label]="'تقویم ' + monthTitle()" dir="rtl">
+    <section class="jalali-picker" role="dialog" aria-modal="true" cdkTrapFocus cdkTrapFocusAutoCapture [attr.aria-label]="'تقویم ' + monthTitle()" dir="rtl">
       <header class="jalali-picker-header">
         <button type="button" aria-label="ماه بعد" (click)="changeMonth(1)"><app-fa-icon name="chevron_right"></app-fa-icon></button>
         <div class="jalali-jump">

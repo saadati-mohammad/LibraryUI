@@ -2,11 +2,11 @@ import type { MockedObject } from "vitest";
 import { PLATFORM_ID } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideRouter } from '@angular/router';
+import { convertToParamMap, provideRouter, Router } from '@angular/router';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ToastService } from '../../core/service/toast.service';
-import { of } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
 
 import { BookComponent } from './book.component';
 import { BookService } from '../../core/service/book.service';
@@ -72,6 +72,26 @@ describe('BookComponent', () => {
         fixture = TestBed.createComponent(BookComponent);
         component = fixture.componentInstance;
         fixture.detectChanges();
+    });
+
+    it('opens the add-book editor from a one-shot create query intent', () => {
+        const queryParams = new BehaviorSubject(convertToParamMap({ create: 'book' }));
+        (component as unknown as { route: unknown }).route = {
+            queryParamMap: queryParams.asObservable(),
+        };
+        const router = TestBed.inject(Router);
+        const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+        component.ngOnInit();
+
+        expect(component.isBookModalVisible).toBe(true);
+        expect(component.currentFormOperation).toBe(component.FormOperationEnum.ADD);
+        expect(navigateSpy).toHaveBeenCalledWith([], {
+            relativeTo: expect.anything(),
+            queryParams: { create: null },
+            queryParamsHandling: 'merge',
+            replaceUrl: true,
+        });
     });
 
     it('defaults the active filter to true', () => {

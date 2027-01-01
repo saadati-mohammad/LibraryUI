@@ -8,6 +8,7 @@ import {
   ReservationModel,
 } from '../model/reservation.model';
 import { buildQueryParams } from '../util/http-request.util';
+import { PendingMutationKeyService } from './pending-mutation-key.service';
 
 /** Wire shape returned by Spring's ReservationDto. Keep nested API data out of views. */
 interface ReservationApiResponse {
@@ -15,6 +16,10 @@ interface ReservationApiResponse {
   reservationDate: string;
   expiryDate: string;
   status: string;
+  queuePosition?: number | null;
+  pickupLocation?: string | null;
+  pickupExpiryDate?: string | null;
+  suspendedUntil?: string | null;
   person: { id: number; firstName: string | null; lastName: string | null };
   book: { id: number; title: string | null; workId?: number | null; workTitle?: string | null };
 }
@@ -32,6 +37,10 @@ function toReservationModel(response: ReservationApiResponse): ReservationModel 
     reservationDate: response.reservationDate,
     expiryDate: response.expiryDate,
     status: response.status,
+    queuePosition: response.queuePosition ?? null,
+    pickupLocation: response.pickupLocation ?? null,
+    pickupExpiryDate: response.pickupExpiryDate ?? null,
+    suspendedUntil: response.suspendedUntil ?? null,
   };
 }
 
@@ -51,6 +60,7 @@ export class ReservationService {
   readonly baseUrl: string = `${environment.apiUrl}/reservations`;
 
   private readonly http = inject(HttpClient);
+  private readonly pendingKeys = inject(PendingMutationKeyService);
 
   /** Active reservations. `filters` are optional (server returns every active row). */
   getActiveReservations(filters?: Partial<ReservationFilterModel>): Observable<ReservationModel[]> {
@@ -63,22 +73,57 @@ export class ReservationService {
   /** Creates a reservation; the payload travels as query parameters. */
   createReservation(request: CreateReservationRequest): Observable<ReservationModel> {
     const params = buildQueryParams(request);
-    return this.http
-      .post<ReservationApiResponse>(this.baseUrl, null, { params })
-      .pipe(map(toReservationModel));
+    return this.pendingKeys.withKey('reservation:create', request, key =>
+      this.http.post<ReservationApiResponse>(this.baseUrl, null, {
+        params,
+        headers: { 'Idempotency-Key': key },
+      }),
+    ).pipe(map(toReservationModel));
   }
 
   /** Marks a reservation as fulfilled (the book was handed to the member). */
   fulfillReservation(id: number): Observable<ReservationModel> {
-    return this.http
-      .put<ReservationApiResponse>(`${this.baseUrl}/${id}/fulfill`, {})
-      .pipe(map(toReservationModel));
+    return this.pendingKeys.withKey(`reservation:fulfill:${id}`, { id }, key =>
+      this.http.put<ReservationApiResponse>(`${this.baseUrl}/${id}/fulfill`, {}, {
+        headers: { 'Idempotency-Key': key },
+      }),
+    ).pipe(map(toReservationModel));
+  }
+
+
+  suspendReservation(id: number, until: string): Observable<ReservationModel> {
+    const payload = { id, until };
+    return this.pendingKeys.withKey(`reservation:suspend:${id}`, payload, key =>
+      this.http.post<ReservationApiResponse>(`${this.baseUrl}/${id}/suspend`, { until }, {
+        headers: { 'Idempotency-Key': key },
+      }),
+    ).pipe(map(toReservationModel));
+  }
+
+  resumeReservation(id: number): Observable<ReservationModel> {
+    return this.pendingKeys.withKey(`reservation:resume:${id}`, { id }, key =>
+      this.http.post<ReservationApiResponse>(`${this.baseUrl}/${id}/resume`, {}, {
+        headers: { 'Idempotency-Key': key },
+      }),
+    ).pipe(map(toReservationModel));
+  }
+
+  updatePickupDetails(id: number, pickupLocation: string, pickupExpiryDate: string | null): Observable<ReservationModel> {
+    const payload = { id, pickupLocation: pickupLocation.trim(), pickupExpiryDate };
+    return this.pendingKeys.withKey(`reservation:pickup:${id}`, payload, key =>
+      this.http.post<ReservationApiResponse>(`${this.baseUrl}/${id}/pickup-location`, {
+        pickupLocation: payload.pickupLocation,
+        pickupExpiryDate: payload.pickupExpiryDate,
+      }, { headers: { 'Idempotency-Key': key } }),
+    ).pipe(map(toReservationModel));
   }
 
   /** Cancels an active reservation and keeps the historical state on the server. */
   cancelReservation(id: number): Observable<ReservationModel> {
-    return this.http
-      .put<ReservationApiResponse>(`${this.baseUrl}/${id}/cancel`, {})
-      .pipe(map(toReservationModel));
+    return this.pendingKeys.withKey(`reservation:cancel:${id}`, { id }, key =>
+      this.http.put<ReservationApiResponse>(`${this.baseUrl}/${id}/cancel`, {}, {
+        headers: { 'Idempotency-Key': key },
+      }),
+    ).pipe(map(toReservationModel));
   }
 }

@@ -71,3 +71,84 @@
 :host-context([data-theme="dark"]) .return-scan-input::placeholder {
   color: var(--app-info-text);
 }
+
+
+
+/* Visible, removable filters — the advanced form may remain collapsed. */
+.active-loan-filter-chips {
+  display: grid;
+  gap: .65rem;
+  margin-block-start: .85rem;
+  padding: .8rem 1rem;
+  border: 1px solid var(--app-light-border-color);
+  border-radius: .8rem;
+  background: var(--app-light-bg-secondary);
+}
+.active-loan-filter-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .5rem;
+  color: var(--app-light-text-primary);
+  font-size: .86rem;
+}
+.clear-loan-filters {
+  min-height: 38px;
+  padding: .3rem .7rem;
+  border: 1px solid var(--app-light-border-color-stronger);
+  border-radius: .55rem;
+  background: transparent;
+  color: var(--app-light-text-link);
+  font: inherit;
+  font-size: .8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.active-loan-filter-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.active-loan-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 38px;
+  max-width: 100%;
+  padding: .35rem .7rem;
+  border: 1px solid var(--app-brand-300);
+  border-radius: 999px;
+  background: var(--app-brand-50);
+  color: var(--app-brand-text);
+  font: inherit;
+  font-size: .8rem;
+  cursor: pointer;
+}
+.active-loan-filter-chip span:first-child { overflow-wrap: anywhere; }
+.active-loan-filter-chip span:last-child { font-size: 1.1rem; font-weight: 800; }
+:where(.clear-loan-filters, .active-loan-filter-chip):focus-visible {
+  outline: 3px solid var(--app-brand-link);
+  outline-offset: 3px;
+}
+[data-theme='dark'] .active-loan-filter-chips {
+  border-color: var(--app-dark-border-color);
+  background: var(--app-dark-bg-secondary);
+}
+[data-theme='dark'] .active-loan-filter-heading { color: var(--app-dark-text-primary); }
+[data-theme='dark'] .clear-loan-filters {
+  border-color: var(--app-dark-border-color-stronger);
+  color: var(--app-dark-text-link);
+}
+[data-theme='dark'] .active-loan-filter-chip {
+  border-color: var(--app-dark-border-color-stronger);
+  background: var(--app-dark-bg-tertiary);
+  color: var(--app-dark-text-primary);
+}
+@media (max-width: 480px) {
+  .active-loan-filter-chips { padding: .7rem; }
+  .active-loan-filter-chip { flex: 1 1 auto; justify-content: space-between; }
+}
+@media (forced-colors: active) {
+  .active-loan-filter-chip, .clear-loan-filters { border: 1px solid ButtonText; }
+}

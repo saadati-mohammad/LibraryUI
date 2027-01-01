@@ -1,8 +1,10 @@
 <header>
 <mat-toolbar class="app-header">
   <div class="header-content">
-    <button mat-icon-button type="button" id="staff-nav-toggle" class="navigation-toggle" (click)="navigationOpen.update(open => !open)"
-      [attr.aria-expanded]="navigationOpen()" aria-controls="staff-navigation" aria-label="باز یا بسته کردن ناوبری کارکنان">
+    <button mat-icon-button type="button" id="staff-nav-toggle" class="navigation-toggle" (click)="toggleNavigation()"
+      [attr.aria-expanded]="navigation.isDesktop() ? navigation.expanded() : navigation.mobileOpen()"
+      [attr.aria-label]="navigation.isDesktop() ? (navigation.expanded() ? 'جمع کردن منوی کناری' : 'باز کردن منوی کناری') : (navigation.mobileOpen() ? 'بستن ناوبری کارکنان' : 'باز کردن ناوبری کارکنان')"
+      aria-controls="staff-navigation">
       <app-fa-icon aria-hidden="true" name="menu"></app-fa-icon>
     </button>
     <a class="toolbar-brand" routerLink="/dashboard">کتابخانه</a>
@@ -32,7 +34,7 @@
     </div>
 
     <a mat-icon-button routerLink="/notifications" [attr.aria-label]="unread() === null ? 'اعلان‌ها، تعداد نامشخص' : 'اعلان‌ها، ' + unread() + ' خوانده‌نشده'" matTooltip="اعلان‌ها"><app-fa-icon aria-hidden="true" name="notifications"></app-fa-icon>@if(unread() !== null && unread()! > 0){<span class="unread-count" aria-hidden="true">{{unread()! > 99 ? '۹۹+' : unread()}}</span>}</a>
-    <button mat-icon-button type="button" (click)="shortcutsOpen.update(open => !open)" [attr.aria-expanded]="shortcutsOpen()" aria-controls="shortcut-help" aria-label="راهنمای میان‌برها" matTooltip="راهنمای میان‌برها"><app-fa-icon aria-hidden="true" name="help_outline"></app-fa-icon></button>
+    <button mat-icon-button type="button" id="header-help-toggle" (click)="toggleHelpCenter()" [attr.aria-expanded]="shortcutsOpen()" aria-controls="shortcut-help" aria-label="راهنما و میان‌برها" matTooltip="راهنما و میان‌برها"><app-fa-icon aria-hidden="true" name="help_outline"></app-fa-icon></button>
     <!-- تغییر پوسته -->
     <button
       mat-icon-button
@@ -64,24 +66,191 @@
 </mat-toolbar>
 </header>
 
-@if (navigationOpen()) {
+@if (!navigation.isDesktop() && navigation.mobileOpen()) {
   <div class="nav-backdrop" (click)="closeNavigation()" aria-hidden="true"></div>
 }
-<nav id="staff-navigation" class="staff-navigation" [class.open]="navigationOpen()" [attr.inert]="navigationOpen() ? null : ''" aria-label="ناوبری کارکنان">
-  <div class="nav-heading"><strong>بخش‌های کتابخانه</strong><button type="button" (click)="closeNavigation()" aria-label="بستن ناوبری">×</button></div>
+<nav
+  id="staff-navigation"
+  class="staff-navigation"
+  [class.open]="navigation.isDesktop() || navigation.mobileOpen()"
+  [class.collapsed]="navigation.isDesktop() && !navigation.expanded()"
+  [attr.inert]="navigation.isDesktop() || navigation.mobileOpen() ? null : ''"
+  [cdkTrapFocus]="!navigation.isDesktop() && navigation.mobileOpen()"
+  [cdkTrapFocusAutoCapture]="!navigation.isDesktop() && navigation.mobileOpen()"
+  aria-label="ناوبری کارکنان"
+>
+  <div class="nav-heading">
+    <strong>بخش‌های کتابخانه</strong>
+    <button type="button" (click)="closeNavigation()" aria-label="بستن ناوبری">×</button>
+  </div>
   @for (group of navGroups; track group.label) {
-    <section><h2>{{group.label}}</h2>
+    <section>
+      <h2>{{group.label}}</h2>
       @for (link of group.links; track link.path) {
-        <a [routerLink]="link.path" routerLinkActive="active-nav-link" ariaCurrentWhenActive="page" (click)="closeNavigation()">
-          <app-fa-icon aria-hidden="true" [name]="link.icon"></app-fa-icon><span>{{link.label}}</span>
+        <a
+          [routerLink]="link.path"
+          routerLinkActive="active-nav-link"
+          ariaCurrentWhenActive="page"
+          [attr.aria-label]="link.label"
+          [attr.title]="navigation.isDesktop() && !navigation.expanded() ? link.label : null"
+          (click)="closeNavigation()"
+        >
+          <app-fa-icon aria-hidden="true" [name]="link.icon"></app-fa-icon>
+          <span>{{link.label}}</span>
         </a>
       }
     </section>
   }
 </nav>
+
+@if (commandPaletteOpen()) {
+  <div class="command-palette-backdrop" (click)="closeCommandPalette()" aria-hidden="true"></div>
+  <section
+    class="command-palette"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="command-palette-title"
+    cdkTrapFocus
+    cdkTrapFocusAutoCapture
+  >
+    <div class="command-palette-heading">
+      <div>
+        <span class="command-palette-eyebrow">میان‌بر هوشمند کتابخانه</span>
+        <h2 id="command-palette-title">کجا می‌خواهید بروید؟</h2>
+      </div>
+      <button type="button" class="command-palette-close" (click)="closeCommandPalette()" aria-label="بستن فهرست فرمان‌ها">
+        <kbd>Esc</kbd>
+      </button>
+    </div>
+
+    <label class="command-palette-label" for="command-palette-input">نام بخش، عملیات یا عبارت جست‌وجو را بنویسید</label>
+    <div class="command-palette-search">
+      <app-fa-icon aria-hidden="true" name="search"></app-fa-icon>
+      <input
+        id="command-palette-input"
+        type="search"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded="true"
+        aria-controls="command-palette-options"
+        [attr.aria-activedescendant]="commandResults().length ? 'command-option-' + commandPaletteIndex() : null"
+        placeholder="مثلاً: امانت، اعضا، گزارش‌ها…"
+        autocomplete="off"
+        spellcheck="false"
+        [value]="commandPaletteQuery()"
+        (input)="onCommandPaletteQueryChange($any($event.target).value)"
+        (keydown)="onCommandPaletteKeydown($event)"
+      />
+    </div>
+
+    <div id="command-palette-options" class="command-palette-options" role="listbox" aria-label="فرمان‌های در دسترس">
+      @for (command of commandResults(); track command.id; let index = $index) {
+        <button
+          type="button"
+          class="command-palette-option"
+          role="option"
+          [id]="'command-option-' + index"
+          [class.active]="commandPaletteIndex() === index"
+          [attr.aria-selected]="commandPaletteIndex() === index"
+          (mouseenter)="commandPaletteIndex.set(index)"
+          (click)="executeCommand(command)"
+        >
+          <span class="command-palette-option-icon"><app-fa-icon aria-hidden="true" [name]="command.icon"></app-fa-icon></span>
+          <span class="command-palette-option-copy">
+            <strong>{{ command.label }}</strong>
+            <small>{{ command.group }}</small>
+          </span>
+          <span class="command-palette-option-enter" aria-hidden="true">↵</span>
+        </button>
+      } @empty {
+        <p class="command-palette-empty">موردی پیدا نشد. عبارت دیگری جست‌وجو کنید.</p>
+      }
+    </div>
+
+    <footer class="command-palette-footer">
+      <span><kbd>↑</kbd><kbd>↓</kbd> جابه‌جایی</span>
+      <span><kbd>Enter</kbd> انتخاب</span>
+      <span><kbd>Esc</kbd> بستن</span>
+    </footer>
+  </section>
+}
+
+@if (onboardingOpen()) {
+  <div class="onboarding-backdrop" aria-hidden="true"></div>
+  <section
+    class="onboarding-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="onboarding-title"
+    aria-describedby="onboarding-description"
+    cdkTrapFocus
+    cdkTrapFocusAutoCapture
+  >
+    <div class="onboarding-heading">
+      <span class="onboarding-eyebrow">آشنایی با پنل کتابخانه</span>
+      <button type="button" class="onboarding-close" (click)="closeOnboarding()" aria-label="بستن راهنما">×</button>
+    </div>
+    <div class="onboarding-progress-row">
+      <span>مرحله {{ onboardingStep() + 1 }} از {{ onboardingSteps.length }}</span>
+      <div class="onboarding-progress" role="progressbar" aria-label="پیشرفت راهنما"
+        [attr.aria-valuemin]="1" [attr.aria-valuemax]="onboardingSteps.length"
+        [attr.aria-valuenow]="onboardingStep() + 1">
+        <span [style.width.%]="((onboardingStep() + 1) / onboardingSteps.length) * 100"></span>
+      </div>
+    </div>
+    <h2 id="onboarding-title">{{ currentOnboardingStep().title }}</h2>
+    <p id="onboarding-description">{{ currentOnboardingStep().description }}</p>
+    <aside class="onboarding-hint">
+      <strong>نکتهٔ کاربردی</strong>
+      <span>{{ currentOnboardingStep().hint }}</span>
+    </aside>
+    <div class="onboarding-actions">
+      <button type="button" class="onboarding-secondary" (click)="closeOnboarding()">فعلاً نه</button>
+      <div class="onboarding-step-actions">
+        <button type="button" class="onboarding-secondary" (click)="previousOnboardingStep()" [disabled]="onboardingStep() === 0">قبلی</button>
+        <button type="button" class="onboarding-primary" (click)="nextOnboardingStep()">
+          {{ onboardingStep() === onboardingSteps.length - 1 ? 'شروع کار' : 'مرحلهٔ بعد' }}
+        </button>
+      </div>
+    </div>
+  </section>
+}
+
 @if (shortcutsOpen()) {
-  <section id="shortcut-help" class="shortcut-help" aria-label="راهنمای میان‌برها" role="region">
-    <strong>میان‌برهای صفحه</strong><button type="button" (click)="shortcutsOpen.set(false)" aria-label="بستن راهنما">×</button>
-    <p><kbd>Ctrl</kbd> یا <kbd>⌘</kbd> + <kbd>K</kbd>: جست‌وجوی کارکنان</p><p><kbd>?</kbd>: نمایش راهنما · <kbd>Esc</kbd>: بستن</p>
+  <section id="shortcut-help" class="shortcut-help" aria-label="مرکز راهنما" aria-labelledby="shortcut-help-title" role="region">
+    <div class="shortcut-help-header">
+      <strong id="shortcut-help-title">راهنما و میان‌برها</strong>
+      <button type="button" (click)="shortcutsOpen.set(false)" aria-label="بستن راهنما">×</button>
+    </div>
+    <div class="help-actions">
+      <button type="button" class="help-action" (click)="startOnboarding()">
+        <strong>شروع راهنمای آشنایی</strong>
+        <span>آموزش کوتاه امکانات اصلی پنل</span>
+      </button>
+      <button type="button" class="help-action" (click)="whatsNewOpen.update(open => !open)"
+        [attr.aria-expanded]="whatsNewOpen()" [attr.aria-controls]="whatsNewOpen() ? 'whats-new-content' : null">
+        <strong>چه قابلیت‌هایی در دسترس است؟</strong>
+        <span>مروری بر امکانات کاربردی نسخهٔ فعلی</span>
+      </button>
+    </div>
+    @if (whatsNewOpen()) {
+      <div id="whats-new-content" class="whats-new-content">
+        <h3>قابلیت‌های مهم نسخهٔ فعلی</h3>
+        <ul>
+          <li><strong>فرمان‌های سریع:</strong> با Ctrl + K به بخش‌ها و عملیات مجاز حساب خود دسترسی پیدا کنید.</li>
+          <li><strong>ناوبری واکنش‌گرا:</strong> منوی بخش‌ها در دسکتاپ جمع می‌شود و در موبایل به شکل کشویی باز می‌شود.</li>
+          <li><strong>مدیریت دستگاه‌های ورودی:</strong> در صورت داشتن دسترسی، پروفایل اسکنر و سیاست هر فرم را از بخش دستگاه‌های ورودی تنظیم کنید.</li>
+          <li><strong>حساب عضو:</strong> اعضا می‌توانند امانت‌ها، جریمه‌ها و ترجیحات اعلان خود را در پرتال ببینند.</li>
+          <li><strong>مرکز اعلان‌ها:</strong> اعلان‌ها را فهرست کنید و وضعیت خوانده‌شدن آن‌ها را مدیریت کنید.</li>
+        </ul>
+        <p class="whats-new-note">نمایش بعضی بخش‌ها و عملیات به نقش، مجوزها و تنظیمات کتابخانه بستگی دارد.</p>
+      </div>
+    }
+    <div class="shortcut-list">
+      <strong>میان‌برهای صفحه</strong>
+      <p><kbd>Ctrl</kbd> یا <kbd>⌘</kbd> + <kbd>K</kbd>: باز کردن فهرست فرمان‌ها</p>
+      <p><kbd>?</kbd>: نمایش همین راهنما</p>
+      <p><kbd>Esc</kbd>: بستن پنجرهٔ باز</p>
+    </div>
   </section>
 }

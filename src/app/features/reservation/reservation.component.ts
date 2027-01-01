@@ -15,6 +15,7 @@ import {
   FormBuilder,
   FormGroup,
   ReactiveFormsModule,
+  FormsModule,
   ValidationErrors,
   ValidatorFn,
   Validators,
@@ -40,6 +41,8 @@ import {
 import { BookService } from '../../core/service/book.service';
 import { PersonService } from '../../core/service/person.service';
 import { ReservationService } from '../../core/service/reservation.service';
+import { apiErrorMessage, applyApiFieldErrors } from '../../core/util/api-error.util';
+import { focusFirstInvalid } from '../../core/util/form-focus.util';
 import { notPastDate, parseIsoDate } from '../../core/util/date.util';
 import { ListComponent, TableColumn } from '../../shared/component/list/list.component';
 import { ModalComponent } from '../../shared/component/modal/modal.component';
@@ -54,6 +57,8 @@ import faLocale from 'fullcalendar/locales/fa';
 import { toGregorian, toJalaali } from 'jalaali-js';
 import { DateInputComponent } from '../../shared/component/date-input/date-input.component';
 import { FaIconComponent } from '../../ui/icon/icon.component';
+import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
+import { LoadingStateComponent } from '../../shared/component/loading-state/loading-state.component';
 
 /** Bounded autocomplete page size — never fetch a thousand rows to fill a picker. */
 const SEARCH_PAGE_SIZE = 25;
@@ -162,6 +167,12 @@ export class ReservationComponent implements OnInit {
   isReservationModalVisible = false;
   reservationForm: FormGroup;
   isSubmitting = false;
+  isOpsModalVisible = false;
+  opsReservation: ReservationModel | null = null;
+  pickupLocationDraft = '';
+  pickupExpiryDraft = '';
+  suspensionUntilDraft = '';
+  isOpsSaving = false;
 
   // Type-ahead state for the two pickers.
   readonly personOptions = signal<PersonModel[]>([]);
@@ -282,6 +293,9 @@ export class ReservationComponent implements OnInit {
   onSubmit(): void {
     if (this.reservationForm.invalid) {
       this.reservationForm.markAllAsTouched();
+      if (isPlatformBrowser(this.platformId)) {
+        focusFirstInvalid(document.querySelector('app-modal') ?? document);
+      }
       return;
     }
 
@@ -309,6 +323,10 @@ export class ReservationComponent implements OnInit {
           this.loadReservations();
         },
         error: (error: unknown) => {
+          const hasFieldErrors = applyApiFieldErrors(this.reservationForm, error);
+          if (hasFieldErrors && isPlatformBrowser(this.platformId)) {
+            focusFirstInvalid(document.querySelector('app-modal') ?? document);
+          }
           this.isSubmitting = false;
           this.notify(`خطا در ثبت رزرو: ${this.describeError(error)}`, 'بستن');
         },
@@ -324,6 +342,12 @@ export class ReservationComponent implements OnInit {
       .subscribe({
         next: (reservations) => {
           this.reservations = Array.isArray(reservations) ? reservations : [];
+          if (this.selectedEvent) {
+            this.selectedEvent = this.reservations.find(row => row.id === this.selectedEvent?.id) ?? this.selectedEvent;
+          }
+          if (this.opsReservation) {
+            this.opsReservation = this.reservations.find(row => row.id === this.opsReservation?.id) ?? this.opsReservation;
+          }
           this.updateCalendarEvents();
           this.isLoading = false;
         },
@@ -383,6 +407,104 @@ export class ReservationComponent implements OnInit {
       });
   }
 
+  manageReservation(reservation: ReservationModel): void {
+    this.opsReservation = reservation;
+    this.pickupLocationDraft = reservation.pickupLocation ?? '';
+    this.pickupExpiryDraft = reservation.pickupExpiryDate ?? '';
+    this.suspensionUntilDraft = reservation.suspendedUntil ?? '';
+    this.isOpsModalVisible = true;
+  }
+
+  savePickupDetails(): void {
+    const reservation = this.opsReservation;
+    const location = this.pickupLocationDraft.trim();
+    const expiry = this.pickupExpiryDraft || null;
+    if (!reservation || this.isOpsSaving || !location || location.length > 200
+        || (expiry !== null && expiry < this.today)) {
+      this.notify('محل تحویل معتبر و مهلت دریافتِ امروز یا آینده وارد کنید.', 'بستن');
+      return;
+    }
+    this.isOpsSaving = true;
+    this.reservationService.updatePickupDetails(reservation.id, location, expiry)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: updated => {
+          this.isOpsSaving = false;
+          this.opsReservation = updated;
+          this.notify('اطلاعات تحویل رزرو به‌روزرسانی شد.', 'بستن');
+          this.loadReservations();
+        },
+        error: error => {
+          this.isOpsSaving = false;
+          this.notify(`ذخیره اطلاعات تحویل انجام نشد: ${this.describeError(error)}`, 'بستن');
+        },
+      });
+  }
+
+  async suspendSelectedReservation(): Promise<void> {
+    const reservation = this.opsReservation;
+    const until = this.suspensionUntilDraft;
+    if (!reservation || this.isOpsSaving || !until || until <= this.today) {
+      this.notify('تاریخ تعلیق باید بعد از امروز باشد.', 'بستن');
+      return;
+    }
+    const confirmed = await this.confirmation.confirm({
+      title: 'تعلیق رزرو',
+      message: `رزرو تا ${formatPersianDate(until)} از صف فعال خارج شود؟`,
+      confirmLabel: 'تعلیق رزرو',
+    });
+    if (!confirmed || this.destroyRef.destroyed) return;
+    this.isOpsSaving = true;
+    this.reservationService.suspendReservation(reservation.id, until)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: updated => {
+          this.isOpsSaving = false;
+          this.opsReservation = updated;
+          this.suspensionUntilDraft = updated.suspendedUntil ?? '';
+          this.notify('رزرو تا تاریخ انتخاب‌شده تعلیق شد.', 'بستن');
+          this.loadReservations();
+        },
+        error: error => {
+          this.isOpsSaving = false;
+          this.notify(`تعلیق رزرو انجام نشد: ${this.describeError(error)}`, 'بستن');
+        },
+      });
+  }
+
+  async resumeSelectedReservation(): Promise<void> {
+    const reservation = this.opsReservation;
+    if (!reservation || this.isOpsSaving || !reservation.suspendedUntil) return;
+    const confirmed = await this.confirmation.confirm({
+      title: 'ازسرگیری رزرو',
+      message: 'رزرو دوباره وارد صف فعال شود؟',
+      confirmLabel: 'ازسرگیری',
+    });
+    if (!confirmed || this.destroyRef.destroyed) return;
+    this.isOpsSaving = true;
+    this.reservationService.resumeReservation(reservation.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: updated => {
+          this.isOpsSaving = false;
+          this.opsReservation = updated;
+          this.suspensionUntilDraft = '';
+          this.notify('رزرو دوباره به صف فعال برگشت.', 'بستن');
+          this.loadReservations();
+        },
+        error: error => {
+          this.isOpsSaving = false;
+          this.notify(`ازسرگیری رزرو انجام نشد: ${this.describeError(error)}`, 'بستن');
+        },
+      });
+  }
+
+  closeOpsModal(): void {
+    if (this.isOpsSaving) return;
+    this.isOpsModalVisible = false;
+    this.opsReservation = null;
+  }
+
   personName(reservation: ReservationModel): string {
     return `${reservation.personFirstName ?? ''} ${reservation.personLastName ?? ''}`.trim() || '---';
   }
@@ -428,6 +550,16 @@ export class ReservationComponent implements OnInit {
         columnDef: 'expiryDate',
         header: 'تاریخ انقضا',
         cell: (element: ReservationModel) => formatPersianDate(element.expiryDate),
+      },
+      {
+        columnDef: 'queuePosition',
+        header: 'نوبت صف',
+        cell: (element: ReservationModel) => element.queuePosition == null ? '—' : `نوبت ${element.queuePosition}`,
+      },
+      {
+        columnDef: 'pickupLocation',
+        header: 'محل تحویل',
+        cell: (element: ReservationModel) => element.pickupLocation || 'تعیین نشده',
       },
       {
         columnDef: 'status',
@@ -568,10 +700,10 @@ export class ReservationComponent implements OnInit {
   }
 
   private describeError(error: unknown): string {
-    const httpError = error as { error?: { message?: string }; message?: string; status?: number };
+    const httpError = error as { status?: number };
     if (httpError?.status === 409) {
-      return httpError.error?.message || 'این درخواست با وضعیت فعلی کتاب یا عضو در تضاد است.';
+      return apiErrorMessage(error, 'این درخواست با وضعیت فعلی کتاب یا عضو در تضاد است.');
     }
-    return httpError?.error?.message || httpError?.message || 'خطای غیرمنتظره. لطفاً دوباره تلاش کنید.';
+    return apiErrorMessage(error, 'خطای غیرمنتظره. لطفاً دوباره تلاش کنید.');
   }
 }
