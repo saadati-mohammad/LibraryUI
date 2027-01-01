@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { apiErrorMessage } from '../../core/util/api-error.util';
+import { parseIsoDate } from '../../core/util/date.util';
 import { ConfirmationService } from '../../shared/service/confirmation.service';
 import { LibraryBranchService } from '../../core/service/library-branch.service';
 import { LibraryBranch, ShelfLocation } from '../../core/model/library-branch.model';
@@ -166,7 +167,7 @@ export class LibraryConfigurationComponent implements OnInit {
   createHoliday(): void {
     if (this.saving) return;
     const { date, name, recurring } = this.holiday;
-    if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date) || name.length > 200) { this.operationError = 'تاریخ و نام معتبر وارد کنید.'; return; }
+    if (!date || !parseIsoDate(date) || name.length > 200) { this.operationError = 'تاریخ و نام معتبر وارد کنید.'; return; }
     this.saving = true; this.operationError = ''; this.message = '';
     this.http.post<Holiday>(`${this.url}/holidays`, { date, name: name.trim() || null, recurring }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: () => { this.saving = false; this.holiday = { date: null, name: '', recurring: false }; this.message = 'تعطیلی ثبت شد.'; this.loadHolidays(); },
@@ -176,7 +177,18 @@ export class LibraryConfigurationComponent implements OnInit {
   async deleteHoliday(holiday: Holiday): Promise<void> {
     if (this.saving) return;
     this.saving = true; this.operationError = ''; this.message = '';
-    const accepted = await this.confirm.confirm({ title: 'حذف تعطیلی', message: `تعطیلی ${holiday.date} حذف شود؟`, confirmLabel: 'حذف' });
+    let accepted = false;
+    try {
+      accepted = await this.confirm.confirm({
+        title: 'حذف تعطیلی',
+        message: `تعطیلی ${holiday.date} حذف شود؟`,
+        confirmLabel: 'حذف',
+      });
+    } catch (error) {
+      this.saving = false;
+      this.operationError = apiErrorMessage(error, 'نمایش تأیید حذف ممکن نشد.');
+      return;
+    }
     if (!accepted || this.destroy.destroyed) { this.saving = false; return; }
     this.http.delete<void>(`${this.url}/holidays/${holiday.id}`).pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: () => { this.saving = false; this.message = 'تعطیلی حذف شد.'; this.loadHolidays(); },
