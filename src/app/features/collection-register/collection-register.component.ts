@@ -6,15 +6,43 @@ import { Subscription } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { apiErrorMessage } from '../../core/util/api-error.util';
 import { DateInputComponent } from '../../shared/component/date-input/date-input.component';
+import { TabItem, TabsComponent } from '../../shared/component/tabs/tabs.component';
+import { InlineAlertComponent } from '../../shared/component/inline-alert/inline-alert.component';
+import { LoadingStateComponent } from '../../shared/component/loading-state/loading-state.component';
+import { EmptyStateComponent } from '../../shared/component/empty-state/empty-state.component';
+import { ButtonComponent } from '../../ui/button/button.component';
 
 type RegisterKind = 'acquisitions' | 'serials' | 'theses';
 interface RegisterItem { id: number; title: string; status?: string | null; requestedBy?: string | null; vendor?: string | null; issn?: string | null; issueLabel?: string | null; expectedDate?: string | null; author?: string | null; advisor?: string | null; degree?: string | null; embargoUntil?: string | null; }
-@Component({ selector: 'app-collection-register', imports: [FormsModule, DateInputComponent], changeDetection: ChangeDetectionStrategy.Eager, templateUrl: './collection-register.component.html', styleUrl: '../admin/admin-page.css' })
+@Component({ selector: 'app-collection-register', imports: [FormsModule, DateInputComponent, TabsComponent, InlineAlertComponent, LoadingStateComponent, EmptyStateComponent, ButtonComponent], changeDetection: ChangeDetectionStrategy.Eager, templateUrl: './collection-register.component.html', styleUrl: '../admin/admin-page.css' })
 export class CollectionRegisterComponent implements OnInit {
   private readonly http = inject(HttpClient); private readonly destroy = inject(DestroyRef); private request?: Subscription;
   private readonly url = `${environment.apiUrl}/admin`;
   readonly kinds: { key: RegisterKind; label: string }[] = [{ key: 'acquisitions', label: 'درخواست تهیه' }, { key: 'serials', label: 'شماره‌های نشریه' }, { key: 'theses', label: 'پایان‌نامه' }];
-  kind: RegisterKind = 'acquisitions'; items: RegisterItem[] = []; loading = false; saving = false; error = ''; operationError = ''; message = '';
+  readonly tabs: TabItem[] = [
+    { id: 'acquisitions', label: 'درخواست تهیه' },
+    { id: 'serials', label: 'شماره‌های نشریه' },
+    { id: 'theses', label: 'پایان‌نامه‌ها' },
+  ];
+  kind: RegisterKind = 'acquisitions';
+  selectTab(value: string): void {
+    if (this.kinds.some(item => item.key === value)) this.select(value as RegisterKind);
+  }
+  statusLabel(status: string | null | undefined): string {
+    if (!status) return 'ثبت نشده';
+    const labels: Record<string, string> = {
+      REQUESTED: 'درخواست‌شده', APPROVED: 'تأییدشده', ORDERED: 'سفارش‌گذاری‌شده',
+      RECEIVED: 'دریافت‌شده', REJECTED: 'ردشده', EXPECTED: 'در انتظار دریافت',
+      CLAIMED: 'دریافت ادعاشده', BOUND: 'صحافی‌شده',
+    };
+    return labels[status] ?? 'وضعیت ثبت‌شدهٔ دیگر';
+  }
+  formatDate(value: string | null | undefined): string {
+    if (!value) return '—';
+    const date = new Date(`${value}T00:00:00Z`);
+    return Number.isNaN(date.getTime()) ? 'تاریخ نامعتبر'
+      : new Intl.DateTimeFormat('fa-IR-u-ca-persian', { dateStyle: 'medium', timeZone: 'UTC' }).format(date);
+  } items: RegisterItem[] = []; loading = false; saving = false; error = ''; operationError = ''; message = '';
   title = ''; requestedBy = ''; vendor = ''; issn = ''; issueLabel = ''; expectedDate: string | null = null; author = ''; advisor = ''; degree = ''; embargoUntil: string | null = null;
   ngOnInit(): void { this.load(); }
   select(kind: RegisterKind): void { if (this.saving) return; this.kind = kind; this.clear(); this.message = ''; this.operationError = ''; this.load(); }
