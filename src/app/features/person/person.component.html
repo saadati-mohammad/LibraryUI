@@ -442,7 +442,7 @@
 <app-modal [(isVisible)]="isExcelImportModalVisible" title="بارگذاری گروهی" titleAccent="اعضا از فایل اکسل"
   [submitButtonText]="importPreview ? 'تأیید و واردسازی' : 'پیش‌نمایش فایل'" submitButtonIcon="upload" (submitted)="onExcelImportSubmit()"
   (cancelled)="onExcelImportModalClose()"
-  [disableSubmit]="!excelImportForm.get('excelFile')?.value || isImporting" [isLoading]="isImporting"
+  [disableSubmit]="!excelImportForm.get('excelFile')?.value || isImporting || (importPreview !== null && !excelPreviewCanCommit)" [isLoading]="isImporting"
   maxWidth="600px">
   <div modal-body>
     <div class="space-y-4">
