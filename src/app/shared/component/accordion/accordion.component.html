@@ -2,7 +2,7 @@
   <h2 class="app-accordion-heading">
     <button type="button" class="app-accordion-trigger"
       [attr.aria-expanded]="expanded" [attr.aria-controls]="panelId"
-      [disabled]="disabled" (click)="toggle()" (keydown)="onKeydown($event)">
+      [disabled]="disabled" (click)="toggle()">
       <span class="app-accordion-heading-copy">
         <strong>{{ title }}</strong>
         @if (description) { <small>{{ description }}</small> }
