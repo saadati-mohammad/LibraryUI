@@ -16,10 +16,11 @@ import { EmptyStateComponent } from '../../shared/component/empty-state/empty-st
 import { PaginationComponent } from '../../shared/component/pagination/pagination.component';
 import { LoadingStateComponent } from '../../shared/component/loading-state/loading-state.component';
 import { CheckboxComponent } from '../../ui/checkbox/checkbox.component';
+import { TabItem, TabsComponent } from '../../shared/component/tabs/tabs.component';
 
 @Component({
   selector: 'app-member-account',
-  imports: [FormsModule, RouterLink, InlineAlertComponent, EmptyStateComponent, PaginationComponent, LoadingStateComponent, CheckboxComponent],
+  imports: [FormsModule, RouterLink, InlineAlertComponent, EmptyStateComponent, PaginationComponent, LoadingStateComponent, CheckboxComponent, TabsComponent],
   templateUrl: './member-account.component.html',
   styleUrl: './member-account.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,6 +36,17 @@ export class MemberAccountComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+
+  readonly activeAccountTab = signal('loans');
+  readonly accountTabs: TabItem[] = [
+    { id: 'loans', label: 'امانت‌ها' },
+    { id: 'reservations', label: 'رزروها' },
+    { id: 'fines', label: 'جریمه‌ها' },
+    { id: 'preferences', label: 'ترجیحات اعلان' },
+  ];
+  selectAccountTab(tab: string): void {
+    if (this.accountTabs.some(item => item.id === tab)) this.activeAccountTab.set(tab);
+  }
 
   readonly reservationsLoading = signal(false);
   readonly reservationsError = signal<string | null>(null);
